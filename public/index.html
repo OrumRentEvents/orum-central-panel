@@ -234,7 +234,7 @@
 <script src="rutas-plan.js?v=12"></script>
 <script src="proveedores.js?v=8"></script>
 <script src="holded-glass.js?v=6"></script>
-<script src="glass.js?v=15"></script>
+<script src="glass.js?v=16"></script>
 </head>
 <body>
 <div id="login-screen">
@@ -250,6 +250,7 @@
       <p class="login-error" id="login-error"></p>
       <button type="submit">Entrar</button>
     </form>
+    <p style="margin-top:16px; text-align:center; font-size:13px;"><a href="/movil?pc=1" style="color:var(--text-secondary);">Entrar con PIN</a></p>
   </div>
 </div>
 <div id="app-screen">
@@ -369,13 +370,17 @@ async function comprobarSesion() {
     }
   } catch (err) {}
 }
-const ETIQUETA_ROL = { Direccion: 'Dirección', Contabilidad: 'Contabilidad', Logistica: 'Logística', Comercial: 'Comercial', Lavanderia: 'Tablet Lavandería', Office: 'Tablet Office', Mantenimiento: 'Mantenimiento (solo app)', Trabajador: 'Trabajador (solo app)' };
+const ETIQUETA_ROL = { Direccion: 'Dirección', Contabilidad: 'Contabilidad', Logistica: 'Logística', Comercial: 'Comercial', Lavanderia: 'Tablet Lavandería', Office: 'Tablet Office', Mantenimiento: 'Mantenimiento (solo app)', Trabajador: 'Trabajador (solo su perfil)' };
 function inicialesNombre(nombre) {
   if (!nombre) return '?';
   const partes = nombre.trim().split(/\s+/);
   return ((partes[0] || '')[0] || '') + ((partes[1] || '')[0] || '');
 }
-function mostrarApp() {
+async function mostrarApp() {
+  // El rol Trabajador (dic 2026) no tiene panel: en el PC va directo a su perfil
+  if (usuarioActual.rol === 'Trabajador') { location.replace('/perfil'); return; }
+  // «Mi perfil» solo sale a quien tiene ficha de trabajador
+  try { usuarioActual.con_ficha = !!(await (await fetch('/api/mis-accesos')).json()).trabajador; } catch (e) {}
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app-screen').style.display = 'block';
   document.getElementById('sidebar-user-name').textContent = usuarioActual.nombre;
@@ -1087,6 +1092,8 @@ const MENU = [
   // Ayuda (oct 2026): manual de cada puesto y chat de dudas — public/ayuda.html, carpeta ayuda/
   // Nueva interfaz (beta, nov 2026): se construye página a página, solo Sergio — public/nueva.html
   { id: 'nueva-interfaz', icon: 'home', group: 'sistema', label: 'Nueva interfaz (beta)', soloUsuario: ['sergio', 'maria', 'leo', 'jesus', 'rafa', 'isabel', 'ana'], especial: true, onClick: () => window.volverInterfazGlass && window.volverInterfazGlass() },
+  // Mi perfil (dic 2026): el mismo de la app, para quien tiene ficha de trabajador — public/perfil.html
+  { id: 'mi-perfil', icon: 'users', group: 'operaciones', label: 'Mi perfil', soloConFicha: true, onClick: () => cargarMiPerfil() },
   { id: 'ayuda', icon: 'ayuda', group: 'sistema', label: 'Ayuda', onClick: () => cargarAyuda() },
   { id: 'config', icon: 'gear', group: 'sistema', label: 'Configuración', submenu: [
       { id: 'fin-fact-config', label: 'Facturas Proveedores', onClick: () => cargarConfiguracionProveedores() },
@@ -1104,7 +1111,7 @@ const MENU = [
 // Mismo criterio de permisos para apartados y subapartados
 function itemVisibleUsuario(item) {
   const yo = String(usuarioActual.usuario || '').toLowerCase();
-  return (!item.soloUsuario || (Array.isArray(item.soloUsuario) ? item.soloUsuario.includes(yo) : item.soloUsuario === yo)) && (!item.rolesPermitidos || item.rolesPermitidos.includes(usuarioActual.rol));
+  return (!item.soloConFicha || usuarioActual.con_ficha) && (!item.soloUsuario || (Array.isArray(item.soloUsuario) ? item.soloUsuario.includes(yo) : item.soloUsuario === yo)) && (!item.rolesPermitidos || item.rolesPermitidos.includes(usuarioActual.rol));
 }
 const GRUPOS_MENU = [
   { id: 'principal', label: 'Principal' },
@@ -1165,11 +1172,11 @@ function menuVisibleUsuario() {
   return menuSegunRol();
 }
 function menuSegunRol() {
-  return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['comercial', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id))
+  return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['comercial', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id) || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
     // Logística (23 nov 2026): también «Nueva interfaz (beta)» para sus probadores, o desde el
     // diseño clásico no tenían forma de volver a la interfaz nueva (y a la Rutas nueva).
     : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['log', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
-        || (item.id === 'nueva-interfaz' && itemVisibleUsuario(item)))
+        || (['nueva-interfaz', 'mi-perfil'].includes(item.id) && itemVisibleUsuario(item)))
     : MENU.filter(itemVisibleUsuario);
 }
 
@@ -2275,7 +2282,7 @@ function pintarUsuarios() {
       </td>
     </tr>`).join('');
   document.getElementById('content-body').innerHTML = `
-    <p style="color:var(--text-secondary); font-size:13px; margin-bottom:12px;">Quién puede entrar en ORUM Central y con qué rol. En <strong>Filtro comercial</strong> va el nombre del comercial tal como sale en Rentman: ese usuario solo verá sus proyectos. Las contraseñas se guardan cifradas; para cambiar una, escríbela y pulsa Guardar. El <strong>PIN</strong> (4 cifras, distinto para cada persona) es para entrar desde el móvil; también se guarda cifrado, así que aquí no se ve, solo se cambia. Si cambias el <strong>usuario</strong> de acceso, esa persona tendrá que entrar con el nuevo. La <strong>Ficha de trabajador</strong> le da «Mi perfil» en la app, con sus saldos, su calendario y sus solicitudes. Para quien solo necesita eso, usa el rol «Trabajador (solo app)»: no lleva contraseña, solo PIN.</p>
+    <p style="color:var(--text-secondary); font-size:13px; margin-bottom:12px;">Quién puede entrar en ORUM Central y con qué rol. En <strong>Filtro comercial</strong> va el nombre del comercial tal como sale en Rentman: ese usuario solo verá sus proyectos. Las contraseñas se guardan cifradas; para cambiar una, escríbela y pulsa Guardar. El <strong>PIN</strong> (4 cifras, distinto para cada persona) es para entrar desde el móvil; también se guarda cifrado, así que aquí no se ve, solo se cambia. Si cambias el <strong>usuario</strong> de acceso, esa persona tendrá que entrar con el nuevo. La <strong>Ficha de trabajador</strong> le da «Mi perfil» en la app y en el panel, con sus saldos, su calendario y sus solicitudes. Para quien solo necesita eso, usa el rol «Trabajador (solo su perfil)»: le basta un PIN, y la contraseña es opcional.</p>
     <div style="overflow-x:auto; background:#fff; border:1px solid var(--border); border-radius:6px; margin-bottom:20px;">
       <table style="width:100%; border-collapse:collapse; font-size:13px;">
         <thead><tr style="background:var(--gray-50, #f7f7f5); text-align:left;"><th style="padding:8px;">Usuario</th><th style="padding:8px;">Nombre</th><th style="padding:8px;">Rol</th><th style="padding:8px;">Filtro comercial</th><th style="padding:8px;">Ficha de trabajador</th><th style="padding:8px;">Nueva contraseña</th><th style="padding:8px;">PIN móvil</th><th style="padding:8px;"></th></tr></thead>
@@ -5710,6 +5717,12 @@ async function actualizarContadorIncidencias() {
   } catch (e) { /* sin contador si falla */ }
 }
 // Solicitudes de vacaciones, descansos y permisos (solo Sergio) — public/solicitudes.html, lib/trabajador.js
+function cargarMiPerfil() {
+  document.getElementById('content-title').textContent = 'Mi perfil';
+  marcarMenuActivo('menu-item-mi-perfil');
+  document.getElementById('content-body').innerHTML = `<iframe src="/perfil?embebido=1" title="Mi perfil"
+    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+}
 function cargarSolicitudes() {
   document.getElementById('content-title').textContent = 'Personal · Solicitudes';
   marcarMenuActivo('menu-item-per-solicitudes');

@@ -229,6 +229,8 @@ function mostrar(id) { ['arranque', 'pin-screen', 'app'].forEach(function (x) { 
 
 // ── Arranque: sesión abierta → dispositivo recordado → PIN ──
 function arrancar() {
+  // Desde «Entrar con PIN» del PC (a menudo compartido) no se recuerda salvo que se marque
+  if (new URLSearchParams(location.search).get('pc')) document.getElementById('pin-recordar').checked = false;
   if (leerBio() && !desbloqueada()) return pedirPin(true);
   fetch('/api/sesion').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) {
     if (d && d.usuario) return entrar(d.usuario);

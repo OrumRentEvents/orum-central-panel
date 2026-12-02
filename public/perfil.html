@@ -69,6 +69,15 @@ h2 { font-size: 13px; font-weight: 600; color: #6b6a64; margin: 24px 0 8px; }
 .oculto { display: none !important; }
 #toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: #1a1a18; color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 20px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; max-width: 90%; text-align: center; }
 #toast.show { opacity: 1; }
+/* PC: calendario a la derecha y lo demás a la izquierda */
+@media (min-width: 900px) {
+  .cuerpo { max-width: 1080px; padding-top: 24px; }
+  .cuerpo.ancho { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 28px; align-items: start; }
+  .ancho #c-mes { grid-column: 2; grid-row: 1 / span 2; }
+  .ancho #c-mes h2 { margin-top: 0; }
+  .ancho .d { min-height: 58px; }
+  .cuerpo.form { max-width: 560px; }
+}
 </style>
 </head>
 <body>
@@ -107,6 +116,7 @@ function entrar() {
       .catch(function () { location.replace('/movil'); });
   });
 }
+if (new URLSearchParams(location.search).get('embebido') === '1') document.querySelector('.cab').classList.add('oculto');
 el('btn-volver').onclick = function () { if (F) { F = null; pintar(); } else location.href = '/movil'; };
 function cargar() {
   return pedir('/api/trabajador/perfil').then(function (d) {
@@ -125,20 +135,21 @@ function cargarMes() {
 }
 function pintar() {
   el('titulo').textContent = 'Mi perfil';
+  el('cuerpo').className = 'cuerpo ancho';
   var s = P.saldos, h = s.horas;
   el('cuerpo').innerHTML =
-    '<div class="nombre">' + esc(nombreBonito(P.nombre)) + '</div><div class="area">' + esc(P.area) + '</div>' +
+    '<div><div class="nombre">' + esc(nombreBonito(P.nombre)) + '</div><div class="area">' + esc(P.area) + '</div>' +
     '<div class="saldos"><div class="saldo"><b>' + num(s.vac_pendientes) + '</b><span>días de vacaciones pendientes</span></div>' +
     '<div class="saldo"><b>' + num(s.descanso) + '</b><span>días de descanso pendientes</span></div>' +
     '<div class="saldo"><b>' + num(Math.abs(h)) + ' h</b><span>' + (h > 0 ? 'se te deben' : h < 0 ? 'debes' : 'al día') + '</span></div></div>' +
-    '<button class="pri" onclick="abrirForm()">Pedir vacaciones o días</button>' +
-    '<h2>Mi calendario</h2><div class="caja" id="mes"></div>' +
-    '<h2>Mis solicitudes</h2>' + (P.solicitudes.map(tarjeta).join('') || '<p class="vacio">Todavía no has pedido nada.</p>') +
+    '<button class="pri" onclick="abrirForm()">Pedir vacaciones o días</button></div>' +
+    '<div id="c-mes"><h2>Mi calendario</h2><div class="caja" id="mes"></div></div>' +
+    '<div><h2>Mis solicitudes</h2>' + (P.solicitudes.map(tarjeta).join('') || '<p class="vacio">Todavía no has pedido nada.</p>') +
     '<h2>Últimos movimientos</h2><div class="caja">' + (P.movimientos.map(function (m) {
       var t = m.tipo === 'horas' ? 'Horas' : 'Descanso';
       if (m.motivo === 'ajuste') t += ' · ajuste de saldo'; else if (m.motivo === 'pagadas') t += ' · pagadas'; else if (m.cantidad < 0) t += m.tipo === 'horas' ? ' · compensadas' : ' · disfrutado';
       return '<div class="mov"><div>' + t + '<small>' + fecha(m.fecha) + '</small></div><div>' + (m.cantidad > 0 ? '+' : '−') + num(Math.abs(m.cantidad)) + (m.tipo === 'horas' ? ' h' : ' d') + '</div></div>';
-    }).join('') || '<p class="vacio">Sin movimientos.</p>') + '</div>';
+    }).join('') || '<p class="vacio">Sin movimientos.</p>') + '</div></div>';
   pintarMes();
 }
 function tarjeta(s) {
@@ -174,6 +185,7 @@ function elegir(f) { elegido = f; pintarMes(); }
 function abrirForm() {
   F = { tipo: 'vacaciones' };
   el('titulo').textContent = 'Pedir días';
+  el('cuerpo').className = 'cuerpo form';
   el('cuerpo').innerHTML = '<div class="seg">' + Object.keys(TIPOS).map(function (t) { return '<button data-t="' + t + '" onclick="tipo(\'' + t + '\')">' + TIPOS[t] + '</button>'; }).join('') + '</div>' +
     '<div class="campo oculto" id="c-medio"><label class="check"><input type="checkbox" id="f-medio" onchange="ver()"> Solo medio día</label></div>' +
     '<div class="dos"><div class="campo"><label for="f-ini">Primer día</label><input type="date" id="f-ini" onchange="if(!el(\'f-fin\').value||el(\'f-fin\').value<this.value)el(\'f-fin\').value=this.value;ver()"></div><div class="campo" id="c-fin"><label for="f-fin">Último día</label><input type="date" id="f-fin" onchange="ver()"></div></div>' +

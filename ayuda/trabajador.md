@@ -1,12 +1,19 @@
 # Mi perfil
 
-En la app de ORUM Central, **Mi perfil** reúne lo tuyo: tus saldos, tu calendario y tus solicitudes. Solo ves lo tuyo.
+En el móvil y en el ordenador, **Mi perfil** reúne lo tuyo: tus saldos, tu calendario y tus solicitudes. Solo ves lo tuyo.
 
 ## Entrar
 
-1. Abre la app en tu móvil y teclea tu PIN de 4 cifras. Te lo da Sergio y no debes compartirlo.
+**En el móvil**
+
+1. Abre la app y teclea tu PIN de 4 cifras. Te lo da Sergio y no debes compartirlo.
 2. Si tu móvil lo permite, puedes activar Face ID o huella en el inicio.
 3. Pulsa **Mi perfil**.
+
+**En el ordenador**
+
+- Si tienes usuario y contraseña: entra en ORUM Central como siempre y pulsa **Mi perfil** (en la interfaz nueva está al pulsar tu nombre, arriba a la derecha).
+- Si solo tienes PIN: abre ORUM Central, pulsa **Entrar con PIN**, tecléalo y pulsa **Mi perfil**. Si el ordenador lo usa más gente, no marques «Recordar en este dispositivo» y, al acabar, pulsa Inicio → **Salir**.
 
 Si pone que tu usuario no está enlazado con tu ficha, díselo a Sergio.
 

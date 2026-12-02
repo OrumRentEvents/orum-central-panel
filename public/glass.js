@@ -26,7 +26,7 @@
     { nombre: 'Sistema', ids: ['config'] }
   ];
   const AL_PIE = [];
-  const EN_CABECERA = ['calendario', 'chat', 'ayuda', 'nueva-interfaz'];
+  const EN_CABECERA = ['mi-perfil', 'calendario', 'chat', 'ayuda', 'nueva-interfaz'];
 
   // Pestañas agrupadas (nivel 2). Lo que no esté aquí sale como pestaña suelta.
   const PESTANAS = {
@@ -43,7 +43,7 @@
   // no entre sus apartados). Tarjeta del Resumen: public/img/modulos/botones/<archivo>.webp.
   const FOTO_MODULO = { resumen: 'resumen', proyectos: 'proyectos', fin: 'financiero', per: 'personal', comercial: 'comercial',
     analisis: 'analisis', log: 'logistica', vehiculos: 'vehiculos', mantenimiento: 'mantenimiento', recuperacion: 'material_recuperado',
-    incidencias: 'incidencias', config: 'configuracion', calendario: 'resumen', chat: 'resumen', ayuda: 'resumen' };
+    incidencias: 'incidencias', config: 'configuracion', calendario: 'resumen', chat: 'resumen', ayuda: 'resumen', 'mi-perfil': 'resumen' };
   const urlFondo = archivo => `/img/modulos/fondos/${archivo}.webp`;
   const urlBoton = archivo => `/img/modulos/botones/${archivo}.webp`;
   const precargadas = new Set();
@@ -249,6 +249,7 @@
           <div style="padding:10px 12px 6px"><b>${esc(nombre)}</b><br><span style="font-size:12px; color:var(--g-suave)">${esc(ETIQUETA_ROL[usuarioActual.rol] || usuarioActual.rol || '')}</span></div>
           <hr>
           <button type="button" class="g-resultado" id="g-tema">${tienePref('oscuro') ? ICO.sol + 'Modo claro' : ICO.luna + 'Modo oscuro'}</button>
+          ${visibles.includes('mi-perfil') ? `<button type="button" class="g-resultado" data-abrir="mi-perfil">${iconoMenuHtml('users')}Mi perfil</button>` : ''}
           ${visibles.includes('ayuda') ? `<button type="button" class="g-resultado" data-abrir="ayuda">${iconoMenuHtml('ayuda')}Ayuda</button>` : ''}
           <button type="button" class="g-resultado" id="g-clasica">${ICO.clasico}Volver al diseño clásico</button>
           <hr>
@@ -411,7 +412,8 @@
     config: 'Usuarios, permisos y ajustes del panel',
     calendario: 'Reuniones, vacaciones, turnos y taller',
     chat: 'Mensajes por departamento',
-    ayuda: 'Manual de tu puesto y dudas'
+    ayuda: 'Manual de tu puesto y dudas',
+    'mi-perfil': 'Tus saldos, tu calendario y tus solicitudes'
   };
   const MODULOS_INICIO = {
     proyectos: 'Eventos, estados y material',

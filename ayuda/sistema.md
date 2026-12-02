@@ -14,8 +14,8 @@ Aquí se da de alta a cada persona y se le pone su rol, su contraseña y su PIN.
 
 ### Dar a un trabajador su perfil
 
-1. Si ya tiene usuario, elige su nombre en **Ficha de trabajador** y pulsa «Guardar»: le sale «Mi perfil» en la app.
-2. Si no tiene, créalo con el rol «Trabajador (solo app)», su ficha y un PIN de 4 cifras. La contraseña se deja en blanco.
+1. Si ya tiene usuario, elige su nombre en **Ficha de trabajador** y pulsa «Guardar»: le sale «Mi perfil» en la app y en el panel.
+2. Si no tiene, créalo con el rol «Trabajador (solo su perfil)», su ficha y un PIN de 4 cifras. En el ordenador entra con «Entrar con PIN»; si prefieres que use usuario y contraseña, ponle también una.
 
 Cada ficha solo puede estar en un usuario. Las tablets de departamento no llevan ficha.
 
@@ -34,7 +34,7 @@ Cada ficha solo puede estar en un usuario. Las tablets de departamento no llevan
 | Comercial | Comerciales |
 | Tablet Lavandería / Tablet Office | La tablet de cada departamento (solo app) |
 | Mantenimiento | Equipo de mantenimiento (solo app) |
-| Trabajador | Cada trabajador, con su propio PIN: solo ve «Mi perfil» y la Ayuda (solo app) |
+| Trabajador | Cada trabajador, con su propio PIN: solo ve «Mi perfil» y la Ayuda, en el móvil o en el ordenador |
 
 ## Actividad y accesos (Configuración → Actividad y accesos)
 

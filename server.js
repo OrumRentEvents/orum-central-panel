@@ -263,7 +263,8 @@ app.post('/api/login', async (req, res) => {
 
     const passwordValida = bcrypt.compareSync(password, usuarioEncontrado.password_hash);
     if (!passwordValida) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
-    if (ROLES_SOLO_MOVIL.includes(usuarioEncontrado.rol)) return res.status(403).json({ error: 'Este usuario solo entra desde la app móvil (/movil) con su PIN' });
+    // El rol Trabajador sí entra por aquí: el panel lo lleva a /perfil
+    if (ROLES_SOLO_MOVIL.includes(usuarioEncontrado.rol) && usuarioEncontrado.rol !== 'Trabajador') return res.status(403).json({ error: 'Este usuario solo entra desde la app móvil (/movil) con su PIN' });
     if (usuarioEncontrado.activo === false) return res.status(403).json({ error: 'Tu usuario está desactivado' });
 
     req.session.usuario = {
