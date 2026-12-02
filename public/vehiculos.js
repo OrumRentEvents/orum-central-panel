@@ -577,9 +577,9 @@ async function guardarCompletar(id) {
   const datos = { resultado: document.querySelector('input[name="vc-resultado"]:checked').value };
   ['fecha', 'tipo', 'taller', 'km', 'importe', 'descripcion', 'motivo', 'nueva_cita_fecha', 'nueva_cita_lugar'].forEach(c => { datos[c] = val(c); });
   if (vehConfirmando) datos.confirmacion_id = vehConfirmando.id;
-  datos.repuestos = vehLeerRepuestos('vc');
   const vid = vehFichaActual.vehiculo.id;
   try {
+    datos.repuestos = vehLeerRepuestos('vc');
     await vehApi('/api/vehiculos/' + vid + '/vencimientos/' + id + '/completar', { method: 'POST', body: datos });
     await abrirFichaVehiculo(vid);
     actualizarContadorVehiculos();
@@ -658,11 +658,11 @@ async function guardarMantenimiento(id) {
   const k = id || 'nuevo';
   const datos = {};
   ['fecha', 'tipo', 'descripcion', 'taller', 'km', 'importe', 'vencimiento_id'].forEach(c => { datos[c] = document.getElementById('vm-' + k + '-' + c).value.trim(); });
-  if (!id) datos.repuestos = vehLeerRepuestos('vm-nuevo');
   const desdeFactura = !id && vehConfirmando ? vehConfirmando : null;
   if (desdeFactura) datos.confirmacion_id = desdeFactura.id;
   const vid = vehFichaActual.vehiculo.id;
   try {
+    if (!id) datos.repuestos = vehLeerRepuestos('vm-nuevo');
     await vehApi('/api/vehiculos/' + vid + '/mantenimientos' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: datos });
     vehEditandoMant = null;
     await abrirFichaVehiculo(vid);

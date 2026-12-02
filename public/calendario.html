@@ -14,7 +14,7 @@
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f7f6f2; color: #1a1a18; min-height: 100vh; }
 button, input, select { font-family: inherit; }
 .oculto { display: none !important; }
-:root { --reunion: #2F6FDB; --visita: #1D9E75; --vacaciones: #D9822B; --descanso: #8E5BD0; --turno: #6b6a64; --taller: #C0392B; }
+:root { --reunion: #2F6FDB; --visita: #1D9E75; --vacaciones: #D9822B; --descanso: #8E5BD0; --permiso: #B0528C; --turno: #6b6a64; --taller: #C0392B; }
 .cab { background: #1a1a18; color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; position: sticky; top: 0; z-index: 10; }
 .cab-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cab h1 { font-size: 16px; font-weight: 600; flex: 1; min-width: 120px; }
@@ -133,6 +133,7 @@ var TIPOS = {
   visita: { nombre: 'Visitas comerciales', corto: 'Visita', color: 'var(--visita)' },
   vacaciones: { nombre: 'Vacaciones', corto: 'Vacaciones', color: 'var(--vacaciones)' },
   descanso: { nombre: 'Descansos', corto: 'Descanso', color: 'var(--descanso)' },
+  permiso: { nombre: 'Permisos', corto: 'Permiso', color: 'var(--permiso)' },
   turno: { nombre: 'Turnos', corto: 'Turno', color: 'var(--turno)' },
   taller: { nombre: 'Citas de taller', corto: 'Taller', color: 'var(--taller)' }
 };
@@ -179,7 +180,7 @@ function arrancar(u) {
     toast(g === 'conectado' ? 'Google Calendar conectado' : g === 'cancelado' ? 'No se ha conectado Google' : 'No se ha podido conectar Google. Inténtalo otra vez.');
     history.replaceState(null, '', location.pathname + (EMBEBIDO ? '?embebido=1' : ''));
   }
-  try { var f = JSON.parse(localStorage.getItem('orum_calendario_filtros') || 'null'); if (f && Array.isArray(f.activos)) activos = f.activos; } catch (e) {}
+  try { var f = JSON.parse(localStorage.getItem('orum_calendario_filtros') || 'null'); if (f && Array.isArray(f.activos)) { activos = f.activos; if (!f.permisos && activos.length) activos.push('permiso'); } } catch (e) {}
   cargar();
 }
 document.getElementById('btn-actualizar').onclick = function () { pestana === 'turnos' ? cargarTurnos() : cargar(); };
@@ -214,7 +215,7 @@ function mover(n) {
   D = D && { ...D, eventos: [] };
   cargar();
 }
-function guardarFiltros() { try { localStorage.setItem('orum_calendario_filtros', JSON.stringify({ activos: activos })); } catch (e) {} }
+function guardarFiltros() { try { localStorage.setItem('orum_calendario_filtros', JSON.stringify({ activos: activos, permisos: true })); } catch (e) {} }
 
 // ── Eventos por día ──
 // Día local de inicio y fin de un evento (los de hora se pasan a la hora de aquí)
@@ -234,7 +235,7 @@ function porDia(lista, desde, hasta) {
     var r = diasDe(e), f = r.ini < desde ? desde : r.ini, fin = r.fin > hasta ? hasta : r.fin, i = 0;
     while (f <= fin && i++ < 62) { (out[f] = out[f] || []).push(e); f = sumar(f, 1); }
   });
-  var orden = { vacaciones: 0, descanso: 1, taller: 2, reunion: 3, visita: 3, turno: 4 };
+  var orden = { vacaciones: 0, descanso: 1, permiso: 1, taller: 2, reunion: 3, visita: 3, turno: 4 };
   Object.keys(out).forEach(function (k) {
     out[k].sort(function (a, b) {
       return (a.todo_el_dia === b.todo_el_dia ? 0 : a.todo_el_dia ? -1 : 1) || (orden[a.tipo] - orden[b.tipo]) ||
@@ -247,7 +248,7 @@ function etiquetaEvento(e) {
   // En reuniones y visitas el nombre solo sale si no son mías (Dirección ve las de todos)
   var quien = e.persona && (e.tipo !== 'reunion' && e.tipo !== 'visita' || (USUARIO && e.usuario !== String(USUARIO.usuario).toLowerCase())) ? e.persona : '';
   if (e.tipo === 'turno') return (quien ? nombreCorto(quien) + ' ' : '') + e.titulo;
-  if (e.tipo === 'vacaciones' || e.tipo === 'descanso') return nombreCorto(e.persona) + (e.medio ? ' · ½' : '');
+  if (e.tipo === 'vacaciones' || e.tipo === 'descanso' || e.tipo === 'permiso') return nombreCorto(e.persona) + (e.medio ? ' · ½' : '');
   return (e.todo_el_dia ? '' : horaDe(e.inicio) + ' ') + e.titulo + (quien ? ' · ' + nombreCorto(quien) : '');
 }
 // «AGUILERA MARTIN, JESUS» → «Jesus Aguilera»; otros nombres, tal cual
@@ -335,7 +336,7 @@ function itemEvento(e, f) {
   if (e.lugar) sub.push(esc(e.lugar));
   if (e.detalle) sub.push(esc(e.detalle));
   if (e.enlace) sub.push('<a href="' + esc(e.enlace) + '" target="_blank" rel="noopener">Abrir en Google</a>');
-  var titulo = e.tipo === 'vacaciones' || e.tipo === 'descanso' || e.tipo === 'turno' ? esc(nombreCorto(e.persona)) + ' <span class="etq">' + esc(e.titulo) + (e.cambio ? ' · cambio' : '') + '</span>' : esc(e.titulo) + ' <span class="etq">' + TIPOS[e.tipo].corto + '</span>';
+  var titulo = e.tipo === 'vacaciones' || e.tipo === 'descanso' || e.tipo === 'permiso' || e.tipo === 'turno' ? esc(nombreCorto(e.persona)) + ' <span class="etq">' + esc(e.titulo) + (e.cambio ? ' · cambio' : '') + '</span>' : esc(e.titulo) + ' <span class="etq">' + TIPOS[e.tipo].corto + '</span>';
   var acc = e.tipo === 'turno' && D.puede_turnos ? '<div class="acc"><button class="btn" style="padding:5px 9px;font-size:12px;" onclick=\'formCambioTurno(' + esc(JSON.stringify(e)) + ', "' + f + '")\'>Cambiar</button></div>' : '';
   return '<div class="item"><span class="barra-c" style="background:' + TIPOS[e.tipo].color + '"></span><div class="hora">' + esc(hora) + '</div><div class="x"><div class="tit">' + titulo + '</div>' + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '') + '</div>' + acc + '</div>';
 }
@@ -441,7 +442,7 @@ function formCambioTurno(ev, fecha) {
       '<div id="c-horas"' + (ev && ev.libre ? ' style="display:none"' : '') + '><div class="dos"><div class="campo"><label>Entrada</label><input type="time" id="c-e" value="' + ((partes[0] || [])[0] || '') + '"></div><div class="campo"><label>Salida</label><input type="time" id="c-s" value="' + ((partes[0] || [])[1] || '') + '"></div></div>' +
       '<div class="dos"><div class="campo"><label>Entrada tarde (partido)</label><input type="time" id="c-e2" value="' + ((partes[1] || [])[0] || '') + '"></div><div class="campo"><label>Salida tarde</label><input type="time" id="c-s2" value="' + ((partes[1] || [])[1] || '') + '"></div></div></div>' +
       '<div class="campo"><label>Nota (opcional)</label><input type="text" id="c-nota" value="' + esc(ev && ev.detalle || '') + '"></div>' +
-      '<div class="nota">Las vacaciones y los días de descanso no se apuntan aquí, sino en la Bolsa de horas.</div>' +
+      '<div class="nota">Las vacaciones y los días de descanso no se apuntan aquí, sino en la Bolsa de horas o al aprobar una solicitud.</div>' +
       '<div class="error" id="v-err"></div><div class="pie">' + (ev && ev.cambio ? '<button class="btn peli" onclick=\'quitarCambio(' + esc(JSON.stringify(ev.clave)) + ',"' + fecha + '")\'>Volver a su horario</button>' : '') +
       '<button class="btn" onclick="cerrarVentana()">Cancelar</button><button class="btn pri" id="v-ok" onclick="guardarCambio()">Guardar</button></div>');
   };

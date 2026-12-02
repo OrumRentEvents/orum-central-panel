@@ -220,9 +220,18 @@ require('./lib/usuariosAdmin').registrar(app, { supabase, bcrypt });
 // Chat por departamento (Office, Lavandería, Mantenimiento) — lib/chat.js
 const chatModulo = require('./lib/chat').registrar(app, { supabase, requiereLogin });
 // Bolsa de horas: horas, festivos, descansos y vacaciones de la plantilla — lib/bolsa.js
-require('./lib/bolsa').registrar(app, { supabase, requiereLogin, datosExtras: () => datosExtrasParaBolsa(), crearExtras: (u, datos, estado) => crearRegistrosExtras(u, datos, estado) });
+const bolsaModulo = require('./lib/bolsa').registrar(app, { supabase, requiereLogin, datosExtras: () => datosExtrasParaBolsa(), crearExtras: (u, datos, estado) => crearRegistrosExtras(u, datos, estado) });
 // Calendario (nov 2026): Google Calendar + vacaciones/descansos de la Bolsa + turnos + citas de taller
 const calendarioModulo = require('./lib/calendario').registrar(app, { supabase, requiereLogin, datosExtras: () => datosExtrasParaBolsa() });
+// Perfil del trabajador (dic 2026): sus saldos, calendario y solicitudes; aprueba Sergio — lib/trabajador.js
+require('./lib/trabajador').registrar(app, {
+  supabase, requiereLogin, bolsa: bolsaModulo, calendario: calendarioModulo,
+  enviarPush: async (usuarios, contenido) => {
+    const { data, error } = await supabase.from('avisos_suscripciones').select('*').in('usuario', usuarios);
+    if (error) throw new Error(error.message);
+    await require('./lib/chatPush').enviar(data || [], contenido, supabase, 'avisos_suscripciones');
+  }
+});
 // Incidencias: crear, asignar y seguir hasta cerrarla — lib/incidencias.js
 require('./lib/incidencias').registrar(app, { supabase, requiereLogin });
 // Financiero → Informe semanal (No Confirmados / Resto en PDF guardado) — lib/informeSemanalProyectos.js
@@ -1664,6 +1673,14 @@ app.get('/incidencias', (req, res) => {
 // Calendario (nov 2026): misma pantalla en la app y en el panel — public/calendario.html.
 app.get('/calendario', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'calendario.html'));
+});
+
+// Perfil del trabajador y solicitudes (dic 2026)
+app.get('/perfil', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'perfil.html'));
+});
+app.get('/solicitudes', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'solicitudes.html'));
 });
 
 // App móvil (oct 2026): entrada con PIN y botones según el rol — public/movil.html.

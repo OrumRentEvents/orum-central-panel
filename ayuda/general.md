@@ -45,6 +45,7 @@ El Calendario (menú **Calendario** del panel o botón **Calendario** de la app)
 | Visitas comerciales | Tu Google Calendar | Cada uno las suyas; Dirección las de todos |
 | Vacaciones | Bolsa de horas | Dirección, Contabilidad y Logística |
 | Días de descanso | Bolsa de horas | Dirección, Contabilidad y Logística |
+| Permisos | Solicitudes aprobadas por Sergio (sin el motivo) | Dirección, Contabilidad y Logística |
 | Turnos | Calendario → Turnos | Dirección, Contabilidad y Logística |
 | Citas de taller | Vehículos (cita de cada vencimiento) | Dirección, Contabilidad y Logística |
 

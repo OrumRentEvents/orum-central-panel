@@ -12,6 +12,13 @@ Aquí se da de alta a cada persona y se le pone su rol, su contraseña y su PIN.
 2. Si es comercial, en **Filtro comercial** pon su nombre tal como sale en Rentman: solo verá sus proyectos.
 3. Pulsa «Crear».
 
+### Dar a un trabajador su perfil
+
+1. Si ya tiene usuario, elige su nombre en **Ficha de trabajador** y pulsa «Guardar»: le sale «Mi perfil» en la app.
+2. Si no tiene, créalo con el rol «Trabajador (solo app)», su ficha y un PIN de 4 cifras. La contraseña se deja en blanco.
+
+Cada ficha solo puede estar en un usuario. Las tablets de departamento no llevan ficha.
+
 ### Cambiar algo
 
 - **Contraseña o PIN:** escribe el nuevo y pulsa «Guardar». Al cambiar o quitar un PIN, los móviles que lo tenían recordado tendrán que volver a teclearlo.
@@ -27,6 +34,7 @@ Aquí se da de alta a cada persona y se le pone su rol, su contraseña y su PIN.
 | Comercial | Comerciales |
 | Tablet Lavandería / Tablet Office | La tablet de cada departamento (solo app) |
 | Mantenimiento | Equipo de mantenimiento (solo app) |
+| Trabajador | Cada trabajador, con su propio PIN: solo ve «Mi perfil» y la Ayuda (solo app) |
 
 ## Actividad y accesos (Configuración → Actividad y accesos)
 

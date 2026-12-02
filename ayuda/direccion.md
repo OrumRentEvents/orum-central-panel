@@ -59,10 +59,21 @@ Todo el apartado Personal es solo para Dirección y Contabilidad.
 | Nóminas | Subir los PDF de nóminas de cada mes; el coste se reparte por departamento en el Cierre Mensual |
 | Informe | Coste de personal del año: nóminas más extras, por trabajador, departamento y empresa, comparado con años anteriores |
 | Bolsa de horas | Horas, domingos, festivos, descansos y vacaciones de cada trabajador. Apuntan Leo, Jesús Aguilera, Rafa Pérez y Sergio; Sergio también ve importes, apunta pluses y descuentos, ajusta los saldos en Bolsa de horas: saldos, y añade o quita gente de la plantilla (quien sale conserva sus saldos para cuando vuelva) |
+| Solicitudes | Solo Sergio: aprobar o rechazar las vacaciones, los descansos y los permisos que pide el personal desde la app. Ver «Solicitudes del personal» |
 | Aprobar y pagar extras | Aprobación y pago de domingos, festivos, nocturnos y demás extras |
 | Extras | Histórico de extras del año |
 | Análisis, Histórico de personal, Comparador | Evolución del coste, previsión de cierre del año y comparación entre periodos y trabajadores |
 | Configuración → Personal | Departamento de cada trabajador, que decide a qué departamento va su coste |
+
+### Solicitudes del personal (solo Sergio)
+
+1. Entra en Personal → **Solicitudes** (o en la app → Solicitudes). El número rojo son las que faltan por revisar; si tienes los avisos activados en la app → Avisos, también te llega al móvil.
+2. Cada una muestra las fechas, los días, el motivo, el saldo que le quedaría y quién más falta esos días.
+3. Pulsa **Aprobar** o **Rechazar**. Para rechazar hay que escribir la respuesta, que verá el trabajador.
+4. Al aprobar, las vacaciones y los descansos se restan solos en la Bolsa de horas; los permisos no restan nada. Los tres salen en el Calendario y en los avisos de Rutas, sin el motivo.
+5. **Anular** una aprobada devuelve los días y la quita del Calendario y de Rutas.
+
+El saldo solo avisa, no impide aprobar: si no cuadra, revisa antes los saldos en la Bolsa.
 
 ### Aprobar y pagar extras, paso a paso
 

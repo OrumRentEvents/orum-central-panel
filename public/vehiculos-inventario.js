@@ -198,8 +198,17 @@ async function cargarRepuestosFicha(vehiculoId) {
 
 // ── En los mantenimientos: repuestos usados (se descuentan del inventario) ──
 function vehRepuestosUsadosHtml(pref) {
-  return `<div style="margin:4px 0 8px;"><div id="${pref}-repuestos"></div>
-    <button type="button" class="veh-btn mini" onclick="vehAnadirRepuesto('${pref}')">+ Repuesto del inventario</button></div>`;
+  return `<div style="margin:6px 0 10px; font-size:13px;"><b>¿Se ha usado algo del garaje?</b>
+    <label style="margin-left:12px; cursor:pointer;"><input type="radio" name="${pref}-usado" value="si" onchange="vehPreguntaRepuestos('${pref}')"> Sí</label>
+    <label style="margin-left:12px; cursor:pointer;"><input type="radio" name="${pref}-usado" value="no" onchange="vehPreguntaRepuestos('${pref}')"> No</label>
+    <div id="${pref}-usados" style="display:none; margin-top:8px;"><div id="${pref}-repuestos"></div>
+      <button type="button" class="veh-btn mini" onclick="vehAnadirRepuesto('${pref}')">+ Otro repuesto</button>
+      <div class="veh-sub" style="margin-top:6px;">Se descuenta del inventario al guardar. Si ya lo apuntaste en Inventario al cogerlo, marca «No» para no descontarlo dos veces.</div></div></div>`;
+}
+function vehPreguntaRepuestos(pref) {
+  const si = document.querySelector(`input[name="${pref}-usado"]:checked`).value === 'si';
+  document.getElementById(pref + '-usados').style.display = si ? '' : 'none';
+  if (si && !document.querySelector('#' + pref + '-repuestos .inv-usado')) vehAnadirRepuesto(pref);
 }
 async function vehAnadirRepuesto(pref) {
   const vid = vehFichaActual.vehiculo.id;
@@ -216,8 +225,14 @@ async function vehAnadirRepuesto(pref) {
     <input value="1" inputmode="decimal" aria-label="Cantidad"><button type="button" class="veh-btn mini" onclick="this.parentNode.remove()">Quitar</button>`;
   caja.appendChild(fila);
 }
+// Hay que contestar antes de guardar; si falta algo, error con lo que falta
 function vehLeerRepuestos(pref) {
-  return [...document.querySelectorAll('#' + pref + '-repuestos .inv-usado')]
-    .map(f => ({ articulo_id: f.querySelector('select').value, cantidad: f.querySelector('input').value.trim() })).filter(r => r.articulo_id);
+  const r = document.querySelector(`input[name="${pref}-usado"]:checked`);
+  if (!r) throw new Error('Indica si se ha usado algo del garaje');
+  if (r.value === 'no') return [];
+  const lista = [...document.querySelectorAll('#' + pref + '-repuestos .inv-usado')]
+    .map(f => ({ articulo_id: f.querySelector('select').value, cantidad: f.querySelector('input').value.trim() })).filter(x => x.articulo_id);
+  if (!lista.length) throw new Error('Elige el repuesto que se ha usado, o marca «No»');
+  return lista;
 }
 const vehRepuestosDe = mid => (vehFichaActual.repuestos || []).filter(r => r.mantenimiento_id === mid).map(r => vehNum(r.cantidad) + ' × ' + r.articulo).join(', ');

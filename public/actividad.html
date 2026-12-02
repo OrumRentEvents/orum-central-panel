@@ -57,7 +57,7 @@ var PARAMS = new URLSearchParams(location.search);
 var pestana = PARAMS.get('pestana') || 'resumen';
 var USUARIOS = [];
 var TIPOS = { entrada: 'Entrada', entrada_fallida: 'Entrada fallida', salida: 'Salida', pantalla: 'Pantalla', ficha: 'Ficha', cambio: 'Cambio', descarga: 'Descarga' };
-var ROLES = ['Direccion', 'Contabilidad', 'Logistica', 'Comercial', 'Lavanderia', 'Office', 'Mantenimiento'];
+var ROLES = ['Direccion', 'Contabilidad', 'Logistica', 'Comercial', 'Lavanderia', 'Office', 'Mantenimiento', 'Trabajador'];
 var filtro = { usuario: PARAMS.get('usuario') || '', tipo: '', desde: '', hasta: '' };
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

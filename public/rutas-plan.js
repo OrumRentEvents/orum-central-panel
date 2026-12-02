@@ -807,7 +807,7 @@
     const elegidos = new Set(actual.conductores || []);
     const aus = S.d.ausencias[fecha] || [];
     const ausDe = n => aus.find(a => a.chofer === n);
-    const txtAus = a => (a.tipo === 'vacaciones' ? 'de vacaciones' : 'de descanso') + (a.medio ? ' (medio día)' : '');
+    const txtAus = a => (a.tipo === 'vacaciones' ? 'de vacaciones' : a.tipo === 'permiso' ? 'de permiso' : 'de descanso') + (a.medio ? ' (medio día)' : '');
     const nombres = [...new Set([...S.d.choferes, ...elegidos])];
     modal(`<header><h3>Conductor · ${esc(veh)} · vuelta ${vu}</h3><button type="button" class="rp-icono" data-cerrar aria-label="Cerrar">✕</button></header>
       <p class="rp-sutil">${fechaLarga(fecha)}</p>

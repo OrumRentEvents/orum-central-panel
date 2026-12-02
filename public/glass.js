@@ -34,7 +34,7 @@
       ['Proveedores', ['fin-fact-listado']], ['Contabilidad', ['fin-cierre-mensual', 'fin-fianzas']], ['Tesorería', ['fin-caja']],
       ['Informes', ['fin-informe-semanal', 'fin-auditoria']], ['Holded', ['fin-holded']]],
     per: [['Gestión', ['per-nominas', 'per-informe']], ['Horas y extras', ['per-bolsa', 'per-extras']],
-      ['Aprobaciones', ['per-aprobar-extras']], ['Análisis', ['per-analisis', 'per-historico', 'per-comparador']]]
+      ['Aprobaciones', ['per-aprobar-extras', 'per-solicitudes']], ['Análisis', ['per-analisis', 'per-historico', 'per-comparador']]]
   };
   const MAX_PESTANAS = 7;
 
@@ -381,6 +381,7 @@
     const pon = (idMod, n) => { const chip = document.querySelector(`[data-chip="${idMod}"]`); if (!chip) return; chip.textContent = n; chip.hidden = !n; };
     pon('incidencias', leer('incidencias', 'inc-pastilla'));
     pon('vehiculos', leer('vehiculos', 'veh-pastilla'));
+    pon('per', leer('per-solicitudes', 'sol-pastilla'));
     pon('recuperacion', leer('recuperacion', 'recup-pastilla'));
     const chatN = ((document.querySelector('#chat-globo .chat-globo-badge') || {}).textContent || '').trim();
     const chat = $('g-chat-n');

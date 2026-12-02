@@ -511,7 +511,7 @@ function ausenciaDe(fecha,nombre){
   return (ausenciasDia[fecha]||[]).filter(function(a){return a.chofer===nombre;})[0]||null;
 }
 function textoAusencia(a){
-  return a.tipo==='vacaciones'?'de vacaciones':(a.medio?'medio día de descanso':'de descanso');
+  return a.tipo==='vacaciones'?'de vacaciones':a.tipo==='permiso'?'de permiso':(a.medio?'medio día de descanso':'de descanso');
 }
 function bandaAusencias(fecha){
   var l=ausenciasDia[fecha]||[];
@@ -519,6 +519,8 @@ function bandaAusencias(fecha){
   var vac=l.filter(function(a){return a.tipo==='vacaciones';}).map(function(a){return a.chofer;});
   var des=l.filter(function(a){return a.tipo==='descanso';}).map(function(a){return a.chofer+(a.medio?' (medio día)':'');});
   var partes=[];
+  var per=l.filter(function(a){return a.tipo==='permiso';}).map(function(a){return a.chofer;});
+  if(per.length)partes.push('<b>De permiso:</b> '+per.join(', '));
   if(vac.length)partes.push('<b>De vacaciones:</b> '+vac.join(', '));
   if(des.length)partes.push('<b>De descanso:</b> '+des.join(', '));
   return '<div class="banda-ausencias">&#128683; '+partes.join(' &nbsp;·&nbsp; ')+'</div>';
@@ -1786,7 +1788,7 @@ function abrirModalConductores(gkey, fecha){
     var lbl=document.createElement('label');
     lbl.className='veh-check-lbl'+(sel?' seleccionado':'');
     var aus=ausenciaDe(fecha,nombre);
-    lbl.innerHTML='<input type="checkbox" value="'+nombre+'"'+(sel?' checked':'')+' onchange="toggleVehCheck(this,\'\');pintarConduceModal()"> '+nombre+(aus?'<span class="aus-etq">'+(aus.tipo==='vacaciones'?'Vacaciones':(aus.medio?'½ descanso':'Descanso'))+'</span>':'');
+    lbl.innerHTML='<input type="checkbox" value="'+nombre+'"'+(sel?' checked':'')+' onchange="toggleVehCheck(this,\'\');pintarConduceModal()"> '+nombre+(aus?'<span class="aus-etq">'+(aus.tipo==='vacaciones'?'Vacaciones':aus.tipo==='permiso'?'Permiso':(aus.medio?'½ descanso':'Descanso'))+'</span>':'');
     cont.appendChild(lbl);
   });
   modalCondConduce=conductorPrincipal[clave]||null;
