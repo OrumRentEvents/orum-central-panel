@@ -234,7 +234,7 @@
 <script src="rutas-plan.js?v=11"></script>
 <script src="proveedores.js?v=8"></script>
 <script src="holded-glass.js?v=6"></script>
-<script src="glass.js?v=13"></script>
+<script src="glass.js?v=14"></script>
 </head>
 <body>
 <div id="login-screen">
@@ -1066,6 +1066,7 @@ const MENU = [
       { id: 'veh-vencimientos', label: 'Vencimientos', onClick: () => cargarVencimientosVehiculos() },
       { id: 'veh-uso', label: 'Uso', onClick: () => cargarUsoVehiculos() },
       { id: 'veh-repostajes', label: 'Repostajes', onClick: () => cargarRepostajesVehiculos() },
+      { id: 'veh-inventario', label: 'Inventario', onClick: () => cargarInventarioVehiculos() },
       { id: 'veh-ranking', label: 'Ranking conductores', onClick: () => cargarRankingConductores() },
       // Incidencias de tipo Vehículo (la misma pantalla de Incidencias, filtrada)
       { id: 'veh-incidencias', label: 'Incidencias', rolesPermitidos: ROLES_INCIDENCIAS, onClick: () => cargarIncidencias({ tipo: 'vehiculo', menu: 'veh-incidencias' }) },
@@ -9646,7 +9647,8 @@ function filaLead(l) {
 
 comprobarSesion();
 </script>
-<script src="vehiculos.js?v=3"></script>
+<script src="vehiculos.js?v=4"></script>
+<script src="vehiculos-inventario.js?v=1"></script>
 <script src="bolsa.js"></script>
 <script src="/actividad-registro.js"></script>
 <script src="recorte-documento.js"></script>

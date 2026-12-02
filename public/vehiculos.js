@@ -252,10 +252,12 @@ function pintarFicha() {
     <div class="veh-seccion" id="veh-sec-venc">${vehSeccionVencimientos()}</div>
     <div class="veh-seccion" id="veh-sec-gastos"><h3><span>Gastos</span></h3><p style="font-size:12.5px; color:var(--text-muted); margin:0;">Cargando...</p></div>
     <div class="veh-seccion" id="veh-sec-mant">${vehSeccionMantenimientos()}</div>
+    <div class="veh-seccion" id="veh-sec-rep"><h3><span>Repuestos en el garaje</span></h3><p style="font-size:12.5px; color:var(--text-muted); margin:0;">Cargando...</p></div>
     ${ROLES_INCIDENCIAS.includes(usuarioActual.rol) ? '<div class="veh-seccion" id="veh-sec-inc"><h3><span>Incidencias</span></h3><p style="font-size:12.5px; color:var(--text-muted); margin:0;">Cargando...</p></div>' : ''}
     <div class="veh-seccion" id="veh-sec-docs">${vehSeccionDocumentos()}</div>`;
   if (ROLES_INCIDENCIAS.includes(usuarioActual.rol)) cargarIncidenciasVehiculo(v.id);
   cargarGastosVehiculo(v.id);
+  cargarRepuestosFicha(v.id);
 }
 
 // ── Facturas de taller por confirmar (19 nov 2026) ──
@@ -558,6 +560,7 @@ function completarVencimiento(id, cid) {
       ${c('nueva_cita_fecha', 'Nueva cita (si ya está pedida)', 'date', '')}
       ${c('nueva_cita_lugar', 'Lugar de la nueva cita', 'text', x.cita_lugar)}
     </div>
+    ${vehRepuestosUsadosHtml('vc')}
     <div class="veh-error" id="vc-error"></div>
     <div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" onclick="guardarCompletar(${x.id})">Guardar</button>
       <button class="veh-btn" onclick="vehConfirmando=null; document.getElementById('veh-venc-nuevo').innerHTML=''">Cancelar</button></div>
@@ -574,6 +577,7 @@ async function guardarCompletar(id) {
   const datos = { resultado: document.querySelector('input[name="vc-resultado"]:checked').value };
   ['fecha', 'tipo', 'taller', 'km', 'importe', 'descripcion', 'motivo', 'nueva_cita_fecha', 'nueva_cita_lugar'].forEach(c => { datos[c] = val(c); });
   if (vehConfirmando) datos.confirmacion_id = vehConfirmando.id;
+  datos.repuestos = vehLeerRepuestos('vc');
   const vid = vehFichaActual.vehiculo.id;
   try {
     await vehApi('/api/vehiculos/' + vid + '/vencimientos/' + id + '/completar', { method: 'POST', body: datos });
@@ -607,7 +611,7 @@ function vehSeccionMantenimientos() {
   const vencPorId = {};
   vehFichaActual.vencimientos.forEach(x => { vencPorId[x.id] = x; });
   const filas = lista.map(m => vehEditandoMant === m.id ? `<tr><td colspan="8">${vehFormMantenimiento(m)}</td></tr>` : `<tr>
-      <td>${vehFecha(m.fecha)}</td><td>${VEH_MANT[m.tipo] || m.tipo}</td><td>${vehEsc(m.descripcion || '')}</td><td>${vehEsc(m.taller || '')}</td>
+      <td>${vehFecha(m.fecha)}</td><td>${VEH_MANT[m.tipo] || m.tipo}</td><td>${vehEsc(m.descripcion || '')}${vehRepuestosDe(m.id) ? '<div class="veh-sub">Repuestos: ' + vehEsc(vehRepuestosDe(m.id)) + '</div>' : ''}</td><td>${vehEsc(m.taller || '')}</td>
       <td>${m.km !== null ? vehNum(m.km) : '—'}</td><td style="text-align:right;">${vehEuros(m.importe)}</td>
       <td>${m.resultado === 'ok' ? '<span style="color:var(--green);">✓ Completado, todo bien</span>'
         : m.resultado === 'repetir' ? '<span style="color:#b45309;">⚠ Hay que volver' + (m.resultado_nota ? ': ' + vehEsc(m.resultado_nota) : '') + '</span>'
@@ -640,6 +644,7 @@ function vehFormMantenimiento(m) {
       ${c('importe', 'Importe sin IVA (€)', 'number', m.importe, 'step="0.01"')}
       <div><label>Renueva el vencimiento</label><select id="vm-${k}-vencimiento_id"><option value="">— Ninguno —</option>${vencs}</select></div>
     </div>
+    ${m.id ? '' : vehRepuestosUsadosHtml('vm-nuevo')}
     <div class="veh-error" id="vm-${k}-error"></div>
     <div style="display:flex; gap:8px; margin:6px 0 10px;"><button class="veh-btn prim" onclick="guardarMantenimiento(${m.id || 'null'})">Guardar</button>
       <button class="veh-btn" onclick="cancelarMantenimiento()">Cancelar</button></div>`;
@@ -653,6 +658,7 @@ async function guardarMantenimiento(id) {
   const k = id || 'nuevo';
   const datos = {};
   ['fecha', 'tipo', 'descripcion', 'taller', 'km', 'importe', 'vencimiento_id'].forEach(c => { datos[c] = document.getElementById('vm-' + k + '-' + c).value.trim(); });
+  if (!id) datos.repuestos = vehLeerRepuestos('vm-nuevo');
   const desdeFactura = !id && vehConfirmando ? vehConfirmando : null;
   if (desdeFactura) datos.confirmacion_id = desdeFactura.id;
   const vid = vehFichaActual.vehiculo.id;
@@ -676,7 +682,7 @@ async function guardarMantenimiento(id) {
 async function borrarMantenimiento(id) {
   const m = vehFichaActual.mantenimientos.find(x => x.id === id);
   const aviso = !m || !m.renovacion ? '' : m.resultado ? ' La tarea vuelve a quedar abierta con su cita de antes.' : ' El vencimiento que renovó vuelve a su límite anterior.';
-  if (!confirm('¿Borrar este mantenimiento?' + aviso)) return;
+  if (!confirm('¿Borrar este mantenimiento?' + aviso + (vehRepuestosDe(id) ? ' Los repuestos usados vuelven al inventario.' : ''))) return;
   const vid = vehFichaActual.vehiculo.id;
   try {
     await vehApi('/api/vehiculos/' + vid + '/mantenimientos/' + id, { method: 'DELETE' });

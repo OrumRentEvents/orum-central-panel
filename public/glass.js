@@ -404,7 +404,7 @@
     analisis: 'Material, rutas, conductores e informe mensual',
     log: 'Preparación, rutas, servicios y salidas de almacén',
     mantenimiento: 'Revisión y cuidado del material',
-    vehiculos: 'Flota, vencimientos, uso y repostajes',
+    vehiculos: 'Flota, vencimientos, uso, repostajes e inventario',
     recuperacion: 'Material perdido que vuelve al almacén',
     incidencias: 'Avisos, responsables y seguimiento',
     config: 'Usuarios, permisos y ajustes del panel',

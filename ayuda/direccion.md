@@ -96,6 +96,7 @@ Ventas = proyectos confirmados con entrega en esa semana, sin IVA. Cada comercia
 | Análisis → Material | Qué material se alquila más, cuál es más rentable e ingresos por familia |
 | Análisis → Rutas & Conductores | Viajes y paradas por vehículo y conductor |
 | Vehículos → Flota, Vencimientos, Repostajes | Ficha de cada vehículo, ITV, seguros, mantenimientos, documentos y repostajes |
+| Vehículos → Inventario | Repuestos y consumibles del garaje: cantidades, mínimos, lista para reponer e historial |
 | Vehículos → Uso | Kilómetros por vehículo y conductor, a partir del localizador GPS cruzado con las rutas |
 | Vehículos → Ranking conductores | Puntuación de conducción de cada conductor (sobre 100); «Ajustes del ranking» cambia pesos y umbrales |
 | Material recuperado | Material perdido que ha vuelto y cargos que hay que quitar al cliente |

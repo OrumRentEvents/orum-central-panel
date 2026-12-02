@@ -380,6 +380,7 @@ var ICONOS = {
   extras: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   incidencias: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20.5h20L12 3Z"/><path d="M12 9.5v4.5"/><path d="M12 17.2h.01"/></svg>',
   repostaje: '<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/></svg>',
+  inventario: '<svg viewBox="0 0 24 24"><path d="M3 4h18v5H3z"/><path d="M5 9v11h14V9"/><path d="M9 13h6"/></svg>',
   vehiculos: '<svg viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7l-2 5v5Z"/><path d="M5 12h14"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg>',
   caja: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>',
   mantenimiento: '<svg viewBox="0 0 24 24"><path d="M14.7 3.3a4.5 4.5 0 0 0-5.9 5.6L3 14.7 6.3 18l5.8-5.8a4.5 4.5 0 0 0 5.6-5.9l-3 3-2.5-2.5 3-3Z"/></svg>',
@@ -406,6 +407,7 @@ var BOTONES = [
   { id: 'incidencias', titulo: 'Incidencias', sub: 'Registrar y seguir lo que va pasando', roles: ['Direccion', 'Contabilidad', 'Logistica', 'Comercial'], href: '/incidencias' },
   // Próximamente (oct 2026): se ven ya en el inicio y se van construyendo
   { id: 'repostaje', titulo: 'Repostaje', sub: 'Km, litros y quién reposta', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaRepostaje(); } },
+  { id: 'inventario', titulo: 'Inventario garaje', sub: 'Repuestos: lo que se coge y lo que entra', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaInventario(); } },
   { id: 'vehiculos', titulo: 'Vehículos', sub: 'Flota, revisión antes de salir y vencimientos', roles: ['Direccion', 'Logistica'], pronto: true },
   // Caja (nov 2026): de momento abre la app de Caja (otra web, con su propio usuario)
   { id: 'caja', titulo: 'Caja', sub: 'Registrar cobros en efectivo o TPV', roles: ['Direccion', 'Contabilidad', 'Comercial'], href: 'https://caja-orum-production.up.railway.app', externo: true }
@@ -422,7 +424,7 @@ function pantallaProximamente(b) {
 // salen solos al final; solo se ocultan los que la persona apagó.
 var MIS_BOTONES = null, CONOCIDOS = null;
 // Solo consulta: fuera los botones que solo sirven para registrar algo
-var BOTONES_DE_REGISTRO = ['factura', 'extras', 'isabella', 'repostaje', 'caja'];
+var BOTONES_DE_REGISTRO = ['factura', 'extras', 'isabella', 'repostaje', 'inventario', 'caja'];
 function botonesDisponibles() { return BOTONES.filter(function (b) { return b.roles.indexOf(USUARIO.rol) !== -1 && !(USUARIO.solo_lectura && BOTONES_DE_REGISTRO.indexOf(b.id) !== -1); }); }
 function misBotones() {
   var disp = botonesDisponibles();
@@ -697,6 +699,71 @@ function guardarRepostaje(confirmar) {
     }
     if (!d.ok) { est.className = 'estado-form mal'; est.textContent = d.error || 'No se ha podido guardar'; return; }
     pantallaRepostaje('✓ Repostaje guardado: ' + esc(d.repostaje.vehiculo) + ' · ' + numES(d.repostaje.litros) + ' L');
+  }).catch(function () { btn.disabled = false; est.className = 'estado-form mal'; est.textContent = 'Sin conexión'; });
+}
+
+// ── Inventario del garaje ──
+// Se busca el repuesto y se apunta lo que se coge o lo que entra. Mismas rutas
+// que Vehículos → Inventario del panel (/api/vehiculos/inventario).
+var IV = { d: null, a: null, tipo: 'uso' };
+function pantallaInventario(aviso) {
+  abrirPantalla('Inventario garaje');
+  document.getElementById('cuerpo').innerHTML = '<div class="cargando">Cargando…</div>';
+  fetch('/api/vehiculos/inventario').then(function (r) { return r.json(); }).then(function (d) {
+    if (d.error) throw new Error(d.error);
+    IV.d = d; IV.a = null;
+    pintarInventarioMovil(aviso);
+  }).catch(function (e) { document.getElementById('cuerpo').innerHTML = '<div class="cargando">No se ha podido cargar: ' + esc(e.message) + '</div>'; });
+}
+function pintarInventarioMovil(aviso) {
+  document.getElementById('cuerpo').innerHTML =
+    (aviso ? '<div class="estado-form ok" style="margin-bottom:12px;">' + aviso + '</div>' : '') +
+    '<div class="form" style="margin-bottom:12px;"><div class="campo"><label>Buscar repuesto</label><input type="text" id="iv-buscar" autocomplete="off" placeholder="Filtro, H7, matrícula…" oninput="listarInventarioMovil()"></div></div>' +
+    '<div class="veh-lista" id="iv-lista"></div>';
+  listarInventarioMovil();
+}
+function listarInventarioMovil() {
+  var limpio = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+  var palabras = limpio(document.getElementById('iv-buscar').value).split(/\s+/).filter(Boolean);
+  var mat = {}; IV.d.vehiculos.forEach(function (v) { mat[v.id] = v.matricula; });
+  var lista = IV.d.articulos.filter(function (a) {
+    var t = limpio([a.codigo, a.articulo, a.referencia, a.especificacion, a.categoria, a.compatible_texto, a.ubicacion].join(' ') + ' ' + a.vehiculos.map(function (id) { return mat[id]; }).join(' '));
+    return palabras.every(function (w) { return t.indexOf(w) !== -1; });
+  });
+  document.getElementById('iv-lista').innerHTML = lista.map(function (a) {
+    return '<button class="veh-btn" onclick="elegirArticuloInventario(' + a.id + ')"><span class="mat">' + esc(a.categoria) + '</span><b>' + esc(a.articulo) + '</b><span>' +
+      (a.stock > 0 ? 'Hay ' + numES(a.stock) + ' · ' + esc(a.unidad) : 'Agotado') + (a.ubicacion ? ' · ' + esc(a.ubicacion) : '') + '</span></button>';
+  }).join('') || '<div class="nota">No hay repuestos con esa búsqueda.</div>';
+}
+function elegirArticuloInventario(id) {
+  IV.a = IV.d.articulos.filter(function (x) { return x.id === id; })[0];
+  IV.tipo = IV.a.stock > 0 ? 'uso' : 'entrada';
+  window.scrollTo(0, 0);
+  pintarMovimientoInventario();
+}
+function pintarMovimientoInventario() {
+  var a = IV.a, yo = choferDelUsuario(IV.d.personas || []);
+  document.getElementById('cuerpo').innerHTML =
+    '<div class="veh-elegido"><div><b>' + esc(a.articulo) + '</b><span>Hay ' + numES(a.stock) + ' · ' + esc(a.unidad) + '</span></div><button onclick="pintarInventarioMovil()">Cambiar</button></div>' +
+    '<div class="form">' +
+      '<div class="campo"><label>Qué haces</label><select id="iv-tipo" onchange="IV.tipo=this.value; pintarMovimientoInventario()"><option value="uso"' + (IV.tipo === 'uso' ? ' selected' : '') + (a.stock > 0 ? '' : ' disabled') + '>Lo cojo</option><option value="entrada"' + (IV.tipo === 'entrada' ? ' selected' : '') + '>Entra material</option></select></div>' +
+      '<div class="campo"><label>Cantidad</label><input class="grande" type="text" inputmode="decimal" id="iv-cantidad" value="1" autocomplete="off"></div>' +
+      (IV.tipo === 'uso' ?
+        '<div class="campo"><label>Para qué vehículo</label><select id="iv-vehiculo"><option value="">Sin indicar</option>' + IV.d.vehiculos.map(function (v) { return '<option value="' + v.id + '"' + (a.vehiculos.length === 1 && a.vehiculos[0] === v.id ? ' selected' : '') + '>' + esc((v.matricula || '') + ' · ' + [v.marca, v.modelo].filter(Boolean).join(' ')) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="campo"><label>Quién lo coge</label><select id="iv-persona"><option value="">Elige…</option>' + (IV.d.personas || []).map(function (p) { return '<option' + (p === yo ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></div>' : '') +
+      '<div class="campo"><label>Nota</label><input type="text" id="iv-nota" autocomplete="off"></div>' +
+      '<button class="enviar" id="iv-enviar" onclick="guardarMovimientoInventario()">Guardar</button>' +
+      '<div class="estado-form" id="iv-estado"></div></div>';
+}
+function guardarMovimientoInventario() {
+  var est = document.getElementById('iv-estado'), btn = document.getElementById('iv-enviar');
+  var val = function (x) { var e = document.getElementById('iv-' + x); return e ? e.value.trim() : ''; };
+  if (IV.tipo === 'uso' && !val('persona')) { est.className = 'estado-form mal'; est.textContent = 'Elige quién lo coge'; return; }
+  btn.disabled = true; est.className = 'estado-form'; est.textContent = 'Guardando…';
+  postJson('/api/vehiculos/inventario/' + IV.a.id + '/movimientos', { tipo: IV.tipo, cantidad: val('cantidad'), vehiculo_id: val('vehiculo'), persona: val('persona'), nota: val('nota') }).then(function (d) {
+    btn.disabled = false;
+    if (!d.ok) { est.className = 'estado-form mal'; est.textContent = d.error || 'No se ha podido guardar'; return; }
+    pantallaInventario('✓ ' + esc(IV.a.articulo) + ': quedan ' + numES(d.stock));
   }).catch(function () { btn.disabled = false; est.className = 'estado-form mal'; est.textContent = 'Sin conexión'; });
 }
 
