@@ -17,6 +17,8 @@ Aquí se da de alta a cada persona y se le pone su rol, su contraseña y su PIN.
 1. Si ya tiene usuario, elige su nombre en **Ficha de trabajador** y pulsa «Guardar»: le sale «Mi perfil» en la app y en el panel.
 2. Si no tiene, créalo con el rol «Trabajador (solo su perfil)», su ficha y un PIN de 4 cifras. En el ordenador entra con «Entrar con PIN»; si prefieres que use usuario y contraseña, ponle también una.
 
+Si no sale en la lista (por ejemplo, alguien de Dirección), añádelo antes en Personal → Bolsa de horas → «Añadir empleado»: búscalo en «Fuera de la plantilla» y pulsa «Volver». Desde entonces sale también en la Bolsa.
+
 Cada ficha solo puede estar en un usuario. Las tablets de departamento no llevan ficha.
 
 ### Cambiar algo

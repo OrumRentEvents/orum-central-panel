@@ -127,7 +127,7 @@ test('tiposApuntables: Plus y Descuento solo con importes visibles', () => {
 
 test('plantilla: quitado no sale y conserva saldo; vuelve aunque nómina diga baja', () => {
   const t = (num, estado, departamento) => ({ empresa_nif: 'N', formato_origen: 'f', num_empleado: num, nombre: 'P' + num, departamento, estado });
-  const trabajadores = [t(1, 'activo', 'Logística'), t(2, 'activo', 'Office'), t(3, 'baja', 'Office'), t(4, 'baja', 'Office'), t(5, 'baja', 'Dirección')];
+  const trabajadores = [t(1, 'activo', 'Logística'), t(2, 'activo', 'Office'), t(3, 'baja', 'Office'), t(4, 'baja', 'Office'), t(5, 'baja', 'Dirección'), t(6, 'activo', 'Dirección')];
   const anadidos = [
     { clave: 'N|f|2', nombre: 'P2', area: 'Office', fuera_desde: '2026-11-04' },
     { clave: 'N|f|3', nombre: 'P3', area: 'Office', fuera_desde: null },
@@ -137,7 +137,7 @@ test('plantilla: quitado no sale y conserva saldo; vuelve aunque nómina diga ba
   const lista = b.construirPlantilla(trabajadores, anadidos, saldos);
   assert.deepEqual(lista.map(e => e.nombre), ['P1', 'P3']);
   const fuera = b.fueraDePlantilla(trabajadores, anadidos, saldos, lista);
-  assert.deepEqual(fuera.map(e => e.nombre), ['ANA', 'P2', 'P4']);
+  assert.deepEqual(fuera.map(e => e.nombre), ['ANA', 'P2', 'P4', 'P6']);
   assert.equal(fuera.find(e => e.nombre === 'P2').horas, 6);
   assert.equal(fuera.find(e => e.nombre === 'P2').fuera_desde, '2026-11-04');
   assert.equal(fuera.find(e => e.nombre === 'P4').fuera_desde, null);
