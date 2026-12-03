@@ -234,7 +234,7 @@
     const ini = (inicialesNombre(nombre) || '?').toUpperCase();
     cab.innerHTML = `
       <button type="button" class="g-pildora g-redondo g-hamburguesa" id="g-hamburguesa" aria-label="Abrir menú">${ICO.menu}</button>
-      <div class="g-titular"><span class="g-modulo" id="g-modulo">Resumen</span><span id="g-seccion" hidden></span><span id="g-titular-ico" hidden></span></div>
+      <div class="g-titular"><span class="g-modulo" id="g-modulo">Resumen</span><button type="button" class="g-estrella" id="g-estrella" hidden></button><span id="g-seccion" hidden></span><span id="g-titular-ico" hidden></span></div>
       <button type="button" class="g-pildora g-redondo g-buscar-boton" id="g-buscar-boton" aria-label="Buscar herramienta">${ICO.buscar}</button>
       <label class="g-pildora g-buscar">${ICO.buscar}<input id="g-buscar-input" type="text" placeholder="Buscar herramienta… (p. ej. morosidad)" aria-label="Buscar herramienta" autocomplete="off"><kbd>Ctrl K</kbd>
         <div class="g-resultados g-vidrio" id="g-resultados"></div></label>
@@ -281,7 +281,24 @@
     $('g-seccion').textContent = DESCRIPCION[idMod] || (mod && mod.submenu ? etiqueta(activoId) : '');
     const it = MENU.find(i => i.id === idMod);
     $('g-titular-ico').innerHTML = it ? iconoMenuHtml(it.icon) : '';
-    
+    pintarEstrella();
+  }
+  // Estrella de Mis accesos (dic 2026): añade o quita la pantalla abierta de «Mis accesos»
+  // del inicio. Antes estaba en el menú lateral clásico.
+  window.pintarEstrellaGlass = () => pintarEstrella();
+  function pintarEstrella() {
+    const b = $('g-estrella');
+    if (!b) return;
+    const a = activoId && activoId !== 'resumen' && accesosDisponibles()[activoId];
+    b.hidden = !a;
+    if (!a) return;
+    const on = misAccesos.includes(activoId);
+    const nombre = quitarFlecha(a.label);
+    b.classList.toggle('on', on);
+    b.title = on ? `Quitar «${nombre}» de Mis accesos` : `Añadir «${nombre}» a Mis accesos`;
+    b.setAttribute('aria-label', b.title);
+    b.innerHTML = ICONOS_MENU.star;
+    b.onclick = () => { alternarAcceso(activoId); pintarEstrella(); };
   }
 
   // ── Buscador de herramientas (nivel global) ──

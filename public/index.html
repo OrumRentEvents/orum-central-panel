@@ -116,8 +116,6 @@
   .main-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
   .main-header h1 { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.5px; }
   .last-update { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; letter-spacing: 0.5px; }
-  .last-update .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
-  .last-update.stale .dot { background: var(--orange); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
   th {
     text-align: left; padding: 10px 12px; color: var(--gray-500); font-weight: 600; font-size: 10px;
@@ -176,7 +174,7 @@
   }
 </style>
 <!-- Interfaz Liquid Glass (beta): subir ?v= al cambiar glass.css / glass.js para que no tire de caché -->
-<link rel="stylesheet" href="glass.css?v=13">
+<link rel="stylesheet" href="glass.css?v=14">
 <!-- Apariencia por usuario y Configuración (dic 2026): apariencia.js va lo primero para pintar ya con los colores de cada uno -->
 <script src="apariencia.js?v=1"></script>
 <link rel="stylesheet" href="rutas-plan.css?v=8">
@@ -187,7 +185,7 @@
 <script src="rutas-plan.js?v=12"></script>
 <script src="proveedores.js?v=10"></script>
 <script src="holded-glass.js?v=6"></script>
-<script src="glass.js?v=23"></script>
+<script src="glass.js?v=24"></script>
 <link rel="stylesheet" href="apariencia.css?v=4">
 <script src="configuracion.js?v=4"></script>
 <link rel="stylesheet" href="sistema.css?v=12">
@@ -239,7 +237,6 @@
       <div class="main-header">
         <h1 id="content-title">Proyectos</h1>
         <div class="last-update" id="last-update-indicator">
-          <span class="dot"></span>
           <span id="last-update-text">Cargando...</span>
         </div>
       </div>
@@ -394,7 +391,6 @@ async function mostrarApp() {
 function renderProximamente(nombre) {
   document.getElementById('content-title').textContent = nombre;
   document.getElementById('last-update-text').textContent = 'Sin datos';
-  document.getElementById('last-update-indicator').classList.add('stale');
   document.getElementById('content-body').innerHTML = `
     <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:3rem; text-align:center;">
       <div style="font-size:32px; margin-bottom:12px;">🚧</div>
@@ -486,8 +482,7 @@ async function cargarEstadisticasRutas(desde, hasta, periodo, filtroNave) {
     const data = await resp.json();
     const evolucion = await respEvo.json();
     if (data.error) { body.innerHTML = '<p class="loading-text">Error: ' + data.error + '</p>'; return; }
-    document.getElementById('last-update-text').textContent = 'Actualizado ' + new Date().toLocaleString('es-ES');
-    document.getElementById('last-update-indicator').classList.remove('stale');
+    document.getElementById('last-update-text').textContent = 'Actualizado ' + fechaLegible(new Date());
     pintarEstadisticasRutas(data, desde, hasta, periodo, evolucion.meses || [], filtroNave);
   } catch (err) {
     console.error('Error en estadísticas de Rutas:', err);
@@ -497,24 +492,22 @@ async function cargarEstadisticasRutas(desde, hasta, periodo, filtroNave) {
 function graficoBarrasRutas_(meses) {
   const alturaMax = 130;
   const maxVal = Math.max(1, ...meses.flatMap(m => [m.entregas, m.recogidas]));
+  const alto = v => Math.max(2, Math.round(v / maxVal * alturaMax));
   return `
-    <div style="display:flex; align-items:flex-end; gap:10px; height:${alturaMax + 26}px; overflow-x:auto;">
+    <div class="pt-barras">
       ${meses.map(m => `
-        <div style="display:flex; flex-direction:column; align-items:center; gap:4px; min-width:44px;">
-          <div style="display:flex; align-items:flex-end; gap:3px; height:${alturaMax}px;" title="${m.label}: ${m.entregas} entregas, ${m.recogidas} recogidas">
-            <div style="width:14px; background:#4c8c1f; height:${Math.max(2, Math.round(m.entregas / maxVal * alturaMax))}px; border-radius:2px 2px 0 0;"></div>
-            <div style="width:14px; background:#C77D0B; height:${Math.max(2, Math.round(m.recogidas / maxVal * alturaMax))}px; border-radius:2px 2px 0 0;"></div>
+        <div class="mes" title="${m.label}: ${m.entregas} entregas, ${m.recogidas} recogidas">
+          <div class="par" style="height:${alturaMax}px;">
+            <div class="b" style="height:${alto(m.entregas)}px; background:#b8956a;"></div>
+            <div class="b" style="height:${alto(m.recogidas)}px; background:#6f6a60;"></div>
           </div>
-          <div style="font-size:11px; color:var(--text-muted);">${m.label}</div>
-        </div>
-      `).join('')}
+          <div class="et">${m.label}</div>
+        </div>`).join('')}
     </div>
-    <div style="display:flex; gap:16px; margin-top:10px; font-size:12px; justify-content:center;">
-      <span><span style="display:inline-block;width:9px;height:9px;background:#4c8c1f;border-radius:2px;margin-right:5px;"></span>Entregas</span>
-      <span><span style="display:inline-block;width:9px;height:9px;background:#C77D0B;border-radius:2px;margin-right:5px;"></span>Recogidas</span>
-    </div>
+    <div class="pt-leyenda"><span><i style="background:#b8956a;"></i>Entregas</span><span><i style="background:#6f6a60;"></i>Recogidas</span></div>
   `;
 }
+
 function aplicarSelectorNave_(desde, hasta, periodo) {
   const marbella = document.getElementById('chk-nave-marbella').checked;
   const monda = document.getElementById('chk-nave-monda').checked;
@@ -564,51 +557,49 @@ function pintarEstadisticasRutas(data, desde, hasta, periodo, evolucionMeses, fi
       <td style="text-align:right; font-weight:600;">${r.total}</td>
     </tr>`;
   const navesSeleccionadas = (filtroNave && filtroNave !== 'todos' && filtroNave !== 'excluir') ? filtroNave.split(',') : [];
+  const tablaRanking = (titulo, col, lista) => `
+    <div class="pt-card">
+      <div class="pt-card-tit">${titulo}</div>
+      ${lista.length === 0 ? '<p class="pt-vacio">Sin datos en este rango.</p>' : `
+      <table>
+        <thead><tr><th>${col}</th><th style="text-align:right;">Entregas</th><th style="text-align:right;">Recogidas</th><th style="text-align:right;">Total</th></tr></thead>
+        <tbody>${lista.map(filaRanking).join('')}</tbody>
+      </table>`}
+    </div>`;
   let html = `
-    <div style="background:#fff; border:1px solid var(--border); border-radius:14px; padding:14px 16px; margin-bottom:1.25rem; display:flex; flex-direction:column; gap:10px;">
-    <div style="display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center;">
-      <span style="width:64px; flex-shrink:0; font-size:11px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--text-muted);">Nave</span>
-      ${btnNave('todos', 'Todos', filtroNave === 'todos')}
-      ${btnNave('excluir', 'Excluir Nave', filtroNave === 'excluir')}
-      <span style="width:1px; height:20px; background:var(--border); margin:0 2px;"></span>
-      <label style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:4px; cursor:pointer;">
-        <input type="checkbox" id="chk-nave-marbella" ${navesSeleccionadas.indexOf('marbella') !== -1 ? 'checked' : ''} onchange="aplicarSelectorNave_('${desde}','${hasta}','${periodo}')"> 📦 Nave Marbella (${data.total_marbella})
-      </label>
-      <label style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:4px; cursor:pointer;">
-        <input type="checkbox" id="chk-nave-monda" ${navesSeleccionadas.indexOf('monda') !== -1 ? 'checked' : ''} onchange="aplicarSelectorNave_('${desde}','${hasta}','${periodo}')"> 📦 Nave Monda (${data.total_monda})
-      </label>
-      ${data.total_interno > 0 ? `<span style="font-size:12px; color:var(--text-muted);">movimiento interno de almacén, sin ingreso por entrega</span>` : ''}
+    <div class="pt-card">
+      <div class="pt-filtros">
+        <span class="pt-etq">Nave</span>
+        ${btnNave('todos', 'Todos', filtroNave === 'todos')}
+        ${btnNave('excluir', 'Excluir Nave', filtroNave === 'excluir')}
+        <span class="sep"></span>
+        <label><input type="checkbox" id="chk-nave-marbella" ${navesSeleccionadas.indexOf('marbella') !== -1 ? 'checked' : ''} onchange="aplicarSelectorNave_('${desde}','${hasta}','${periodo}')"> Nave Marbella (${data.total_marbella})</label>
+        <label><input type="checkbox" id="chk-nave-monda" ${navesSeleccionadas.indexOf('monda') !== -1 ? 'checked' : ''} onchange="aplicarSelectorNave_('${desde}','${hasta}','${periodo}')"> Nave Monda (${data.total_monda})</label>
+        ${data.total_interno > 0 ? '<span class="info">movimiento interno de almacén, sin ingreso por entrega</span>' : ''}
+      </div>
+      <div class="pt-filtros">
+        <span class="pt-etq">Periodo</span>
+        ${btnPeriodo('semana', 'Esta semana', periodo === 'semana')}
+        ${btnPeriodo('mes', 'Este mes', periodo === 'mes')}
+        <span class="sep"></span>
+        <label>Desde <input type="date" id="est-rutas-desde" value="${desde}"></label>
+        <label>hasta <input type="date" id="est-rutas-hasta" value="${hasta}"></label>
+        <button class="pt-btn" onclick="cargarEstadisticasRutas(document.getElementById('est-rutas-desde').value, document.getElementById('est-rutas-hasta').value)">Aplicar</button>
+      </div>
+      <div class="pt-filtros" style="margin-bottom:0;">
+        <span class="pt-etq">Ir a</span>
+        <label>Semana <select id="est-rutas-semana-sel"></select></label>
+        <label>de <input type="number" id="est-rutas-semana-anio" value="${anioActual}" onchange="poblarSemanasISO_(parseInt(this.value,10))" style="width:80px;"></label>
+        <button class="pt-btn" onclick="irASemanaISO_()">Ir</button>
+        <span class="sep"></span>
+        <label>Mes <select id="est-rutas-mes-mes">
+          ${NOMBRES_MES_RUTAS.map((n, i) => `<option value="${i + 1}" ${i + 1 === hoy.getMonth() + 1 ? 'selected' : ''}>${n}</option>`).join('')}
+        </select></label>
+        <label>de <input type="number" id="est-rutas-mes-anio" value="${anioActual}" style="width:80px;"></label>
+        <button class="pt-btn" onclick="irAMesISO_()">Ir</button>
+      </div>
     </div>
-    <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
-      <span style="width:64px; flex-shrink:0; font-size:11px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--text-muted);">Periodo</span>
-      ${btnPeriodo('semana', 'Esta semana', periodo === 'semana')}
-      ${btnPeriodo('mes', 'Este mes', periodo === 'mes')}
-      <span style="width:1px; height:20px; background:var(--border); margin:0 4px;"></span>
-      <label style="font-size:13px; color:var(--text-secondary);">Desde
-        <input type="date" id="est-rutas-desde" value="${desde}" style="padding:7px; border:1px solid var(--border); border-radius:4px;">
-      </label>
-      <label style="font-size:13px; color:var(--text-secondary);">hasta
-        <input type="date" id="est-rutas-hasta" value="${hasta}" style="padding:7px; border:1px solid var(--border); border-radius:4px;">
-      </label>
-      <button onclick="cargarEstadisticasRutas(document.getElementById('est-rutas-desde').value, document.getElementById('est-rutas-hasta').value)" style="padding:8px 16px; border-radius:4px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:13px;">Aplicar</button>
-    </div>
-    <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; font-size:13px; color:var(--text-secondary);">
-      <span style="width:64px; flex-shrink:0; font-size:11px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--text-muted);">Ir a</span>
-      Semana ISO
-      <select id="est-rutas-semana-sel" style="padding:7px; border:1px solid var(--border); border-radius:4px;"></select>
-      de
-      <input type="number" id="est-rutas-semana-anio" value="${anioActual}" onchange="poblarSemanasISO_(parseInt(this.value,10))" style="width:72px; padding:7px; border:1px solid var(--border); border-radius:4px;">
-      <button onclick="irASemanaISO_()" style="padding:7px 12px; border-radius:4px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:13px;">Ir</button>
-      <span style="width:1px; height:20px; background:var(--border); margin:0 4px;"></span>
-      Mes
-      <select id="est-rutas-mes-mes" style="padding:7px; border:1px solid var(--border); border-radius:4px;">
-        ${NOMBRES_MES_RUTAS.map((n, i) => `<option value="${i + 1}" ${i + 1 === hoy.getMonth() + 1 ? 'selected' : ''}>${n}</option>`).join('')}
-      </select>
-      <input type="number" id="est-rutas-mes-anio" value="${anioActual}" style="width:72px; padding:7px; border:1px solid var(--border); border-radius:4px;">
-      <button onclick="irAMesISO_()" style="padding:7px 12px; border-radius:4px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:13px;">Ir</button>
-    </div>
-    </div>
-    <div style="display:flex; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap;">
+    <div class="pt-kpis">
       ${kpiCard('Total paradas', data.total_paradas)}
       ${kpiCard('Entregas', data.total_entregas)}
       ${kpiCard('Recogidas', data.total_recogidas)}
@@ -616,27 +607,13 @@ function pintarEstadisticasRutas(data, desde, hasta, periodo, evolucionMeses, fi
       ${kpiCard('Con incidencia', data.con_incidencia)}
     </div>
     ${evolucionMeses && evolucionMeses.length > 0 ? `
-    <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem; margin-bottom:1.5rem;">
-      <div style="font-weight:600; margin-bottom:8px;">Evolución mensual (entregas / recogidas)</div>
+    <div class="pt-card">
+      <div class="pt-card-tit">Evolución mensual (entregas / recogidas)</div>
       ${graficoBarrasRutas_(evolucionMeses)}
     </div>` : ''}
-    <div style="display:flex; gap:1rem; flex-wrap:wrap;">
-      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem; flex:1; min-width:320px;">
-        <div style="font-weight:600; margin-bottom:8px;">Por conductor</div>
-        ${data.conductores.length === 0 ? '<p style="font-size:13px; color:var(--text-muted);">Sin datos en este rango.</p>' : `
-        <table>
-          <thead><tr><th>Conductor</th><th style="text-align:right;">Entregas</th><th style="text-align:right;">Recogidas</th><th style="text-align:right;">Total</th></tr></thead>
-          <tbody>${data.conductores.map(filaRanking).join('')}</tbody>
-        </table>`}
-      </div>
-      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem; flex:1; min-width:320px;">
-        <div style="font-weight:600; margin-bottom:8px;">Por vehículo</div>
-        ${data.vehiculos.length === 0 ? '<p style="font-size:13px; color:var(--text-muted);">Sin datos en este rango.</p>' : `
-        <table>
-          <thead><tr><th>Vehículo</th><th style="text-align:right;">Entregas</th><th style="text-align:right;">Recogidas</th><th style="text-align:right;">Total</th></tr></thead>
-          <tbody>${data.vehiculos.map(filaRanking).join('')}</tbody>
-        </table>`}
-      </div>
+    <div class="pt-rejilla">
+      ${tablaRanking('Por conductor', 'Conductor', data.conductores)}
+      ${tablaRanking('Por vehículo', 'Vehículo', data.vehiculos)}
     </div>
   `;
   body.innerHTML = html;
@@ -657,8 +634,7 @@ async function cargarEstadisticasMaterial() {
     const resp = await fetch('/api/material/estadisticas');
     const data = await resp.json();
     if (data.error) { body.innerHTML = '<p class="loading-text">Error: ' + data.error + '</p>'; return; }
-    document.getElementById('last-update-text').textContent = 'Actualizado ' + new Date().toLocaleString('es-ES');
-    document.getElementById('last-update-indicator').classList.remove('stale');
+    document.getElementById('last-update-text').textContent = 'Actualizado ' + fechaLegible(new Date());
     window.materialEstadisticasData = data;
     pintarEstadisticasMaterial(data, '');
   } catch (err) {
@@ -921,8 +897,8 @@ function menuSegunRolRestringido() {
 }
 
 // ================================================================
-// ACCESOS DIRECTOS (oct 2026): cada usuario marcaba con la estrella del menú
-// lateral clásico (quitado en dic 2026) lo que más usa y le aparece en "Mis accesos", arriba de su pantalla de
+// ACCESOS DIRECTOS (oct 2026): cada usuario marca con la estrella que sale junto
+// al título de cada pantalla (public/glass.js; antes, en el menú lateral clásico) lo que más usa y le aparece en "Mis accesos", arriba de su pantalla de
 // inicio. Se guardan en Supabase (usuarios.accesos.escritorio, en orden) para
 // que le sigan en cualquier ordenador. Solo se puede añadir lo que su rol ve.
 // ================================================================
@@ -948,6 +924,7 @@ async function cargarMisAccesos() {
     misAccesos = (d.accesos && d.accesos.escritorio) || [];
   } catch (e) { misAccesos = []; }
   pintarMisAccesos();
+  if (window.pintarEstrellaGlass) window.pintarEstrellaGlass();
 }
 async function guardarMisAccesos() {
   pintarMisAccesos();
@@ -966,9 +943,7 @@ function pintarMisAccesos() {
   const disp = accesosDisponibles();
   const lista = misAccesos.filter(id => disp[id]);
   if (!lista.length) {
-    // Sin accesos guardados no se enseña nada (las estrellas iban en el menú lateral
-    // clásico, que se quitó en dic 2026).
-    cont.innerHTML = '';
+    cont.innerHTML = `<div class="mis-accesos-vacio"><span class="ej">${ICONOS_MENU.star}</span>Abre cualquier pantalla y pulsa la estrella que sale junto a su título para tenerla aquí, en <b>Mis accesos</b>.</div>`;
     return;
   }
   cont.innerHTML = `
@@ -1070,76 +1045,43 @@ async function cargarFinancieroResumen() {
     body.innerHTML = '<p class="loading-text">Error de conexión</p>';
   }
 }
+// Resumen financiero (rehecho dic 2026 con las piezas comunes .pt-* de glass.css)
 function pintarResumenFinanciero(data) {
   const body = document.getElementById('content-body');
   const k = data.kpis;
-  const filasFormaPago = k.desglose_forma_pago
-    .sort((a, b) => b.total - a.total)
-    .map(d => `<div style="display:flex; justify-content:space-between;"><span style="color:#4a4944;">${ETIQUETAS_FORMA_PAGO[d.forma_pago] || d.forma_pago}</span><b>${euros(d.total)}</b></div>`)
-    .join('');
+  const kpi = (clase, titulo, valor, nota) => `<div class="pt-kpi ${clase}"><div class="k">${titulo}</div><div class="v">${valor}</div>${nota ? `<div class="n">${nota}</div>` : ''}</div>`;
+  const filas = lista => lista.length ? lista.join('') : '<p class="pt-vacio">Sin datos.</p>';
+  const filasFormaPago = k.desglose_forma_pago.slice().sort((a, b) => b.total - a.total)
+    .map(d => `<div><span>${escU(ETIQUETAS_FORMA_PAGO[d.forma_pago] || d.forma_pago)}</span><b>${euros(d.total)}</b></div>`);
   const filasComercial = data.desglose_comercial
-    .map(d => `<div style="display:flex; justify-content:space-between;"><span style="color:#4a4944;">${d.comercial}</span><b>${euros(d.total)}</b></div>`)
-    .join('');
-  let html = `
-    <p style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin:0 0 8px;">Ingresos sin IVA</p>
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem;">
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 6px;">Facturado (proyectos)</p>
-        <p style="font-size:22px; font-weight:500; margin:0;">${euros(k.facturado_sin_iva)}</p>
-        <p style="font-size:11.5px; color:#9a988f; margin:4px 0 0;">Base imponible de las facturas de Rentman, abonos restados</p>
-      </div>
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 6px;">PNC</p>
-        <p style="font-size:22px; font-weight:500; margin:0;">${euros(k.pnc_sin_iva)}</p>
-        <p style="font-size:11.5px; color:#9a988f; margin:4px 0 0;">Cobrado sin factura · valor esperado ${euros(k.pnc_valor_esperado)}</p>
-      </div>
-      <div style="background:#1a1a18; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#d8d6cf; margin:0 0 6px;">Total</p>
-        <p style="font-size:22px; font-weight:500; color:#fff; margin:0;">${euros(k.total_sin_iva)}</p>
-        <p style="font-size:11.5px; color:#9a988f; margin:4px 0 0;">Facturado + PNC</p>
-      </div>
+    .map(d => `<div><span>${escU(d.comercial)}</span><b>${euros(d.total)}</b></div>`);
+  const alerta = (filtro, texto, n) => `<div class="clic" onclick="irAControlPagosConFiltro('${filtro}')"><span>${texto} →</span><b class="${n ? 'mal' : ''}">${n}</b></div>`;
+  body.innerHTML = `
+    <div class="pt-sec">Ingresos sin IVA</div>
+    <div class="pt-kpis">
+      ${kpi('', 'Facturado (proyectos)', euros(k.facturado_sin_iva), 'Base imponible de las facturas de Rentman, abonos restados')}
+      ${kpi('', 'PNC', euros(k.pnc_sin_iva), 'Cobrado sin factura · valor esperado ' + euros(k.pnc_valor_esperado))}
+      ${kpi('oscuro', 'Total', euros(k.total_sin_iva), 'Facturado + PNC')}
     </div>
-    <p style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin:0 0 8px;">Facturas y cobros (con IVA)</p>
-    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1rem;">
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 6px;">Total facturado</p>
-        <p style="font-size:22px; font-weight:500; margin:0;">${euros(k.total_facturado)}</p>
-      </div>
-      <div style="background:#EAF3DE; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#27500A; margin:0 0 6px;">Cobrado</p>
-        <p style="font-size:22px; font-weight:500; color:#173404; margin:0;">${euros(k.total_cobrado)}</p>
-      </div>
-      <div style="background:#FAEEDA; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#854F0B; margin:0 0 6px;">Pendiente de cobro</p>
-        <p style="font-size:22px; font-weight:500; color:#412402; margin:0;">${euros(k.total_pendiente)}</p>
-      </div>
-      <div style="background:#FCEBEB; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#A32D2D; margin:0 0 6px;">Vencidas</p>
-        <p style="font-size:22px; font-weight:500; color:#501313; margin:0;">${euros(k.total_vencidas)}</p>
-      </div>
+    <div class="pt-sec">Facturas y cobros (con IVA)</div>
+    <div class="pt-kpis">
+      ${kpi('', 'Total facturado', euros(k.total_facturado))}
+      ${kpi('ok', 'Cobrado', euros(k.total_cobrado))}
+      ${kpi('aviso', 'Pendiente de cobro', euros(k.total_pendiente))}
+      ${kpi('mal', 'Vencidas', euros(k.total_vencidas))}
     </div>
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem;">
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 8px;">Por forma de pago</p>
-        <div style="display:flex; flex-direction:column; gap:5px; font-size:12px;">${filasFormaPago}</div>
-      </div>
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 8px;">Por comercial</p>
-        <div style="display:flex; flex-direction:column; gap:5px; font-size:12px;">${filasComercial}</div>
-      </div>
-      <div style="background:#FAEEDA; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#854F0B; margin:0 0 8px; font-weight:500;">Alertas activas</p>
-        <div style="display:flex; flex-direction:column; gap:6px; font-size:12px;">
-          <div style="display:flex; justify-content:space-between; cursor:pointer;" onclick="irAControlPagosConFiltro('sin-registro')"><span style="color:#854F0B;">Facturas sin registro</span><b style="color:#A32D2D;">${data.facturas_sin_registro_caja}</b></div>
-          <div style="display:flex; justify-content:space-between; cursor:pointer;" onclick="irAControlPagosConFiltro('pnc-no-cuadran')"><span style="color:#854F0B;">PNC que no cuadran</span><b style="color:#A32D2D;">${data.pnc_que_no_cuadran}</b></div>
-          <div style="display:flex; justify-content:space-between; cursor:pointer;" onclick="irAControlPagosConFiltro('pend-facturar')"><span style="color:#854F0B;">Pendientes de facturar</span><b style="color:#A32D2D;">${data.proyectos_pendientes_facturar}</b></div>
-        </div>
-      </div>
+    <div class="pt-rejilla">
+      <div class="pt-card"><div class="pt-card-tit">Por forma de pago</div><div class="pt-filas">${filas(filasFormaPago)}</div></div>
+      <div class="pt-card"><div class="pt-card-tit">Por comercial</div><div class="pt-filas">${filas(filasComercial)}</div></div>
+      <div class="pt-card"><div class="pt-card-tit">Alertas activas</div><div class="pt-filas">
+        ${alerta('sin-registro', 'Facturas sin registro', data.facturas_sin_registro_caja)}
+        ${alerta('pnc-no-cuadran', 'PNC que no cuadran', data.pnc_que_no_cuadran)}
+        ${alerta('pend-facturar', 'Pendientes de facturar', data.proyectos_pendientes_facturar)}
+      </div></div>
     </div>
-    <p style="font-size: 13px; font-weight: 500; color: #1a1a18; margin: 0 0 10px;">Top 20 clientes con pendiente de cobro</p>
-    <div id="top-clientes-tabla"></div>
+    <div class="pt-sec">Top 20 clientes con pendiente de cobro</div>
+    <div class="pt-tabla" id="top-clientes-tabla"></div>
   `;
-  body.innerHTML = html;
   window.topClientesDataActual = data.top_clientes_pendientes;
   renderTablaTopClientes(window.topClientesDataActual);
 }
@@ -7454,12 +7396,22 @@ async function cargarProyectos() {
     body.innerHTML = '<p class="loading-text">Error de conexión</p>';
   }
 }
+// Fecha del indicador de arriba a la derecha: «hoy 13:36», «ayer 13:36» o «02/12/2026 13:36».
+// Dic 2026: sin el punto verde/naranja (con el webhook de Rentman los datos solo
+// cambian cuando hay cambios, así que «hace más de 2 horas» no indicaba ningún fallo).
+function fechaLegible(d) {
+  if (!(d instanceof Date) || isNaN(d)) return '';
+  const hora = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dif = Math.round((dia(new Date()) - dia(d)) / 86400000);
+  if (dif === 0) return 'hoy ' + hora;
+  if (dif === 1) return 'ayer ' + hora;
+  return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + hora;
+}
 function actualizarIndicadorFecha(fecha) {
   const textEl = document.getElementById('last-update-text');
-  const indicatorEl = document.getElementById('last-update-indicator');
   if (!fecha) {
     textEl.textContent = 'Sin datos';
-    indicatorEl.classList.add('stale');
     return;
   }
   let fechaObj;
@@ -7472,9 +7424,7 @@ function actualizarIndicadorFecha(fecha) {
     const [dia, mes, anio] = fechaParte.split('/');
     fechaObj = new Date(anio, mes - 1, dia, ...(horaParte ? horaParte.split(':') : []));
   }
-  textEl.textContent = 'Actualizado ' + fechaObj.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const diffHoras = (new Date() - fechaObj) / (1000 * 60 * 60);
-  indicatorEl.classList.toggle('stale', diffHoras > 2);
+  textEl.textContent = 'Actualizado ' + fechaLegible(fechaObj);
 }
 let ordenProyectos = { campo: 'numero', asc: false };
 function cambiarOrdenProyectos(campo, listaOriginal) {
@@ -7640,13 +7590,12 @@ function etiquetaDiaServExtra(diasDesdeHoy, fechaIso) {
   const diaSemana = dt.toLocaleDateString('es-ES', { weekday: 'long' });
   return diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1) + ' · ' + fechaFmt;
 }
-function toggleServExtraCard(headerEl) {
-  const card = headerEl.closest('.servextra-card');
-  const detalle = card.querySelector('.servextra-detalle');
-  const chevron = card.querySelector('.servextra-chevron');
-  const abierto = detalle.style.display !== 'none';
-  detalle.style.display = abierto ? 'none' : 'block';
-  chevron.style.transform = abierto ? '' : 'rotate(180deg)';
+function chipServicioExtra(nombre) {
+  const b = servicioExtraBadge(nombre);
+  return `<span class="pt-chip" style="background:${b.bg}; color:${b.fg};">${b.icon} ${escU(nombre)}</span>`;
+}
+function toggleServExtraCard(el) {
+  el.closest('.pt-desp').classList.toggle('abierto');
 }
 // Aviso: entrega/recogida en domingo o festivo (calendario fijo +
 // Jueves/Viernes Santo calculados) sin servicio "Domingo/Festivo" dado de
@@ -7655,81 +7604,47 @@ function pintarAlertasServExtra(alertas) {
   if (!alertas || !alertas.length) return '';
   const filas = alertas.map(a => {
     const [y, m, d] = a.fecha_iso.split('-');
-    return `<li style="margin-bottom:4px;">${a.tipo_fecha === 'recogida' ? 'Recogida' : 'Entrega'} en <strong>${a.motivo === 'domingo' ? 'domingo' : 'festivo'}</strong> (${d}/${m}/${y}) — ${a.proyecto_numero ? '#' + a.proyecto_numero : 'Proyecto s/n'} ${a.cliente ? '· ' + a.cliente : ''} — sin servicio Domingo/Festivo dado de alta</li>`;
+    return `<li>${a.tipo_fecha === 'recogida' ? 'Recogida' : 'Entrega'} en <b>${a.motivo === 'domingo' ? 'domingo' : 'festivo'}</b> (${d}/${m}/${y}) · ${a.proyecto_numero ? '#' + escU(a.proyecto_numero) : 'Proyecto s/n'}${a.cliente ? ' · ' + escU(a.cliente) : ''}</li>`;
   }).join('');
-  return `
-    <div style="background:#FCEBEB; border:1px solid #f0c9c9; border-radius:8px; padding:0.85rem 1.1rem; margin-bottom:1.25rem; font-size:13px; color:#A32D2D;">
-      <p style="font-weight:700; margin:0 0 6px;">⚠️ ${alertas.length} entrega(s)/recogida(s) en domingo o festivo sin contemplar</p>
-      <ul style="margin:0 0 0 1.1rem; padding:0;">${filas}</ul>
-    </div>
-  `;
+  return `<div class="pt-aviso"><span>⚠️</span><div><b>${alertas.length} ${alertas.length === 1 ? 'entrega o recogida' : 'entregas o recogidas'} en domingo o festivo sin el servicio Domingo/Festivo dado de alta</b><ul>${filas}</ul></div></div>`;
 }
+// Servicios Extra (rehecho dic 2026): subpestañas por tipo, un bloque por día y
+// cada proyecto se despliega para ver sus datos.
 function pintarServiciosExtra() {
   const body = document.getElementById('content-body');
   const data = SERVICIOS_EXTRA_DATA;
-  const alertasHtml = pintarAlertasServExtra(data.alertas);
-  const filtroHtml = `
-    <div style="display:flex; gap:10px; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap;">
-      <select id="sext-filtro-tipo" onchange="servExtraFiltroTipo = this.value; pintarServiciosExtra();" style="width:auto;">
-        <option value="">Tipo: Todos</option>
-        ${data.tipos.map(t => `<option value="${t}" ${servExtraFiltroTipo === t ? 'selected' : ''}>${t}</option>`).join('')}
-      </select>
-      <span style="font-size:12px; color:var(--gray-400);">${data.total} servicio(s) extra en los próximos 15 días</span>
-    </div>
-  `;
-  // Si hay filtro de tipo activo: se queda solo con los proyectos que tengan
-  // ESE servicio (pero mostrando igualmente todos sus servicios en la
-  // tarjeta, para no perder contexto de lo que lleva ese día).
+  const cuenta = {};
+  data.por_dia.forEach(d => d.proyectos.forEach(p => p.servicios.forEach(s => { cuenta[s.servicio] = (cuenta[s.servicio] || 0) + 1; })));
+  const pestana = (valor, texto) => `<button class="g-tab${servExtraFiltroTipo === valor ? ' on' : ''}" onclick="servExtraFiltroTipo = ${valor ? `'${String(valor).replace(/'/g, "\\'")}'` : "''"}; pintarServiciosExtra();">${escU(texto)}</button>`;
+  const pestanas = `<div class="g-tabs">${pestana('', 'Todos (' + data.total + ')')}${data.tipos.map(t => pestana(t, t + ' (' + (cuenta[t] || 0) + ')')).join('')}</div>`;
+  // Con un tipo elegido se quedan los proyectos que lo llevan (con todos sus servicios, para no perder contexto)
   const porDia = servExtraFiltroTipo
     ? data.por_dia.map(d => ({ ...d, proyectos: d.proyectos.filter(p => p.servicios.some(s => s.servicio === servExtraFiltroTipo)) })).filter(d => d.proyectos.length)
     : data.por_dia;
-  if (!porDia.length) {
-    body.innerHTML = alertasHtml + filtroHtml + '<p class="loading-text">No hay servicios extra que coincidan.</p>';
-    return;
-  }
-  const bloques = porDia.map(dia => {
-    const tarjetas = dia.proyectos.map((p, idx) => {
-      const badges = p.servicios.map(s => {
-        const badge = servicioExtraBadge(s.servicio);
-        return `<span style="background:${badge.bg}; color:${badge.fg}; font-size:11px; font-weight:700; padding:3px 10px; border-radius:12px; white-space:nowrap;">${badge.icon} ${s.servicio}</span>`;
-      }).join('');
-      const filasDetalle = p.servicios.map(s => `
-        <tr><td>${s.servicio}</td><td>${s.cantidad != null ? s.cantidad : '—'}</td><td>${s.importe != null ? euros(s.importe) : '—'}</td></tr>
-      `).join('');
-      const cardId = 'sext-' + dia.fecha_iso + '-' + idx;
-      return `
-        <div class="servextra-card" id="${cardId}" style="border:1px solid var(--border); border-radius:8px; margin-bottom:8px; overflow:hidden; background:#fff;">
-          <div onclick="toggleServExtraCard(this)" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px;">
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-              <span style="font-weight:600; font-size:13px;">${!p.proyecto_numero ? 'Proyecto s/n' : p.subproyecto_id ? enlaceAlmacenRentman(p.subproyecto_id, '#' + p.proyecto_numero) : `<span class="celda-copiable" onclick="copiarAlPortapapeles('${p.proyecto_numero}', event)" title="Clic para copiar">#${p.proyecto_numero}</span>`} — ${p.cliente || 'Sin cliente'}</span>
-              ${badges}
-            </div>
-            <span class="servextra-chevron" style="font-size:11px; color:var(--gray-400); transition:transform .15s;">▾</span>
+  const dato = (t, v) => `<div><span>${t}</span>${v ? escU(v) : '—'}</div>`;
+  const bloques = porDia.map(dia => `
+    <div class="pt-sec">${etiquetaDiaServExtra(dia.dias_desde_hoy, dia.fecha_iso)}</div>
+    <div class="pt-card" style="padding-top:6px; padding-bottom:6px;">
+      ${dia.proyectos.map(p => `
+        <div class="pt-desp">
+          <div class="pt-proy" onclick="toggleServExtraCard(this)">
+            <span class="num">${!p.proyecto_numero ? 's/n' : p.subproyecto_id ? enlaceAlmacenRentman(p.subproyecto_id, '#' + p.proyecto_numero) : `<span class="celda-copiable" onclick="copiarAlPortapapeles('${p.proyecto_numero}', event)" title="Clic para copiar">#${escU(p.proyecto_numero)}</span>`}</span>
+            <span class="cli">${escU(p.cliente || 'Sin cliente')}</span>
+            <span class="chips">${p.servicios.map(s => chipServicioExtra(s.servicio)).join('')}</span>
+            <span class="flecha">▾</span>
           </div>
-          <div class="servextra-detalle" style="display:none; padding:0 14px 14px; border-top:1px solid var(--border); background:#faf9f6;">
-            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; padding-top:12px; font-size:13px;">
-              <div><span style="color:var(--gray-400); font-size:11px; text-transform:uppercase; display:block;">Proyecto</span>${p.proyecto_nombre || '—'}</div>
-              <div><span style="color:var(--gray-400); font-size:11px; text-transform:uppercase; display:block;">Cliente</span>${p.cliente || '—'}</div>
-              <div><span style="color:var(--gray-400); font-size:11px; text-transform:uppercase; display:block;">Comercial</span>${p.comercial || '—'}</div>
-              <div><span style="color:var(--gray-400); font-size:11px; text-transform:uppercase; display:block;">Estado</span>${p.estado || '—'}</div>
-              <div><span style="color:var(--gray-400); font-size:11px; text-transform:uppercase; display:block;">Hora entrega</span>${p.entrega_hora || '—'}</div>
-              <div><span style="color:var(--gray-400); font-size:11px; text-transform:uppercase; display:block;">Recogida</span>${p.recogida_fecha ? (p.recogida_fecha + (p.recogida_hora ? ' ' + p.recogida_hora : '')) : '—'}</div>
-              <div style="grid-column:1/-1;"><span style="color:var(--gray-400); font-size:11px; text-transform:uppercase; display:block;">Ubicación</span>${p.localizacion || '—'}</div>
+          <div class="pt-desp-cuerpo">
+            <div class="pt-datos">
+              ${dato('Proyecto', p.proyecto_nombre)}${dato('Comercial', p.comercial)}${dato('Estado', p.estado)}
+              ${dato('Hora entrega', p.entrega_hora)}${dato('Recogida', p.recogida_fecha ? p.recogida_fecha + (p.recogida_hora ? ' ' + p.recogida_hora : '') : '')}
+              <div style="grid-column:1/-1;"><span>Ubicación</span>${escU(p.localizacion || '—')}${p.google_maps_url ? ` · <a href="${p.google_maps_url}" target="_blank" rel="noopener" class="pt-mas">📍 Ver en Maps</a>` : ''}</div>
             </div>
-            <div style="overflow-x:auto; margin-top:12px;"><table style="background:#fff;"><thead><tr><th>Servicio</th><th>Cant.</th><th>Importe</th></tr></thead><tbody>${filasDetalle}</tbody></table></div>
-            ${p.google_maps_url ? `<a href="${p.google_maps_url}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="display:inline-flex; align-items:center; gap:6px; margin-top:12px; font-size:13px; font-weight:600; color:var(--accent-dark); text-decoration:none;">📍 Ver ubicación en Maps</a>` : ''}
+            <div class="pt-tabla" style="margin:0;"><table><thead><tr><th>Servicio</th><th style="text-align:right;">Cant.</th><th style="text-align:right;">Importe</th></tr></thead>
+              <tbody>${p.servicios.map(s => `<tr><td>${escU(s.servicio)}</td><td style="text-align:right;">${s.cantidad != null ? s.cantidad : '—'}</td><td style="text-align:right;">${s.importe != null ? euros(s.importe) : '—'}</td></tr>`).join('')}</tbody></table></div>
           </div>
-        </div>
-      `;
-    }).join('');
-    return `
-      <div style="margin-bottom:1.5rem;">
-        <p style="font-size:13px; font-weight:600; color:var(--accent-dark); text-transform:uppercase; letter-spacing:.5px; margin:0 0 8px;">${etiquetaDiaServExtra(dia.dias_desde_hoy, dia.fecha_iso)}</p>
-        ${tarjetas}
-      </div>
-    `;
-  }).join('');
-  body.innerHTML = alertasHtml + filtroHtml + bloques;
+        </div>`).join('')}
+    </div>`).join('');
+  body.innerHTML = pintarAlertasServExtra(data.alertas) + pestanas + (bloques || '<p class="pt-vacio">No hay servicios extra en los próximos 15 días.</p>');
 }
 
 // ================================================================
@@ -7751,78 +7666,80 @@ async function cargarResumenLogistica() {
     pintarResumenLogistica(prep, extra);
   } catch (err) { body.innerHTML = '<p class="loading-text">Error de conexión</p>'; }
 }
+// Inicio de Logística (rehecho dic 2026): avisos, cuánto está listo, qué sale hoy y
+// mañana y los próximos servicios extra. Los accesos rápidos se quitaron: repetían
+// las pestañas de arriba.
 function pintarResumenLogistica(prep, extra) {
   const body = document.getElementById('content-body');
-  const hoy = new Date();
-  const saludo = usuarioActual.nombre ? ('Hola, ' + usuarioActual.nombre.split(' ')[0]) : 'Hola';
-  const fechaTexto = hoy.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-
-  const resumenHoy = (prep.resumen_periodos || []).find(r => r.periodo === 'HOY') || { listos: 0, total: 0 };
-  const resumenManana = (prep.resumen_periodos || []).find(r => r.periodo === 'MAÑANA') || { listos: 0, total: 0 };
-
+  const per = id => (prep.resumen_periodos || []).find(r => r.periodo === id) || { listos: 0, total: 0 };
+  const resumenHoy = per('HOY'), resumenManana = per('MAÑANA');
   const extraOk = extra && !extra.error;
   const totalExtra = extraOk ? extra.total : 0;
+  const irExtra = "marcarMenuActivo('menu-item-log-servicios-extra'); cargarServiciosExtra();";
+  const irPrep = "marcarMenuActivo('menu-item-log-preparacion'); cargarPreparacion('almacen');";
+
+  // Avisos: domingos/festivos sin servicio y servicios con nocturnidad o domingo
   const contadorTipo = {};
   if (extraOk) extra.por_dia.forEach(d => d.proyectos.forEach(p => p.servicios.forEach(s => { contadorTipo[s.servicio] = (contadorTipo[s.servicio] || 0) + 1; })));
-  const destacados = ['nocturnidad', 'domingo'];
-  const avisos = Object.keys(contadorTipo).filter(t => destacados.some(d => t.toLowerCase().includes(d)));
+  const avisosTipo = Object.keys(contadorTipo).filter(t => ['nocturnidad', 'domingo'].some(d => t.toLowerCase().includes(d)));
+  let avisos = '';
+  if (extraOk && extra.alertas && extra.alertas.length) {
+    avisos += `<div class="pt-aviso clic" onclick="${irExtra}"><span>⚠️</span><span><b>${extra.alertas.length} ${extra.alertas.length === 1 ? 'entrega o recogida' : 'entregas o recogidas'}</b> en domingo o festivo sin el servicio Domingo/Festivo dado de alta.</span><span class="ir">Revisar →</span></div>`;
+  }
+  if (avisosTipo.length) {
+    avisos += `<div class="pt-aviso info clic" onclick="${irExtra}"><span>🌙</span><span>Hay servicios con <b>${avisosTipo.join(' y ')}</b> en los próximos 15 días: tenlos en cuenta en la ruta.</span><span class="ir">Ver →</span></div>`;
+  }
 
-  const previewExtra = (extraOk ? extra.por_dia : []).slice(0, 3).map(dia => {
-    const chips = dia.proyectos.slice(0, 4).map(p => {
-      const badge = servicioExtraBadge(p.servicios[0].servicio);
-      const etiquetaServicios = p.servicios.map(s => s.servicio).join(' + ');
-      return `<span style="background:${badge.bg}; color:${badge.fg}; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; margin-right:4px; display:inline-block; margin-bottom:4px;">${badge.icon} ${etiquetaServicios} — ${p.cliente || 'sin cliente'}</span>`;
-    }).join('');
-    return `<div style="margin-bottom:10px;"><p style="font-size:12px; font-weight:600; color:var(--gray-500); margin:0 0 4px;">${etiquetaDiaServExtra(dia.dias_desde_hoy, dia.fecha_iso)}</p>${chips}</div>`;
-  }).join('') || '<p class="loading-text" style="padding:0.5rem 0;">Sin servicios extra en los próximos días.</p>';
+  const kpiListos = (titulo, r) => {
+    const faltan = r.total - r.listos;
+    const clase = !r.total ? '' : faltan ? 'aviso' : 'ok';
+    const nota = !r.total ? 'Sin entregas' : faltan ? `Faltan ${faltan} por preparar` : 'Todo preparado';
+    return `<div class="pt-kpi clic ${clase}" onclick="${irPrep}"><div class="k">${titulo}</div><div class="v">${r.listos} <small>de ${r.total}</small></div><div class="n">${nota}</div></div>`;
+  };
 
-  const tarjeta = (icon, titulo, desc, onclick) => `
-    <div onclick="${onclick}" style="cursor:pointer; background:#fff; border:1px solid var(--border); border-radius:10px; padding:1.25rem; transition:box-shadow .15s;" onmouseover="this.style.boxShadow='0 2px 10px rgba(0,0,0,.06)'" onmouseout="this.style.boxShadow='none'">
-      <div style="font-size:26px; margin-bottom:8px;">${icon}</div>
-      <p style="font-size:14px; font-weight:600; margin:0 0 4px; color:var(--text-primary);">${titulo}</p>
-      <p style="font-size:12px; color:var(--gray-400); margin:0;">${desc}</p>
-    </div>
-  `;
+  // Lo que sale hoy y mañana, por hora de entrega
+  const salidas = id => {
+    const p = (prep.por_proyecto || {})[id] || { confirmado: [], preparado: [] };
+    return p.preparado.map(x => Object.assign({ listo: true }, x)).concat(p.confirmado.map(x => Object.assign({ listo: false }, x)))
+      .sort((a, b) => String(a.entrega_hora || '99').localeCompare(String(b.entrega_hora || '99')));
+  };
+  const filaSalida = x => `
+    <div class="pt-proy">
+      <span class="hora">${escU(String(x.entrega_hora || '').slice(0, 5)) || '—'}</span>
+      <span class="num">${x.subproyecto_id ? enlaceAlmacenRentman(x.subproyecto_id, '#' + x.numero) : '#' + escU(x.numero || '')}</span>
+      <span class="cli" title="${escU(x.localizacion || '')}">${escU(x.cliente || 'Sin cliente')}</span>
+      <span class="pt-estado ${x.listo ? 'listo' : 'pend'}">${x.listo ? 'Listo' : 'Pendiente'}</span>
+    </div>`;
+  const tarjetaSalidas = (titulo, lista) => `
+    <div class="pt-card">
+      <div class="pt-card-tit">${titulo} <button class="pt-mas" onclick="${irPrep}">Preparación →</button></div>
+      ${lista.length ? lista.map(filaSalida).join('') : '<p class="pt-vacio">No sale nada.</p>'}
+    </div>`;
+
+  // Próximos servicios extra (3 primeros días)
+  const proximos = (extraOk ? extra.por_dia : []).slice(0, 3).map(dia => `
+    <div class="pt-sec" style="margin:12px 0 2px;">${etiquetaDiaServExtra(dia.dias_desde_hoy, dia.fecha_iso)}</div>
+    ${dia.proyectos.map(p => `
+      <div class="pt-proy">
+        <span class="num">${p.proyecto_numero ? '#' + escU(p.proyecto_numero) : 's/n'}</span>
+        <span class="cli">${escU(p.cliente || 'Sin cliente')}</span>
+        <span class="chips">${p.servicios.map(s => chipServicioExtra(s.servicio)).join('')}</span>
+      </div>`).join('')}`).join('');
 
   body.innerHTML = `
-    <div style="margin-bottom:1.5rem;">
-      <p style="font-family:'Playfair Display',serif; font-size:24px; font-weight:700; margin:0 0 2px;">${saludo} 👋</p>
-      <p style="font-size:13px; color:var(--gray-400); text-transform:capitalize;">${fechaTexto}</p>
+    ${avisos}
+    <div class="pt-kpis">
+      ${kpiListos('Listos para hoy', resumenHoy)}
+      ${kpiListos('Listos para mañana', resumenManana)}
+      <div class="pt-kpi clic" onclick="${irExtra}"><div class="k">Servicios extra</div><div class="v">${totalExtra}</div><div class="n">Próximos 15 días</div></div>
     </div>
-
-    ${avisos.length ? `
-    <div style="background:#FCEBEB; border:1px solid #f0c9c9; border-radius:8px; padding:0.85rem 1rem; margin-bottom:0.75rem; font-size:13px; color:#A32D2D;">
-      ⚠️ Hay servicios con ${avisos.join(' y ')} en los próximos 15 días — revísalos en "Servicios Extra" para tenerlos en cuenta en la ruta.
-    </div>` : ''}
-    ${extraOk && extra.alertas && extra.alertas.length ? `
-    <div style="background:#FCEBEB; border:1px solid #f0c9c9; border-radius:8px; padding:0.85rem 1rem; margin-bottom:1.5rem; font-size:13px; color:#A32D2D; cursor:pointer;" onclick="marcarMenuActivo('menu-item-log-servicios-extra'); cargarServiciosExtra();">
-      ⚠️ ${extra.alertas.length} entrega(s)/recogida(s) en domingo o festivo sin servicio Domingo/Festivo dado de alta — ver en "Servicios Extra" →
-    </div>` : ''}
-
-    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:1.75rem;">
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:11px; color:var(--gray-400); text-transform:uppercase; margin:0 0 6px;">Listos para hoy</p>
-        <p style="font-size:22px; font-weight:700; margin:0;">${resumenHoy.listos} / ${resumenHoy.total}</p>
-      </div>
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:11px; color:var(--gray-400); text-transform:uppercase; margin:0 0 6px;">Listos para mañana</p>
-        <p style="font-size:22px; font-weight:700; margin:0;">${resumenManana.listos} / ${resumenManana.total}</p>
-      </div>
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:11px; color:var(--gray-400); text-transform:uppercase; margin:0 0 6px;">Servicios extra (15 días)</p>
-        <p style="font-size:22px; font-weight:700; margin:0;">${totalExtra}</p>
-      </div>
+    <div class="pt-rejilla">
+      ${tarjetaSalidas('Sale hoy', salidas('HOY'))}
+      ${tarjetaSalidas('Sale mañana', salidas('MAÑANA'))}
     </div>
-
-    <p style="font-size:14px; font-weight:600; margin:0 0 10px;">Próximos servicios extra</p>
-    <div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; margin-bottom:1.75rem;">${previewExtra}</div>
-
-    <p style="font-size:14px; font-weight:600; margin:0 0 10px;">Accesos rápidos</p>
-    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px;">
-      ${tarjeta('🚨', 'Servicios Extra', 'Próximos 15 días', "marcarMenuActivo('menu-item-log-servicios-extra'); cargarServiciosExtra();")}
-      ${tarjeta('📦', 'Preparación', 'Almacén, Lavandería, Office', "marcarMenuActivo('menu-item-log-preparacion'); cargarPreparacion('almacen');")}
-      ${tarjeta('🚗', 'Servicios Isabella', 'Registrar servicio al grupo Isabella', "marcarMenuActivo('menu-item-log-isabella'); cargarIsabellaServicios();")}
-      ${tarjeta('🧭', 'App de Rutas', 'Se abre en pestaña nueva (PIN)', "window.open('/rutas.html','_blank');")}
+    <div class="pt-card">
+      <div class="pt-card-tit">Próximos servicios extra <button class="pt-mas" onclick="${irExtra}">Ver los 15 días →</button></div>
+      ${proximos || '<p class="pt-vacio">Sin servicios extra en los próximos días.</p>'}
     </div>
   `;
 }
@@ -8394,12 +8311,7 @@ function cerrarModalMaterialProyecto() {
 // COMERCIAL · RESUMEN (pantalla de entrada al pinchar en ⭐ Comercial)
 // ================================================================
 function kpiCard(etiqueta, valor) {
-  return `
-    <div style="flex:1; min-width:160px; background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
-      <div style="font-size:12px; color:var(--text-muted);">${etiqueta}</div>
-      <div style="font-size:22px; font-weight:600;">${valor}</div>
-    </div>
-  `;
+  return `<div class="pt-kpi"><div class="k">${etiqueta}</div><div class="v">${valor}</div></div>`;
 }
 async function cargarResumenComercial() {
   document.getElementById('content-title').textContent = 'Comercial · Resumen';
@@ -8572,8 +8484,8 @@ function flechaOrdenPresupuestos(campo) {
   return ordenPresupuestos.asc ? ' ▲' : ' ▼';
 }
 function badgeSemaforo(semaforo) {
-  const mapa = { verde: '🟢', amarillo: '🟡', rojo: '🔴', negro: '⚫' };
-  return mapa[semaforo] || '';
+  const titulo = { verde: 'En plazo', amarillo: 'Caduca pronto', rojo: 'A punto de caducar', negro: 'Caducado' }[semaforo];
+  return titulo ? `<span class="pt-punto ${semaforo}" title="${titulo}"></span>` : '';
 }
 function pintarPresupuestos(presupuestos) {
   const body = document.getElementById('content-body');
@@ -8604,55 +8516,33 @@ function pintarPresupuestos(presupuestos) {
   const comercialesDisponibles = [...new Set(presupuestosListado.map(p => p.comercial).filter(Boolean))].sort();
 
   let html = `
-    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-bottom:1.25rem;">
-      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
-        <div style="font-size:12px; color:var(--text-muted);">Presupuestos emitidos</div>
-        <div style="font-size:22px; font-weight:600;">${totalEmitidos}</div>
-      </div>
-      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
-        <div style="font-size:12px; color:var(--text-muted);">Importe en juego</div>
-        <div style="font-size:22px; font-weight:600;">${formatearEuros(importePipeline)}</div>
-      </div>
-      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
-        <div style="font-size:12px; color:var(--text-muted);">Tasa de conversión</div>
-        <div style="font-size:22px; font-weight:600;">${tasaConversion}%</div>
-      </div>
-      <div style="background:#fff; border:1px solid ${grupoPresupuestos === 'pendientes' ? 'var(--accent, #1a1a18)' : 'var(--border)'}; border-width:${grupoPresupuestos === 'pendientes' ? '2px' : '1px'}; border-radius:4px; padding:1rem; cursor:pointer;" onclick="filtrarPresupuestosPorGrupo('pendientes')">
-        <div style="font-size:12px; color:var(--text-muted);">Pendientes</div>
-        <div style="font-size:22px; font-weight:600;">${pendientes.length}</div>
-      </div>
-      <div style="background:#fff; border:1px solid ${grupoPresupuestos === 'caducados' ? 'var(--accent, #1a1a18)' : 'var(--border)'}; border-width:${grupoPresupuestos === 'caducados' ? '2px' : '1px'}; border-radius:4px; padding:1rem; cursor:pointer;" onclick="filtrarPresupuestosPorGrupo('caducados')">
-        <div style="font-size:12px; color:var(--text-muted);">Caducados</div>
-        <div style="font-size:22px; font-weight:600;">${caducados.length}</div>
-      </div>
-      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
-        <div style="font-size:12px; color:var(--text-muted);">Ganados / Perdidos</div>
-        <div style="font-size:22px; font-weight:600;">${ganados} / ${perdidos}</div>
-      </div>
+    <div class="pt-kpis">
+      ${kpiCard('Presupuestos emitidos', totalEmitidos)}
+      ${kpiCard('Importe en juego', formatearEuros(importePipeline))}
+      ${kpiCard('Tasa de conversión', tasaConversion + '%')}
+      <div class="pt-kpi clic" data-grupo-pres="pendientes" onclick="filtrarPresupuestosPorGrupo('pendientes')"><div class="k">Pendientes</div><div class="v">${pendientes.length}</div><div class="n">Pulsa para ver solo estos</div></div>
+      <div class="pt-kpi clic" data-grupo-pres="caducados" onclick="filtrarPresupuestosPorGrupo('caducados')"><div class="k">Caducados</div><div class="v">${caducados.length}</div><div class="n">Pulsa para ver solo estos</div></div>
+      ${kpiCard('Ganados / Perdidos', ganados + ' / ' + perdidos)}
     </div>
   `;
   html += `
-    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem; align-items:center;">
-      <div class="search-box" style="flex:1; min-width:200px;">
+    <div class="pt-filtros">
+      <div class="search-box crece">
         <input type="text" id="buscador-presupuestos" placeholder="Buscar cliente o proyecto...">
       </div>
-      <select id="filtro-estado-presupuestos" style="padding:8px; border:1px solid var(--border); border-radius:4px;">
+      <select id="filtro-estado-presupuestos">
         <option value="">Estado: Todos</option>
         ${estadosDisponibles.map(e => `<option value="${e}">${estadoEs(e)}</option>`).join('')}
       </select>
       ${verComercial ? `
-      <select id="filtro-comercial-presupuestos" style="padding:8px; border:1px solid var(--border); border-radius:4px;">
+      <select id="filtro-comercial-presupuestos">
         <option value="">Comercial: Todos</option>
         ${comercialesDisponibles.map(c => `<option value="${c}">${c}</option>`).join('')}
       </select>` : ''}
-      <label style="font-size:13px; color:var(--text-secondary);">Evento desde
-        <input type="date" id="filtro-fecha-desde-presupuestos" style="padding:7px; border:1px solid var(--border); border-radius:4px;">
-      </label>
-      <label style="font-size:13px; color:var(--text-secondary);">hasta
-        <input type="date" id="filtro-fecha-hasta-presupuestos" style="padding:7px; border:1px solid var(--border); border-radius:4px;">
-      </label>
+      <label>Evento desde <input type="date" id="filtro-fecha-desde-presupuestos"></label>
+      <label>hasta <input type="date" id="filtro-fecha-hasta-presupuestos"></label>
     </div>
-    <table>
+    <div class="pt-tabla"><table>
       <thead>
         <tr>
           <th style="width:28px;"></th>
@@ -8667,7 +8557,7 @@ function pintarPresupuestos(presupuestos) {
         </tr>
       </thead>
       <tbody id="tabla-presupuestos-body">${presupuestosListado.map(p => filaPresupuesto(p, verComercial)).join('')}</tbody>
-    </table>
+    </table></div>
   `;
   body.innerHTML = html;
   ['buscador-presupuestos', 'filtro-estado-presupuestos', 'filtro-comercial-presupuestos', 'filtro-fecha-desde-presupuestos', 'filtro-fecha-hasta-presupuestos'].forEach(id => {
@@ -8678,6 +8568,7 @@ function pintarPresupuestos(presupuestos) {
 let grupoPresupuestos = null; // null | 'pendientes' | 'caducados'
 function filtrarPresupuestosPorGrupo(grupo) {
   grupoPresupuestos = (grupoPresupuestos === grupo) ? null : grupo; // pulsar 2 veces quita el filtro
+  document.querySelectorAll('[data-grupo-pres]').forEach(el => el.classList.toggle('on', el.dataset.grupoPres === grupoPresupuestos));
   aplicarFiltrosPresupuestos(window.presupuestosOriginales);
 }
 function aplicarFiltrosPresupuestos(presupuestos) {
@@ -8739,7 +8630,6 @@ async function cargarLeads() {
     const data = await resp.json();
     if (data.error) { body.innerHTML = '<p class="loading-text">Error: ' + data.error + '</p>'; return; }
     document.getElementById('last-update-text').textContent = 'Datos de marketing (hoja externa)';
-    document.getElementById('last-update-indicator').classList.remove('stale');
     pintarLeads(data.data);
   } catch (err) {
     body.innerHTML = '<p class="loading-text">Error de conexión</p>';
@@ -8769,51 +8659,34 @@ function pintarLeads(leads) {
     .sort((a, b) => (parsearFechaDDMMYYYY(b.fecha_lead) || 0) - (parsearFechaDDMMYYYY(a.fecha_lead) || 0));
   const conPedido = leads.filter(l => String(l.no_pedido).toLowerCase() === 'si' || String(l.no_pedido).toLowerCase() === 'sí').length;
   let html = `
-    <div style="display:flex; gap:1rem; margin-bottom:1.25rem; flex-wrap:wrap;">
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
-        <div style="font-size:12px; color:var(--text-muted);">Leads recibidos</div>
-        <div style="font-size:22px; font-weight:600;">${leads.length}</div>
-      </div>
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem; cursor:pointer;" onclick="filtrarLeadsPorGrupo('sin_presupuesto')">
-        <div style="font-size:12px; color:var(--text-muted);">Sin presupuesto todavía</div>
-        <div style="font-size:22px; font-weight:600;">${sinPresupuesto.length}</div>
-      </div>
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
-        <div style="font-size:12px; color:var(--text-muted);">Con presupuesto</div>
-        <div style="font-size:22px; font-weight:600;">${conPresupuesto} <span style="font-size:13px; color:var(--text-muted); font-weight:400;">(${Math.round(conPresupuesto / leads.length * 100)}%)</span></div>
-      </div>
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
-        <div style="font-size:12px; color:var(--text-muted);">Convertidos en pedido</div>
-        <div style="font-size:22px; font-weight:600;">${conPedido} <span style="font-size:13px; color:var(--text-muted); font-weight:400;">(${Math.round(conPedido / leads.length * 100)}%)</span></div>
-      </div>
+    <div class="pt-kpis">
+      ${kpiCard('Leads recibidos', leads.length)}
+      <div class="pt-kpi clic" data-grupo-lead="sin_presupuesto" onclick="filtrarLeadsPorGrupo('sin_presupuesto')"><div class="k">Sin presupuesto todavía</div><div class="v">${sinPresupuesto.length}</div><div class="n">Pulsa para ver solo estos</div></div>
+      ${kpiCard('Con presupuesto', conPresupuesto + ' <small>(' + Math.round(conPresupuesto / leads.length * 100) + '%)</small>')}
+      ${kpiCard('Convertidos en pedido', conPedido + ' <small>(' + Math.round(conPedido / leads.length * 100) + '%)</small>')}
     </div>
     ${sinPresupuesto.length > 0 ? `
-    <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem; margin-bottom:1.25rem;">
-      <div style="font-weight:600; margin-bottom:8px; cursor:pointer;" onclick="filtrarLeadsPorGrupo('sin_presupuesto')">📋 Sin presupuesto todavía (${sinPresupuesto.length}) →</div>
-      <div style="display:flex; flex-direction:column; gap:6px;">
-        ${sinPresupuesto.slice(0, 8).map(l => `
-          <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border);">
-            <span>${l.nombre || '(sin nombre)'} — ${l.canal || ''}</span>
-            <span style="color:var(--text-muted);">${l.fecha_lead || ''}</span>
-          </div>
-        `).join('')}
+    <div class="pt-card">
+      <div class="pt-card-tit">Sin presupuesto todavía (${sinPresupuesto.length}) <button class="pt-mas" onclick="filtrarLeadsPorGrupo('sin_presupuesto')">Ver todos →</button></div>
+      <div class="pt-filas">
+        ${sinPresupuesto.slice(0, 8).map(l => `<div><b style="font-weight:500;">${escU(l.nombre || '(sin nombre)')}${l.canal ? ` <span style="color:var(--g-suave); font-weight:400;">· ${escU(l.canal)}</span>` : ''}</b><span>${escU(l.fecha_lead || '')}</span></div>`).join('')}
       </div>
-      ${sinPresupuesto.length > 8 ? `<div style="font-size:12px; color:var(--text-muted); margin-top:8px;">+ ${sinPresupuesto.length - 8} más</div>` : ''}
+      ${sinPresupuesto.length > 8 ? `<p class="pt-vacio" style="margin-top:6px;">+ ${sinPresupuesto.length - 8} más</p>` : ''}
     </div>` : ''}
-    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem; align-items:center;">
-      <div class="search-box" style="flex:1; min-width:200px;">
+    <div class="pt-filtros">
+      <div class="search-box crece">
         <input type="text" id="buscador-leads" placeholder="Buscar nombre, email o teléfono...">
       </div>
-      <select id="filtro-canal-leads" style="padding:8px; border:1px solid var(--border); border-radius:4px;">
+      <select id="filtro-canal-leads">
         <option value="">Canal: Todos</option>
         ${canalesDisponibles.map(c => `<option value="${c}">${c}</option>`).join('')}
       </select>
-      <select id="filtro-estado-leads" style="padding:8px; border:1px solid var(--border); border-radius:4px;">
+      <select id="filtro-estado-leads">
         <option value="">Estado: Todos</option>
         ${estadosDisponiblesLeads.map(e => `<option value="${e}">${e}</option>`).join('')}
       </select>
     </div>
-    <table>
+    <div class="pt-tabla"><table>
       <thead>
         <tr>
           <th style="cursor:pointer;" onclick="cambiarOrdenLeads('fecha_lead')">Fecha${flechaOrdenLeads('fecha_lead')}</th>
@@ -8826,7 +8699,7 @@ function pintarLeads(leads) {
         </tr>
       </thead>
       <tbody id="tabla-leads-body">${leads.map(filaLead).join('')}</tbody>
-    </table>
+    </table></div>
   `;
   body.innerHTML = html;
   grupoLeads = null;
@@ -8837,6 +8710,7 @@ function pintarLeads(leads) {
 let grupoLeads = null; // null | 'sin_presupuesto'
 function filtrarLeadsPorGrupo(grupo) {
   grupoLeads = (grupoLeads === grupo) ? null : grupo;
+  document.querySelectorAll('[data-grupo-lead]').forEach(el => el.classList.toggle('on', el.dataset.grupoLead === grupoLeads));
   aplicarFiltrosLeads(window.leadsOriginales);
 }
 function aplicarFiltrosLeads(leads) {

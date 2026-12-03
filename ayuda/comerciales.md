@@ -33,6 +33,7 @@ Los comerciales siguen trabajando en Rentman, y ORUM Central les da cada mañana
 
 - El número de proyecto se copia con un clic para buscarlo en Rentman. «Ver material y servicios» abre lo que lleva el proyecto sin salir de ORUM Central.
 - En Presupuestos, «días para caducar» negativo significa que ya ha caducado: o se renueva en Rentman o se marca como perdido para que no ensucie la cartera.
+- El punto de color junto a los días es el semáforo: verde en plazo, amarillo caduca pronto, rojo a punto de caducar, negro caducado. Pulsar «Pendientes» o «Caducados» arriba deja solo esos (otra vez para quitar el filtro); en Leads, igual con «Sin presupuesto todavía».
 - En el Resumen, «Seguimiento pendiente» lista los presupuestos que piden una llamada, empezando por los más antiguos.
 
 ## Informes por email

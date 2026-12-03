@@ -25,14 +25,16 @@ Con el rol Logística ves en el panel: Logística (Inicio, Servicios Extra, Serv
 
 ### Inicio de Logística
 
-Es la portada del día: proyectos listos para hoy y mañana (listos / total), servicios extra en 15 días, los próximos servicios y accesos rápidos. Los avisos en rojo piden acción:
+Es la portada del día:
 
-- **Servicios con nocturnidad o domingo en los próximos 15 días:** tenerlos en cuenta al montar la ruta y el personal.
-- **Entregas o recogidas en domingo o festivo sin servicio Domingo/Festivo dado de alta:** avisar al comercial del proyecto para que lo añada en Rentman.
+- **Arriba, los avisos.** En rojo, las entregas o recogidas en domingo o festivo sin el servicio Domingo/Festivo dado de alta: avisar al comercial del proyecto para que lo añada en Rentman. En amarillo, los servicios con nocturnidad o domingo de los próximos 15 días, para tenerlos en cuenta al montar la ruta y el personal. Al pulsar un aviso se abre Servicios Extra.
+- **Listos para hoy y para mañana:** cuántos proyectos están preparados de los que salen (en verde si está todo, en ámbar si falta alguno). Al pulsarlos se abre Preparación.
+- **Sale hoy y Sale mañana:** cada proyecto con su hora de entrega, el cliente y si está Listo o Pendiente. El número abre el proyecto en el almacén de Rentman.
+- **Próximos servicios extra:** los de los tres próximos días; «Ver los 15 días» abre la lista completa.
 
 ### Servicios Extra (15 días)
 
-Lista día a día de los servicios extra contratados en Rentman (montaje, nocturnidad, domingo, recogida especial…) con cliente, comercial, ubicación y hora de entrega. Se puede filtrar por tipo. El número de proyecto se copia con un clic.
+Lista día a día de los servicios extra contratados en Rentman (montaje, nocturnidad, domingo, recogida especial…) con cliente, comercial, ubicación y hora de entrega. Las pestañas de arriba filtran por tipo (con cuántos hay de cada uno). Al pulsar un proyecto se despliegan sus datos, los servicios con cantidad e importe y el enlace a Maps.
 
 ### Servicios Isabella
 

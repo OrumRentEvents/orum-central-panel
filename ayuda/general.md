@@ -23,7 +23,7 @@ ORUM Central es el panel de la empresa: junta en un sitio lo que viene de Rentma
 
 ## Mis accesos
 
-En el panel, los accesos que ya tenías guardados salen arriba de tu pantalla de inicio, en «Mis accesos». Se pueden arrastrar para ordenarlos o quitar con la ×. Por ahora no se pueden añadir nuevos desde el panel: la estrella estaba en el menú del diseño clásico, que ya no existe. En la app móvil, el botón «Editar» del inicio sirve para elegir qué botones ves y en qué orden.
+En el panel, abre la pantalla que más uses y pulsa la estrella que sale junto a su título (arriba a la izquierda): aparecerá en tu pantalla de inicio, en «Mis accesos». Se pueden arrastrar para ordenarlos o quitar con la ×; pulsar otra vez la estrella también la quita. En la app móvil, el botón «Editar» del inicio sirve para elegir qué botones ves y en qué orden.
 
 ## Configuración y apariencia
 
