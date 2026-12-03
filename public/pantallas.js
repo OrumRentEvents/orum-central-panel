@@ -14,9 +14,9 @@
     var propios = {
       getElementById: function (id) { return buscar('#' + CSS.escape(id)); },
       querySelector: buscar,
-      querySelectorAll: function (s) { return raiz.querySelectorAll(s); },
+      querySelectorAll: function (s) { return capa ? [].slice.call(raiz.querySelectorAll(s)).concat([].slice.call(capa.querySelectorAll(s))) : raiz.querySelectorAll(s); },
       getElementsByClassName: function (c) { return raiz.getElementsByClassName(c); },
-      body: raiz,
+      body: capa || raiz, // lo que la pantalla cuelga del body (visores, ventanas) va a la capa flotante
       // visibilitychange solo existe en el documento de verdad: se quita al salir de la pantalla
       addEventListener: function (tipo, fn, op) {
         if (tipo !== 'visibilitychange') return raiz.addEventListener(tipo, fn, op);
@@ -74,14 +74,16 @@
     if (op.panel) params.set('embebido', '1');
     raiz.className = 'pantalla mod-' + nombre + (op.panel ? ' modp' : '');
     raiz.innerHTML = d.html;
-    // En el panel, las ventanas y avisos flotantes (#modal, #toast) van en una capa sobre
-    // toda la página: dentro del contenido quedarían recortados por sus marcos.
+    // En el panel, las ventanas y avisos flotantes (#modal, #toast, visores…) van en una capa
+    // sobre toda la página: dentro del contenido quedarían recortados por sus marcos.
     var capa = null;
-    [].slice.call(document.querySelectorAll('.pantalla-capa')).forEach(function (c) { c.remove(); });
+    if (raiz._capa) raiz._capa.remove();
     if (op.panel) {
-      capa = document.createElement('div');
+      capa = raiz._capa = document.createElement('div');
       capa.className = raiz.className + ' pantalla-capa';
-      ['modal', 'toast'].forEach(function (id) { var el = raiz.querySelector(':scope > #' + id); if (el) capa.appendChild(el); });
+      [].slice.call(raiz.children).forEach(function (el) {
+        if (/modal|toast|visor|ventana|overlay/i.test(el.id || '')) capa.appendChild(el);
+      });
       document.body.appendChild(capa);
       var vigilar = setInterval(function () { if (!raiz.isConnected) { clearInterval(vigilar); capa.remove(); } }, 1000);
       // Los enlaces a una sección (#…) no deben cambiar la dirección: el panel usa el # para sus pantallas

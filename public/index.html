@@ -239,9 +239,9 @@
 <script src="glass.js?v=19"></script>
 <link rel="stylesheet" href="apariencia.css?v=3">
 <script src="configuracion.js?v=3"></script>
-<link rel="stylesheet" href="sistema.css?v=5">
+<link rel="stylesheet" href="sistema.css?v=6">
 <script src="actividad-modulo.js?v=2"></script>
-<script src="pantallas.js?v=1"></script>
+<script src="pantallas.js?v=2"></script>
 <script src="incidencia-boton.js?v=2"></script>
 <script src="avisos-banda.js?v=2"></script>
 <link rel="stylesheet" href="pantallas/solicitudes.css?v=1">
@@ -254,8 +254,16 @@
 <script src="pantallas/mantenimiento.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/ayuda.css?v=1">
 <script src="pantallas/ayuda.js?v=1"></script>
-<link rel="stylesheet" href="pantallas/perfil.css?v=1">
+<link rel="stylesheet" href="pantallas/perfil.css?v=2">
 <script src="pantallas/perfil.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/incidencias.css?v=1">
+<script src="pantallas/incidencias.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/calendario.css?v=1">
+<script src="pantallas/calendario.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/chat.css?v=1">
+<script src="pantallas/chat.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/preparacion.css?v=1">
+<script src="pantallas/preparacion.js?v=1"></script>
 </head>
 <body>
 <div id="login-screen">
@@ -5876,14 +5884,13 @@ function cargarIncidencias(opciones) {
   const o = opciones || {};
   document.getElementById('content-title').textContent = o.tipo === 'vehiculo' ? 'Vehículos · Incidencias' : 'Incidencias';
   marcarMenuActivo('menu-item-' + (o.menu || 'incidencias'));
-  const params = new URLSearchParams({ embebido: '1' });
-  if (o.nueva) { params.set('nueva', '1'); params.set('origen', o.origen || 'panel'); }
-  if (o.proyecto) params.set('proyecto', o.proyecto);
-  if (o.vehiculo) params.set('vehiculo', o.vehiculo);
-  if (o.tipo) params.set('tipo', o.tipo);
-  if (o.id) params.set('id', o.id);
-  document.getElementById('content-body').innerHTML = `<iframe src="/incidencias?${params}" title="Incidencias"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  const params = {};
+  if (o.nueva) { params.nueva = '1'; params.origen = o.origen || 'panel'; }
+  if (o.proyecto) params.proyecto = o.proyecto;
+  if (o.vehiculo) params.vehiculo = o.vehiculo;
+  if (o.tipo) params.tipo = o.tipo;
+  if (o.id) params.id = o.id;
+  ponerPantalla('incidencias', params);
 }
 // Ayuda: manual del puesto y chat de dudas (public/ayuda.html). Se le pasa la
 // pantalla en la que estaba la persona, para que el chat la tenga en cuenta.
@@ -5987,8 +5994,7 @@ async function actualizarContadorSolicitudes() {
 function cargarCalendario() {
   document.getElementById('content-title').textContent = 'Calendario';
   marcarMenuActivo('menu-item-calendario');
-  document.getElementById('content-body').innerHTML = `<iframe src="/calendario?embebido=1${calendarioVueltaGoogle ? '&google=' + encodeURIComponent(calendarioVueltaGoogle) : ''}" title="Calendario"
-    style="width:100%; height:calc(100vh - 150px); min-height:560px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  ponerPantalla('calendario', calendarioVueltaGoogle ? { google: calendarioVueltaGoogle } : {});
   calendarioVueltaGoogle = '';
 }
 // Al volver de conectar Google (/?calendario=1&google=conectado) se abre el Calendario
@@ -5997,8 +6003,7 @@ function cargarChat() {
   cerrarChatFlotante(); // a pantalla completa no hace falta el globo abierto
   document.getElementById('content-title').textContent = 'Chat';
   marcarMenuActivo('menu-item-chat');
-  document.getElementById('content-body').innerHTML = `<iframe src="/chat?embebido=1" title="Chat"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  ponerPantalla('chat');
 }
 
 // Globo del chat (oct 2026): abajo a la derecha en cualquier pantalla del
@@ -6021,7 +6026,7 @@ async function iniciarGloboChat() {
     #chat-flotante .chat-flotante-cab { display:flex; justify-content:flex-end; gap:4px; background:#1a1a18; padding:6px 8px 0; }
     #chat-flotante .chat-flotante-cab button { background:transparent; border:none; color:rgba(255,255,255,.75); font-size:12px; cursor:pointer; padding:4px 8px; border-radius:4px; }
     #chat-flotante .chat-flotante-cab button:hover { color:#fff; background:rgba(255,255,255,.1); }
-    #chat-flotante iframe { flex:1; width:100%; border:none; }`;
+    #chat-flotante .chat-flotante-cuerpo { flex:1; min-height:0; display:flex; flex-direction:column; }`;
   document.head.appendChild(st);
   const globo = document.createElement('button');
   globo.id = 'chat-globo';
@@ -6061,12 +6066,12 @@ async function actualizarGloboChat() {
 function abrirChatFlotante() {
   const ventana = document.getElementById('chat-flotante');
   if (!ventana) return;
-  // El iframe se crea la primera vez y se conserva: la conversación sigue al cambiar de apartado
+  // El chat se monta la primera vez y se conserva: la conversación sigue al cambiar de apartado
   if (!chatFlotanteListo) {
-    const f = document.createElement('iframe');
-    f.src = '/chat?embebido=1';
-    f.title = 'Chat';
-    ventana.appendChild(f);
+    const cuerpo = document.createElement('div');
+    ventana.appendChild(cuerpo);
+    ORUMPantallas.montar('chat', cuerpo, { panel: true });
+    cuerpo.classList.add('chat-flotante-cuerpo');
     chatFlotanteListo = true;
   }
   ventana.classList.add('abierto');
@@ -6408,9 +6413,7 @@ let preparacionPestanaActiva = 'proyecto';
 // se queda de momento sin uso.
 function cargarPreparacion(vista) {
   document.getElementById('content-title').textContent = 'Preparación';
-  const body = document.getElementById('content-body');
-  body.innerHTML = `<iframe src="/preparacion?embebido=1&vista=${encodeURIComponent(vista || 'almacen')}" title="Preparación"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  ponerPantalla('preparacion', { vista: vista || 'almacen' });
 }
 async function cargarPreparacionAntigua(vista) {
   preparacionVistaActiva = vista;

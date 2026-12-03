@@ -1,0 +1,101 @@
+/* Calendario: la misma pantalla en el panel y en /calendario (public/pantallas.js).
+   Los colores usan las variables del panel (--s-*) y, si no las hay, los de siempre. */
+.mod-calendario, .mod-calendario * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+.mod-calendario { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); min-height: 100vh }
+.mod-calendario button, .mod-calendario input, .mod-calendario select { font-family: inherit }
+.mod-calendario .oculto { display: none !important }
+.mod-calendario { --reunion: #2F6FDB; --visita: #1D9E75; --vacaciones: #D9822B; --descanso: #8E5BD0; --permiso: #B0528C; --turno: #6b6a64; --taller: #C0392B }
+.mod-calendario .cab { background: var(--s-fuerte, #1a1a18); color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; position: sticky; top: 0; z-index: 10 }
+.mod-calendario .cab-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.mod-calendario .cab h1 { font-size: 16px; font-weight: 600; flex: 1; min-width: 120px }
+.mod-calendario .cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.85); font-size: 12.5px; padding: 6px 10px; border-radius: 6px; cursor: pointer }
+.mod-calendario .tabs { display: flex; gap: 4px; margin-top: 8px; overflow-x: auto; scrollbar-width: none }
+.mod-calendario .tabs::-webkit-scrollbar { display: none }
+.mod-calendario .tabs button { border: none; background: transparent; color: rgba(255,255,255,.65); font-size: 13.5px; padding: 7px 12px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; cursor: pointer }
+.mod-calendario .tabs button.on { background: rgba(255,255,255,.15); color: #fff; font-weight: 600 }
+.mod-calendario .cuerpo { padding: 12px 16px 32px; max-width: 1200px; margin: 0 auto }
+.mod-calendario .cargando { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #6b6a64); font-size: 14px }
+.mod-calendario .nota { font-size: 12.5px; color: var(--s-suave, #6b6a64); line-height: 1.45; margin-bottom: 10px }
+.mod-calendario .aviso { background: #FCEBEB; color: #A32D2D; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; margin-bottom: 10px }
+.mod-calendario .barra { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px }
+.mod-calendario .barra .titulo { font-size: 17px; font-weight: 600; flex: 1; min-width: 160px }
+.mod-calendario .btn { border: none; border-radius: 8px; padding: 8px 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--s-cabeza, #f0efe9); color: var(--s-tinta, #1a1a18) }
+.mod-calendario .btn.pri { background: #1D9E75; color: #fff }
+.mod-calendario .btn.osc { background: var(--s-fuerte, #1a1a18); color: #fff }
+.mod-calendario .btn.peli { background: none; color: #A32D2D; font-weight: 500 }
+.mod-calendario .btn:disabled { opacity: .5 }
+.mod-calendario .seg { display: inline-flex; background: var(--s-cabeza, #f0efe9); border-radius: 8px; padding: 2px }
+.mod-calendario .seg button { border: none; background: transparent; padding: 6px 11px; font-size: 13px; border-radius: 6px; cursor: pointer; color: var(--s-suave, #6b6a64) }
+.mod-calendario .seg button.on { background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08) }
+.mod-calendario .filtros { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px }
+.mod-calendario .chip { border: 1px solid var(--s-linea, #d8d4c8); background: var(--s-papel, #fff); color: var(--s-suave, #6b6a64); border-radius: 16px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px }
+.mod-calendario .chip .pt { width: 9px; height: 9px; border-radius: 50% }
+.mod-calendario .chip.on { color: var(--s-tinta, #1a1a18); font-weight: 600; border-color: var(--s-fuerte, #1a1a18) }
+.mod-calendario .chip:not(.on) .pt { opacity: .35 }
+.mod-calendario .filtros select { padding: 6px 8px; border: 1px solid var(--s-linea, #d8d4c8); border-radius: 8px; background: var(--s-papel, #fff); font-size: 13px; max-width: 220px }
+.mod-calendario .google { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; padding: 9px 12px; font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px }
+.mod-calendario .google .txt { flex: 1; min-width: 180px; color: var(--s-suave, #6b6a64) }
+.mod-calendario .google b { color: var(--s-tinta, #1a1a18) }
+/* Mes */
+.mod-calendario .mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #e2e2de; gap: 1px; border: 1px solid var(--s-linea, #e2e2de); border-radius: 10px; overflow: hidden }
+.mod-calendario .mes .cab-dia { background: var(--s-cabeza, #f0efe9); font-size: 11px; font-weight: 600; color: var(--s-suave, #6b6a64); text-align: center; padding: 5px 0; text-transform: uppercase }
+.mod-calendario .celda { background: var(--s-papel, #fff); min-height: 104px; padding: 4px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.mod-calendario .celda.fuera { background: #faf9f6 }
+.mod-calendario .celda.fuera .num { color: #bdbbb2 }
+.mod-calendario .celda.hoy .num { background: var(--s-fuerte, #1a1a18); color: #fff; border-radius: 10px; padding: 0 6px }
+.mod-calendario .celda .num { font-size: 12px; font-weight: 600; align-self: flex-start; margin-bottom: 1px }
+.mod-calendario .ev { font-size: 11.5px; line-height: 1.3; padding: 1px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff }
+.mod-calendario .ev.claro { background: var(--s-cabeza, #f0efe9) !important; color: var(--s-tinta, #1a1a18); border-left: 3px solid; border-radius: 3px }
+.mod-calendario .mas { font-size: 11px; color: var(--s-suave, #6b6a64); padding-left: 4px }
+/* Semana / agenda */
+.mod-calendario .dia-ag { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; margin-bottom: 10px; overflow: hidden }
+.mod-calendario .dia-ag h3 { font-size: 13.5px; font-weight: 600; padding: 9px 12px; background: var(--s-cabeza, #f0efe9); display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.mod-calendario .dia-ag h3 .btn { background: var(--s-papel, #fff); padding: 4px 9px; font-size: 12px }
+.mod-calendario .dia-ag h3.hoy { background: var(--s-fuerte, #1a1a18); color: #fff }
+.mod-calendario .dia-ag .vacio-dia { font-size: 12.5px; color: var(--s-suave, #9a988f); padding: 10px 12px }
+.mod-calendario .item { display: flex; gap: 10px; padding: 9px 12px; border-top: 0.5px solid var(--s-linea, #efeee9); align-items: flex-start }
+.mod-calendario .item:first-of-type { border-top: none }
+.mod-calendario .item .barra-c { width: 4px; align-self: stretch; border-radius: 2px; flex-shrink: 0 }
+.mod-calendario .item .hora { font-size: 12.5px; color: var(--s-suave, #6b6a64); width: 76px; flex-shrink: 0; padding-top: 1px }
+.mod-calendario .item .x { flex: 1; min-width: 0 }
+.mod-calendario .item .tit { font-size: 14px; font-weight: 600; line-height: 1.3 }
+.mod-calendario .item .sub { font-size: 12.5px; color: var(--s-suave, #6b6a64); margin-top: 2px; line-height: 1.4; word-break: break-word }
+.mod-calendario .item .sub a { color: #2F6FDB }
+.mod-calendario .item .acc { flex-shrink: 0 }
+.mod-calendario .etq { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 9px; margin-left: 4px; background: var(--s-cabeza, #f0efe9); color: var(--s-suave, #6b6a64); vertical-align: 1px }
+/* Turnos */
+.mod-calendario .tabla-turnos { width: 100%; border-collapse: collapse; background: var(--s-papel, #fff); border-radius: 10px; overflow: hidden; font-size: 13px }
+.mod-calendario .tabla-turnos th, .mod-calendario .tabla-turnos td { padding: 8px 10px; border-bottom: 0.5px solid var(--s-linea, #efeee9); text-align: left }
+.mod-calendario .tabla-turnos th { background: var(--s-cabeza, #f0efe9); font-size: 11.5px; color: var(--s-suave, #6b6a64); font-weight: 600; text-transform: uppercase }
+.mod-calendario .tabla-turnos tr.click { cursor: pointer }
+.mod-calendario .tabla-turnos tr.click:hover td { background: #faf9f6 }
+.mod-calendario .tabla-turnos .area { font-size: 11.5px; color: var(--s-suave, #9a988f) }
+.mod-calendario .envoltura-tabla { overflow-x: auto; border-radius: 10px; border: 0.5px solid var(--s-linea, #e2e2de) }
+/* Ventana */
+.mod-calendario .fondo { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px }
+.mod-calendario .ventana { background: var(--s-papel, #fff); border-radius: 14px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 16px }
+.mod-calendario .ventana h2 { font-size: 16px; margin-bottom: 4px }
+.mod-calendario .ventana .sub { font-size: 12.5px; color: var(--s-suave, #6b6a64); margin-bottom: 12px }
+.mod-calendario .campo { margin-bottom: 10px }
+.mod-calendario .campo label { display: block; font-size: 12px; color: var(--s-suave, #6b6a64); margin-bottom: 4px }
+.mod-calendario .campo input, .mod-calendario .campo select { width: 100%; padding: 9px 10px; font-size: 15px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px; background: var(--s-papel, #fff) }
+.mod-calendario .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.mod-calendario .fila-dia { display: grid; grid-template-columns: 34px 1fr 1fr auto; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 13px }
+.mod-calendario .fila-dia input[type=time] { padding: 7px 6px; font-size: 14px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 7px; width: 100%; min-width: 0 }
+.mod-calendario .fila-dia .parte2 { grid-column: 2 / 4; display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+.mod-calendario .fila-dia label.lib { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--s-suave, #6b6a64); white-space: nowrap }
+.mod-calendario .pie { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap }
+.mod-calendario .error { color: #A32D2D; font-size: 13px; min-height: 16px; margin-top: 6px }
+.mod-calendario .cal-g { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 0.5px solid var(--s-linea, #efeee9); font-size: 13.5px }
+.mod-calendario .cal-g:first-child { border-top: none }
+.mod-calendario .cal-g .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.mod-calendario .cal-g select { padding: 6px 8px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 7px; font-size: 13px }
+.mod-calendario #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--s-fuerte, #1a1a18); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 20px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; max-width: 90%; text-align: center }
+.mod-calendario #toast.show { opacity: 1 }
+@media (max-width: 700px) {
+.mod-calendario .celda { min-height: 64px }
+.mod-calendario .ev { font-size: 0; height: 6px; padding: 0 }
+.mod-calendario .ev.claro { border-left-width: 6px }
+.mod-calendario .mas { font-size: 10px }
+.mod-calendario .item .hora { width: 58px }
+}

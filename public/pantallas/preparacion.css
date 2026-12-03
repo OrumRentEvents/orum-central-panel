@@ -1,0 +1,193 @@
+/* Preparación: la misma pantalla en el panel y en /preparacion (public/pantallas.js).
+   Los colores usan las variables del panel (--s-*) y, si no las hay, los de siempre. */
+.mod-preparacion, .mod-preparacion * { box-sizing: border-box; margin: 0; padding: 0 }
+.mod-preparacion { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); min-height: 100vh }
+.mod-preparacion #pin-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem }
+.mod-preparacion .pin-box { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 16px; padding: 2rem 1.5rem; width: 100%; max-width: 320px; text-align: center }
+.mod-preparacion .pin-logo { font-size: 13px; font-weight: 600; letter-spacing: 2px; color: var(--s-tinta, #1a1a18); margin-bottom: 6px }
+.mod-preparacion .pin-subtitle { font-size: 12px; color: var(--s-suave, #9a988f); margin-bottom: 1.5rem }
+.mod-preparacion .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 1.5rem }
+.mod-preparacion .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #ccc; background: var(--s-papel, #fff); transition: all 0.1s }
+.mod-preparacion .pin-dot.filled { background: var(--s-fuerte, #1a1a18); border-color: var(--s-fuerte, #1a1a18) }
+.mod-preparacion .pin-dot.error { background: #A32D2D; border-color: #A32D2D }
+.mod-preparacion .pin-error { font-size: 12px; color: #A32D2D; height: 16px; margin-bottom: 1rem }
+.mod-preparacion .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px }
+.mod-preparacion .pin-key { background: var(--s-cabeza, #f7f6f2); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; padding: 16px 8px; font-size: 20px; color: var(--s-tinta, #1a1a18); cursor: pointer; user-select: none }
+.mod-preparacion .pin-key:active { background: #e2e2de }
+.mod-preparacion .pin-key.delete { font-size: 16px; color: var(--s-suave, #6b6a64) }
+.mod-preparacion .pin-key.empty { background: transparent; border-color: transparent; cursor: default }
+.mod-preparacion .app-header { background: var(--s-fuerte, #1a1a18); color: #fff; padding: 14px 16px 10px; position: sticky; top: 0; z-index: 100 }
+.mod-preparacion .app-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px }
+.mod-preparacion .app-header h1 { font-size: 15px; font-weight: 500 }
+.mod-preparacion .ultima-actualizacion { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 10px }
+.mod-preparacion .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none }
+.mod-preparacion .tabs::-webkit-scrollbar { display: none }
+.mod-preparacion .tab-btn { flex-shrink: 0; padding: 6px 14px; font-size: 13px; background: transparent; color: rgba(255,255,255,0.6); border: none; border-radius: 6px; cursor: pointer }
+.mod-preparacion .tab-btn.active { background: rgba(255,255,255,0.15); color: #fff; font-weight: 500 }
+.mod-preparacion .btn-recargar { background: transparent; border: 0.5px solid rgba(255,255,255,0.3); color: rgba(255,255,255,0.8); font-size: 12px; padding: 5px 10px; border-radius: 6px; cursor: pointer }
+.mod-preparacion .buscador-wrap { padding: 12px 16px 4px; max-width: 680px; margin: 0 auto }
+.mod-preparacion .buscador-wrap input { width: 100%; padding: 9px 12px; font-size: 14px; border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 8px; background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18) }
+.mod-preparacion .buscador-wrap input:focus { outline: none; border-color: var(--s-fuerte, #1a1a18) }
+.mod-preparacion #app-body { padding: 12px 16px 16px; max-width: 680px; margin: 0 auto }
+.mod-preparacion .loading { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #6b6a64); font-size: 14px }
+.mod-preparacion .subtabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none }
+.mod-preparacion .subtabs::-webkit-scrollbar { display: none }
+.mod-preparacion .subtab-btn { flex-shrink: 0; padding: 6px 14px; border-radius: 6px; font-size: 13px; white-space: nowrap; cursor: pointer; border: 0.5px solid var(--s-linea, #e2e2de); background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18) }
+.mod-preparacion .subtab-btn.active { background: var(--s-fuerte, #1a1a18); color: #fff; border-color: var(--s-fuerte, #1a1a18) }
+.mod-preparacion .periodo-header { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--s-suave, #6b6a64); margin: 20px 0 8px }
+.mod-preparacion .periodo-header:first-child { margin-top: 0 }
+.mod-preparacion .periodo-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 10px }
+.mod-preparacion .progress-bar-bg { flex: 1; height: 4px; background: #e2e2de; border-radius: 2px; overflow: hidden }
+.mod-preparacion .progress-bar-fill { height: 100%; background: #1D9E75; border-radius: 2px }
+.mod-preparacion .progress-text { font-size: 11px; color: var(--s-suave, #6b6a64); white-space: nowrap }
+.mod-preparacion .proyecto-card { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer }
+.mod-preparacion .proyecto-card:active { background: var(--s-cabeza, #f7f6f2) }
+.mod-preparacion .proyecto-card.listo { border-color: #9FE1CB; background: #f4fcf9 }
+.mod-preparacion .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px }
+.mod-preparacion .card-numero-wrap { display: flex; align-items: center; gap: 6px }
+.mod-preparacion .card-numero { font-size: 11px; color: var(--s-suave, #6b6a64); font-weight: 500 }
+.mod-preparacion .copy-btn { font-size: 10px; color: var(--s-suave, #9a988f); background: #f0f0ec; border: none; border-radius: 4px; padding: 1px 5px; cursor: pointer }
+.mod-preparacion .card-cliente { font-size: 15px; font-weight: 500; color: var(--s-tinta, #1a1a18); flex: 1 }
+.mod-preparacion .badge-estado { font-size: 11px; padding: 2px 8px; border-radius: 20px; white-space: nowrap; flex-shrink: 0 }
+.mod-preparacion .badge-listo { background: #E1F5EE; color: #0F6E56 }
+.mod-preparacion .badge-confirmado { background: #E6F1FB; color: #185FA5 }
+.mod-preparacion .badge-warning { background: #FAEEDA; color: #854F0B }
+.mod-preparacion .card-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--s-suave, #6b6a64) }
+.mod-preparacion .familia-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; margin-bottom: 4px; cursor: pointer; user-select: none }
+.mod-preparacion .familia-nombre { font-size: 13px; font-weight: 500 }
+.mod-preparacion .familia-chevron { font-size: 12px; color: var(--s-suave, #6b6a64); transition: transform 0.2s }
+.mod-preparacion .familia-chevron.open { transform: rotate(180deg) }
+.mod-preparacion .familia-body { display: none; margin-bottom: 8px }
+.mod-preparacion .familia-body.open { display: block }
+.mod-preparacion .articulo-row { padding: 8px 14px; background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-top: none; font-size: 13px }
+.mod-preparacion .articulo-row:last-child { border-radius: 0 0 8px 8px }
+.mod-preparacion .articulo-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px }
+.mod-preparacion .articulo-nombre { color: var(--s-tinta, #1a1a18); flex: 1 }
+.mod-preparacion .articulo-total { font-weight: 500; font-size: 15px; color: var(--s-tinta, #1a1a18); margin-left: 12px }
+.mod-preparacion .articulo-proy-item { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; border-bottom: 0.5px solid #f0f0ec; font-size: 12px }
+.mod-preparacion .articulo-proy-item:last-child { border-bottom: none }
+.mod-preparacion .servicio-grupo { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; margin-bottom: 8px; overflow: hidden }
+.mod-preparacion .servicio-grupo-header { padding: 10px 14px; font-size: 13px; font-weight: 500; border-bottom: 0.5px solid var(--s-linea, #e2e2de); background: var(--s-cabeza, #f7f6f2) }
+.mod-preparacion .servicio-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; font-size: 13px; border-bottom: 0.5px solid #f0f0ec }
+.mod-preparacion .servicio-item:last-child { border-bottom: none }
+.mod-preparacion .logistica-seccion { margin-bottom: 16px }
+.mod-preparacion .logistica-titulo { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--s-suave, #6b6a64); margin-bottom: 8px }
+.mod-preparacion #modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: flex-end; justify-content: center }
+.mod-preparacion #modal-overlay.open { display: flex }
+.mod-preparacion #modal-box { background: var(--s-papel, #fff); border-radius: 16px 16px 0 0; width: 100%; max-width: 680px; max-height: 80vh; overflow-y: auto; padding: 0 0 2rem }
+.mod-preparacion .modal-header { position: sticky; top: 0; background: var(--s-papel, #fff); padding: 16px 16px 12px; border-bottom: 0.5px solid var(--s-linea, #e2e2de); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px }
+.mod-preparacion .modal-titulo { font-size: 15px; font-weight: 500; flex: 1 }
+.mod-preparacion .modal-numero { font-size: 11px; color: var(--s-suave, #6b6a64); margin-bottom: 2px }
+.mod-preparacion .modal-close { background: #f0f0ec; border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 16px; cursor: pointer; flex-shrink: 0 }
+.mod-preparacion .modal-body { padding: 12px 16px }
+.mod-preparacion .modal-seccion { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--s-suave, #6b6a64); margin: 12px 0 6px }
+.mod-preparacion .modal-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 0.5px solid #f0f0ec; font-size: 13px }
+.mod-preparacion .modal-item:last-child { border-bottom: none }
+/* Columnas Pendiente / Preparado (como en el panel de escritorio) */
+.mod-preparacion .columnas { display: grid; grid-template-columns: 1fr; gap: 0 12px }
+.mod-preparacion .col-titulo { font-size: 12px; font-weight: 600; margin: 4px 0 6px }
+.mod-preparacion .col-titulo.pend { color: #854F0B }
+.mod-preparacion .col-titulo.prep { color: #0F6E56 }
+.mod-preparacion .col-vacia { font-size: 12px; color: var(--s-suave, #9a988f); padding: 6px 0 12px }
+@media (min-width: 700px) {
+.mod-preparacion .columnas { grid-template-columns: 1fr 1fr }
+.mod-preparacion #app-body, .mod-preparacion .buscador-wrap { max-width: 1100px }
+}
+.mod-preparacion .zona-prog { font-size: 11px; color: var(--s-suave, #6b6a64); margin-left: auto; white-space: nowrap }
+.mod-preparacion .zona-prog.ok { color: #0F6E56; font-weight: 600 }
+/* Check por artículo */
+.mod-preparacion .chk { width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid #c9c6bb; background: var(--s-papel, #fff); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; margin-right: 10px }
+.mod-preparacion .chk svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0 }
+.mod-preparacion .chk.on { background: #1D9E75; border-color: #1D9E75 }
+.mod-preparacion .chk.on svg { opacity: 1 }
+.mod-preparacion .chk.guardando { opacity: .5 }
+.mod-preparacion .chk.solo-ver { cursor: default }
+.mod-preparacion .modal-item.on, .mod-preparacion .articulo-proy-item.on { color: #0F6E56 }
+.mod-preparacion .quien { font-size: 10px; color: var(--s-suave, #9a988f); display: block }
+.mod-preparacion .aviso-cambio { font-size: 11px; color: #854F0B; background: #FAEEDA; border-radius: 4px; padding: 1px 6px; display: inline-block; margin-top: 2px }
+.mod-preparacion .articulo-proy-item .chk { width: 26px; height: 26px; margin-right: 8px }
+.mod-preparacion .zona-chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap }
+.mod-preparacion .zona-chip { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--s-cabeza, #f0efe9); color: var(--s-suave, #6b6a64) }
+.mod-preparacion .zona-chip.parcial { background: #FAEEDA; color: #854F0B }
+.mod-preparacion .zona-chip.ok { background: #E1F5EE; color: #0F6E56; font-weight: 600 }
+.mod-preparacion span.chk { margin-right: 10px }
+/* Notas por proyecto */
+.mod-preparacion .notas-chip { font-size: 11px; color: #854F0B; background: #FAEEDA; border-radius: 10px; padding: 1px 8px }
+.mod-preparacion .notas-lista { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px }
+.mod-preparacion .nota { background: #fdf8ee; border: 0.5px solid #f0d9a8; border-radius: 8px; padding: 8px 10px; font-size: 13px }
+.mod-preparacion .nota-cab { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--s-suave, #6b6a64); margin-bottom: 3px }
+.mod-preparacion .nota-cab b { color: var(--s-tinta, #1a1a18); font-weight: 600 }
+.mod-preparacion .nota-cab .zona { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 8px; padding: 0 6px }
+.mod-preparacion .nota-cab .acc { margin-left: auto; display: flex; gap: 2px }
+.mod-preparacion .nota-cab .acc button { background: none; border: none; color: #8a6d1e; font-size: 12px; cursor: pointer; padding: 2px 6px }
+.mod-preparacion .nota-texto { white-space: pre-wrap; word-break: break-word }
+.mod-preparacion .nota-nueva { display: flex; gap: 8px; align-items: flex-end }
+.mod-preparacion .nota-nueva textarea { flex: 1; min-height: 44px; max-height: 140px; padding: 9px 10px; font-size: 14px; font-family: inherit; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px; resize: vertical }
+.mod-preparacion .nota-nueva textarea:focus { outline: none; border-color: var(--s-fuerte, #1a1a18) }
+.mod-preparacion .nota-nueva button { background: var(--s-fuerte, #1a1a18); color: #fff; border: none; border-radius: 8px; padding: 11px 14px; font-size: 13px; font-weight: 600; cursor: pointer }
+.mod-preparacion .nota-nueva button:disabled { opacity: .5 }
+/* Por día */
+.mod-preparacion .dia-barra { display: flex; align-items: center; gap: 8px; margin-bottom: 14px }
+.mod-preparacion .dia-barra button { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 8px; width: 40px; height: 40px; font-size: 18px; cursor: pointer }
+.mod-preparacion .dia-barra input { flex: 1; padding: 9px 10px; font-size: 15px; border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 8px; background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18) }
+.mod-preparacion .dia-rapidos { display: flex; gap: 6px; margin: -6px 0 14px }
+.mod-preparacion .dia-rapidos button { font-size: 12px; padding: 5px 10px; border-radius: 14px; border: 0.5px solid var(--s-linea, #e2e2de); background: var(--s-papel, #fff); cursor: pointer }
+.mod-preparacion .dia-rapidos button.active { background: var(--s-fuerte, #1a1a18); color: #fff; border-color: var(--s-fuerte, #1a1a18) }
+.mod-preparacion .dia-titulo { font-size: 13px; color: var(--s-suave, #6b6a64); margin-bottom: 10px }
+.mod-preparacion #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--s-fuerte, #1a1a18); color: #fff; font-size: 13px; padding: 8px 16px; border-radius: 20px; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 300 }
+.mod-preparacion #toast.show { opacity: 1 }
+/* Quién ha preparado y contenedores (por zona) */
+.mod-preparacion .prep-bloque { background: #f7f7f3; border-radius: 10px; padding: 10px 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.mod-preparacion .prep-bloque .fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.mod-preparacion .prep-bloque .zona-nom { font-weight: 600 }
+.mod-preparacion .prep-bloque .falta { color: #854F0B; background: #FAEEDA; border-radius: 4px; padding: 1px 6px; font-size: 12px }
+.mod-preparacion .prep-bloque .nombres { color: #0F6E56 }
+.mod-preparacion .btn-sec { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit }
+.mod-preparacion .cont-form { display: flex; gap: 8px; flex-wrap: wrap }
+.mod-preparacion .cont-form select, .mod-preparacion .cont-form input { font-size: 15px; font-family: inherit; padding: 9px 10px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px; background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18) }
+.mod-preparacion .cont-form select { flex: 1 1 180px; min-width: 0 }
+.mod-preparacion .cont-form input { width: 110px; font-variant-numeric: tabular-nums }
+.mod-preparacion .btn-ok { background: var(--s-fuerte, #1a1a18); color: #fff; border: none; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit }
+.mod-preparacion .cont-lineas { display: flex; flex-direction: column; background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 8px }
+.mod-preparacion .cont-linea { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 0.5px solid #f0f0ec; font-size: 13px }
+.mod-preparacion .cont-linea:last-child { border-bottom: none }
+.mod-preparacion .cont-linea b { min-width: 40px; color: #0F6E56; font-variant-numeric: tabular-nums }
+.mod-preparacion .cont-linea .cont-quien { margin-left: auto; font-size: 11px; color: var(--s-suave, #9a988f); text-align: right }
+.mod-preparacion .cont-linea button { border: none; background: #f0f0ec; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; color: #993C1D; flex-shrink: 0 }
+.mod-preparacion .cont-total { font-weight: 700 }
+.mod-preparacion .card-quien { font-size: 11px; color: #0F6E56; margin-top: 4px }
+/* Material de la ficha: por zona y familia */
+.mod-preparacion .mat-zona { font-size: 13px; font-weight: 700; margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1.5px solid var(--s-fuerte, #1a1a18) }
+.mod-preparacion .fam-bloque { border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; padding: 4px 12px 2px; margin-bottom: 10px; background: var(--s-papel, #fff) }
+.mod-preparacion .fam-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0 6px; border-bottom: 0.5px solid #f0f0ec }
+.mod-preparacion .fam-nom { font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #4a4944 }
+.mod-preparacion .fam-quien { font-size: 11px; color: #0F6E56; padding: 4px 0 2px }
+.mod-preparacion .art-nom { flex: 1; min-width: 0; word-break: break-word }
+.mod-preparacion .art-cant { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 40px; text-align: right }
+.mod-preparacion .persona-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #E1F5EE; color: #0F6E56; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px }
+.mod-preparacion .persona-bar.falta { background: #FAEEDA; color: #854F0B }
+.mod-preparacion .persona-bar b { flex: 1; min-width: 0 }
+.mod-preparacion #quien-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 250; align-items: center; justify-content: center; padding: 16px }
+.mod-preparacion #quien-overlay.open { display: flex }
+.mod-preparacion #quien-box { background: var(--s-papel, #fff); border-radius: 14px; width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px }
+.mod-preparacion #quien-box h3 { margin: 0; font-size: 17px }
+.mod-preparacion #quien-box p { margin: 0; font-size: 13px; color: var(--s-suave, #6b6a64) }
+.mod-preparacion .quien-chips { display: flex; flex-wrap: wrap; gap: 8px }
+.mod-preparacion .quien-chip { border: 1px solid var(--s-linea, #d8d4c8); background: var(--s-papel, #fff); border-radius: 20px; padding: 9px 14px; font-size: 14px; cursor: pointer; font-family: inherit }
+.mod-preparacion .quien-chip.on { background: #1D9E75; border-color: #1D9E75; color: #fff; font-weight: 600 }
+.mod-preparacion .quien-otro { display: flex; gap: 8px }
+.mod-preparacion .quien-otro input { flex: 1; padding: 9px 10px; font-size: 14px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px; font-family: inherit }
+.mod-preparacion .quien-acc { display: flex; justify-content: flex-end; gap: 8px }
+.mod-preparacion .quien-acc .ok { background: var(--s-fuerte, #1a1a18); color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit }
+.mod-preparacion .quien-acc .ok:disabled { opacity: .5 }
+.mod-preparacion .quien-overlay-gen { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 250; align-items: center; justify-content: center; padding: 16px }
+.mod-preparacion .quien-overlay-gen.open { display: flex }
+.mod-preparacion .quien-box-gen { background: var(--s-papel, #fff); border-radius: 14px; width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px }
+.mod-preparacion .quien-box-gen h3 { margin: 0; font-size: 17px }
+.mod-preparacion .quien-box-gen p { margin: 0; font-size: 13px; color: var(--s-suave, #6b6a64) }
+.mod-preparacion .pers-zona { border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px }
+.mod-preparacion .pers-zona h4 { margin: 0; font-size: 14px }
+.mod-preparacion .pers-lista { display: flex; flex-wrap: wrap; gap: 6px }
+.mod-preparacion .pers-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--s-cabeza, #f0efe9); border-radius: 16px; padding: 5px 6px 5px 12px; font-size: 13px }
+.mod-preparacion .pers-chip button { border: none; background: var(--s-papel, #fff); border-radius: 50%; width: 22px; height: 22px; cursor: pointer; color: #993C1D; font-size: 12px }
+.mod-preparacion .inc-btn { float: right; margin: 0 0 8px 8px; border: 0.5px solid #F0997B; background: #FAECE7; color: #993C1D; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-family: inherit }

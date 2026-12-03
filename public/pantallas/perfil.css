@@ -3,7 +3,7 @@
 .mod-perfil, .mod-perfil * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
 .mod-perfil { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); min-height: 100vh }
 .mod-perfil button, .mod-perfil input, .mod-perfil select, .mod-perfil textarea { font-family: inherit }
-.mod-perfil :root { --vacaciones: #D9822B; --descanso: #8E5BD0; --permiso: #B0528C }
+.mod-perfil { --vacaciones: #D9822B; --descanso: #8E5BD0; --permiso: #B0528C }
 .mod-perfil .cab { background: var(--s-fuerte, #1a1a18); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px }
 .mod-perfil .cab h1 { font-size: 16px; font-weight: 500; flex: 1 }
 .mod-perfil .cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.85); font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer }

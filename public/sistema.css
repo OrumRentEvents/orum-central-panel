@@ -127,5 +127,8 @@ html.ap-clasica.oscuro .usr-inicial, html.ap-clasica.oscuro .usr-punto { filter:
 .pantalla.modp .cab button { color: var(--s-tinta); border: 1px solid var(--s-linea); background: var(--s-papel); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
 .pantalla.modp .cab .tabs button.on { background: var(--s-oro); border-color: var(--s-oro); color: #fff; font-weight: 600; }
 .pantalla.modp .cuerpo { padding-left: 0; padding-right: 0; max-width: 1100px; margin-left: 0; margin-right: 0; }
+/* Chat en el panel: ocupa el alto de la zona de contenido; en la ventanita del globo, toda la ventanita */
+.pantalla.modp.mod-chat { height: calc(100vh - 150px); min-height: 480px; border: 1px solid var(--s-linea); border-radius: 14px; overflow: hidden; background: var(--s-papel); }
+#chat-flotante .pantalla.modp.mod-chat { height: auto; min-height: 0; border: none; border-radius: 0; }
 .pantalla.modp h2 { color: var(--s-tinta); }
 .pantalla-capa { position: relative; z-index: 1000; padding: 0 !important; margin: 0 !important; }

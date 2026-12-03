@@ -1,0 +1,87 @@
+/* Incidencias: la misma pantalla en el panel y en /incidencias (public/pantallas.js).
+   Los colores usan las variables del panel (--s-*) y, si no las hay, los de siempre. */
+.mod-incidencias, .mod-incidencias * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+.mod-incidencias { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); min-height: 100vh }
+.mod-incidencias button, .mod-incidencias input, .mod-incidencias select, .mod-incidencias textarea { font-family: inherit }
+.mod-incidencias .oculto { display: none !important }
+.mod-incidencias .cab { background: var(--s-fuerte, #1a1a18); color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; position: sticky; top: 0; z-index: 10 }
+.mod-incidencias .cab-top { display: flex; align-items: center; gap: 10px }
+.mod-incidencias .cab h1 { font-size: 16px; font-weight: 600; flex: 1 }
+.mod-incidencias .cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.85); font-size: 12.5px; padding: 6px 10px; border-radius: 6px; cursor: pointer }
+.mod-incidencias .cab button.nueva { background: #D85A30; border-color: #D85A30; color: #fff; font-weight: 600 }
+.mod-incidencias .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-top: 8px }
+.mod-incidencias .tabs::-webkit-scrollbar { display: none }
+.mod-incidencias .tabs button { border: none; background: transparent; color: rgba(255,255,255,.65); font-size: 13.5px; padding: 7px 12px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
+.mod-incidencias .tabs button.on { background: rgba(255,255,255,.15); color: #fff; font-weight: 600 }
+.mod-incidencias .badge { background: #D93025; color: #fff; font-size: 11px; font-weight: 700; min-width: 19px; height: 19px; border-radius: 10px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center }
+.mod-incidencias .cuerpo { padding: 12px 16px 32px; max-width: 760px; margin: 0 auto }
+.mod-incidencias .cargando { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #6b6a64); font-size: 14px }
+.mod-incidencias .vacio { text-align: center; color: var(--s-suave, #9a988f); font-size: 14px; padding: 2.5rem 1rem }
+.mod-incidencias .filtros { display: flex; gap: 8px; margin-bottom: 12px }
+.mod-incidencias .filtros input, .mod-incidencias .filtros select { flex: 1; min-width: 0; padding: 10px 12px; font-size: 15px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 10px; background: var(--s-papel, #fff) }
+.mod-incidencias .filtros select { flex: 0 0 auto; max-width: 45% }
+.mod-incidencias .tarjeta { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px }
+.mod-incidencias .tarjeta.click { cursor: pointer }
+.mod-incidencias .tarjeta.click:active { background: #faf9f5 }
+.mod-incidencias .tarjeta.urg { border-left: 4px solid #D93025 }
+.mod-incidencias .t-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start }
+.mod-incidencias .t-txt { font-size: 15px; font-weight: 600; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+.mod-incidencias .t-sub { font-size: 12.5px; color: var(--s-suave, #6b6a64); margin-top: 4px; line-height: 1.45 }
+.mod-incidencias .etq { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap }
+.mod-incidencias .etq.abierta { background: #FAEEDA; color: #854F0B }
+.mod-incidencias .etq.en_curso { background: #E6F1FB; color: #185FA5 }
+.mod-incidencias .etq.resuelta { background: #E1F5EE; color: #0F6E56 }
+.mod-incidencias .etq.urgente { background: #FCEBEB; color: #A32D2D }
+.mod-incidencias .etq.tipo { background: var(--s-cabeza, #f0efe9); color: var(--s-suave, #5f5e5a) }
+.mod-incidencias .etqs { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px }
+/* Formulario */
+.mod-incidencias .campo { margin-bottom: 14px }
+.mod-incidencias .campo > label { display: block; font-size: 12.5px; font-weight: 600; color: var(--s-suave, #5f5e5a); margin-bottom: 6px }
+.mod-incidencias .campo textarea, .mod-incidencias .campo input[type=text], .mod-incidencias .campo select { width: 100%; padding: 11px 12px; font-size: 16px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 10px; background: var(--s-papel, #fff) }
+.mod-incidencias .campo textarea { min-height: 96px; resize: vertical }
+.mod-incidencias .chips { display: flex; gap: 6px; flex-wrap: wrap }
+.mod-incidencias .chips button { border: 0.5px solid var(--s-linea, #d8d4c8); background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18); font-size: 14px; padding: 8px 12px; border-radius: 18px; cursor: pointer }
+.mod-incidencias .chips button.on { background: var(--s-fuerte, #1a1a18); color: #fff; border-color: var(--s-fuerte, #1a1a18); font-weight: 600 }
+.mod-incidencias .chips button.on.urg { background: #D93025; border-color: #D93025 }
+.mod-incidencias .ayuda { font-size: 12.5px; color: var(--s-suave, #6b6a64); margin-top: 5px; min-height: 16px }
+.mod-incidencias .ayuda.mal { color: #A32D2D }
+.mod-incidencias .ayuda.ok { color: #0F6E56 }
+.mod-incidencias .fotos { display: flex; gap: 8px; flex-wrap: wrap }
+.mod-incidencias .fotos .mini { position: relative; width: 76px; height: 76px; border-radius: 8px; overflow: hidden; background: #e8e6df }
+.mod-incidencias .fotos .mini img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer }
+.mod-incidencias .fotos .mini button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 11px; border: none; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; line-height: 1; cursor: pointer }
+.mod-incidencias .fotos .anadir { width: 76px; height: 76px; border-radius: 8px; border: 1px dashed #b4b2a9; background: var(--s-papel, #fff); color: var(--s-suave, #6b6a64); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer }
+.mod-incidencias .fotos .anadir b { font-size: 22px; font-weight: 400; line-height: 1 }
+.mod-incidencias .btn { border: none; border-radius: 10px; padding: 12px 16px; font-size: 15px; font-weight: 600; cursor: pointer }
+.mod-incidencias .btn.pri { background: #1D9E75; color: #fff }
+.mod-incidencias .btn.sec { background: var(--s-cabeza, #f0efe9); color: var(--s-tinta, #1a1a18) }
+.mod-incidencias .btn.peli { background: #D85A30; color: #fff }
+.mod-incidencias .btn.ancho { width: 100% }
+.mod-incidencias .btn:disabled { opacity: .5 }
+.mod-incidencias .error { color: #A32D2D; font-size: 13.5px; text-align: center; min-height: 18px; margin: 8px 0 }
+/* Ficha */
+.mod-incidencias .ficha-txt { font-size: 16px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word }
+.mod-incidencias .datos { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13.5px; margin-top: 12px; padding-top: 12px; border-top: 0.5px solid var(--s-linea, #efeee9) }
+.mod-incidencias .datos dt { color: var(--s-suave, #6b6a64) }
+.mod-incidencias .datos dd { font-weight: 500 }
+.mod-incidencias .solucion { margin-top: 12px; padding: 10px 12px; background: #E1F5EE; border-radius: 8px; font-size: 14px; color: #0F6E56; white-space: pre-wrap }
+.mod-incidencias .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px }
+.mod-incidencias .acciones .btn { flex: 1; padding: 10px 12px; font-size: 14px }
+.mod-incidencias .sec-tit { font-size: 12px; font-weight: 600; color: var(--s-suave, #6b6a64); text-transform: uppercase; letter-spacing: .04em; margin: 18px 0 8px }
+.mod-incidencias .hist { position: relative; padding-left: 16px }
+.mod-incidencias .hist::before { content: ''; position: absolute; left: 4px; top: 6px; bottom: 6px; width: 1px; background: #d8d4c8 }
+.mod-incidencias .h-item { position: relative; margin-bottom: 12px }
+.mod-incidencias .h-item::before { content: ''; position: absolute; left: -16px; top: 5px; width: 9px; height: 9px; border-radius: 5px; background: #b4b2a9 }
+.mod-incidencias .h-item.comentario::before { background: var(--s-fuerte, #1a1a18) }
+.mod-incidencias .h-item.estado::before { background: #1D9E75 }
+.mod-incidencias .h-cab { font-size: 12px; color: var(--s-suave, #6b6a64) }
+.mod-incidencias .h-cab b { color: var(--s-tinta, #1a1a18); font-weight: 600 }
+.mod-incidencias .h-txt { font-size: 14px; line-height: 1.4; margin-top: 2px; white-space: pre-wrap; word-wrap: break-word }
+.mod-incidencias .h-item .fotos { margin-top: 6px }
+.mod-incidencias .comentar textarea { width: 100%; min-height: 70px; padding: 10px 12px; font-size: 16px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 10px; background: var(--s-papel, #fff); resize: vertical }
+.mod-incidencias .comentar .fila { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px }
+.mod-incidencias .comentar .fila .fotos { flex: 1 }
+.mod-incidencias #visor { position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 50; display: flex; align-items: center; justify-content: center }
+.mod-incidencias #visor img { max-width: 100%; max-height: 100% }
+.mod-incidencias #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--s-fuerte, #1a1a18); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 20px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; max-width: 90%; text-align: center }
+.mod-incidencias #toast.show { opacity: 1 }
