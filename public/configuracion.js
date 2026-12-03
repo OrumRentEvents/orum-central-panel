@@ -7,8 +7,8 @@
 // - Apariencia: modo, fondo, letra, tamaño, densidad y acento de cada usuario
 //   (public/apariencia.js, guardado en usuarios.accesos.interfaz).
 // - Botón «⚙ Configurar» (solo Sergio): en las pantallas de datos con ajustes
-//   propios abre esos ajustes en una ventana lateral (un iframe del panel con
-//   /?panel=<destino>) y al cerrarla vuelve a cargar la pantalla.
+//   propios lleva a esos ajustes y allí pone «← Volver a …» para regresar a la
+//   pantalla de datos, ya con los ajustes nuevos. Sin ventanas ni iframes.
 // ================================================================
 (function () {
   const AP = window.ORUMApariencia;
@@ -195,64 +195,56 @@
     clearTimeout(avisoT); avisoT = setTimeout(() => el.classList.remove('visible'), 1600);
   }
 
-  // ── Botón ⚙ y ventana lateral (solo Sergio) ──
+  // ── Botón ⚙ (solo Sergio) ──
+  // Lleva a los ajustes de la pantalla de datos, sin ventanas ni páginas incrustadas,
+  // y allí pone «← Volver a …» para regresar a la pantalla de la que vino (dic 2026).
   let pantallaActual = null;
+  let volverA = null; // { pantalla, titulo, destinoMenu }
   function alCambiarPantalla(idCompleto) {
     pantallaActual = String(idCompleto || '').replace(/^menu-item-/, '');
     const ind = document.getElementById('last-update-indicator');
     if (ind) ind.classList.remove('cfg-sin-fecha');
-    if (document.documentElement.classList.contains('cfg-modo-panel')) return;
+    if (volverA && pantallaActual !== volverA.destinoMenu) volverA = null;
+    pintarBotonCabecera();
+  }
+  function botonCabecera() {
     const cab = document.querySelector('.main-header');
     let b = document.getElementById('cfg-engranaje');
-    const d = esSergio() && destino(AJUSTES_DE_PANTALLA[pantallaActual]);
-    if (!d || !visible(d)) { if (b) b.remove(); return; }
-    if (!cab) return;
-    if (!b) {
+    if (!b && cab) {
       b = document.createElement('button');
-      b.type = 'button'; b.id = 'cfg-engranaje'; b.className = 'cfg-engranaje';
+      b.type = 'button'; b.id = 'cfg-engranaje';
       cab.insertBefore(b, document.getElementById('last-update-indicator'));
     }
+    return b;
+  }
+  function pintarBotonCabecera() {
+    const actual = document.getElementById('cfg-engranaje');
+    if (volverA) {
+      const b = botonCabecera();
+      if (!b) return;
+      const v = volverA;
+      b.className = 'cfg-engranaje cfg-volver';
+      b.innerHTML = '<span aria-hidden="true">←</span> Volver a ' + esc(v.titulo);
+      b.title = 'Volver a ' + v.titulo + ', ya con los ajustes nuevos';
+      b.onclick = () => { volverA = null; const a = accesos()[v.pantalla]; if (a) a.abrir(); };
+      return;
+    }
+    const d = esSergio() && destino(AJUSTES_DE_PANTALLA[pantallaActual]);
+    if (!d || !visible(d)) { if (actual) actual.remove(); return; }
+    const b = botonCabecera();
+    if (!b) return;
+    b.className = 'cfg-engranaje';
     b.innerHTML = ICONOS.engranaje + 'Configurar';
-    b.title = 'Abrir ' + d.titulo + ' sin salir de esta pantalla';
-    b.onclick = () => abrirPanel(d.id);
+    b.title = 'Ir a ' + d.titulo + '; desde allí puedes volver aquí';
+    b.onclick = () => irAAjustes(d.id);
   }
-  function abrirPanel(id) {
+  function irAAjustes(id) {
     const d = destino(id);
-    if (!d || document.getElementById('cfg-panel')) return;
-    const velo = document.createElement('div');
-    velo.className = 'cfg-panel-velo'; velo.id = 'cfg-panel-velo';
-    const panel = document.createElement('aside');
-    panel.className = 'cfg-panel'; panel.id = 'cfg-panel';
-    panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', d.titulo);
-    panel.innerHTML = `<header><span>${esc(d.titulo)}</span><button type="button" id="cfg-panel-cerrar">Cerrar y actualizar</button></header><iframe src="/?panel=${encodeURIComponent(id)}" title="${esc(d.titulo)}"></iframe>`;
-    document.body.appendChild(velo); document.body.appendChild(panel);
-    requestAnimationFrame(() => { velo.classList.add('abierto'); panel.classList.add('abierto'); });
-    const pantalla = pantallaActual;
-    const cerrar = () => {
-      velo.classList.remove('abierto'); panel.classList.remove('abierto');
-      document.removeEventListener('keydown', tecla);
-      setTimeout(() => { velo.remove(); panel.remove(); }, 300);
-      // Vuelve a cargar la pantalla de datos con los ajustes nuevos
-      const a = pantalla && accesos()[pantalla];
-      if (a) a.abrir();
-    };
-    const tecla = e => { if (e.key === 'Escape') cerrar(); };
-    velo.addEventListener('click', cerrar);
-    panel.querySelector('#cfg-panel-cerrar').addEventListener('click', cerrar);
-    document.addEventListener('keydown', tecla);
-  }
-
-  // Dentro de la ventana lateral (/?panel=<destino>): solo esa pantalla de ajustes.
-  const pedidoPanel = () => new URLSearchParams(location.search).get('panel');
-  function modoPanel() {
-    const id = pedidoPanel();
-    if (!id || !esSergio() || !destino(id)) return false;
-    document.documentElement.classList.add('cfg-modo-panel');
-    document.documentElement.classList.add('ap-clasica'); // sin guardarlo: la ventana de fuera puede ser la interfaz nueva
-    const abrir = () => { if (!abrirDestino(id)) document.getElementById('content-body').innerHTML = '<p class="loading-text">No se ha podido abrir este ajuste.</p>'; };
-    // Algunas pantallas viven en scripts aparte (vehiculos.js, bolsa.js…)
-    if (document.readyState === 'complete') abrir(); else window.addEventListener('load', abrir, { once: true });
-    return true;
+    if (!d) return;
+    const titulo = String((document.getElementById('content-title') || {}).textContent || '').split('·').pop().trim() || 'la pantalla anterior';
+    // Si los ajustes están en la misma pantalla (pestaña o bloque), no hace falta volver
+    volverA = d.menu === pantallaActual ? null : { pantalla: pantallaActual, titulo, destinoMenu: d.menu };
+    if (!abrirDestino(id)) volverA = null;
   }
 
   // ── Buscador y filtros para las listas largas de ajustes (dic 2026) ──
@@ -329,7 +321,7 @@
   }
   window.CfgFiltros = { barra: barraFiltros, secciones: pestanasSeccion, textoFila };
 
-  window.ORUMConfig = { DESTINOS, AJUSTES_DE_PANTALLA, abrirDestino, alCambiarPantalla, abrirPanel, modoPanel, pedidoPanel };
+  window.ORUMConfig = { DESTINOS, AJUSTES_DE_PANTALLA, abrirDestino, alCambiarPantalla, irAAjustes };
   window.cargarPortadaConfiguracion = cargarPortada;
   window.cargarApariencia = cargarApariencia;
 })();

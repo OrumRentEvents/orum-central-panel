@@ -6,15 +6,18 @@ Esta parte solo la ve Sergio. Explica cómo se gestionan los usuarios, los acces
 
 Aquí se da de alta a cada persona y se le pone su rol, su contraseña y su PIN.
 
+La pantalla es una lista con todas las personas: nombre, usuario, rol y si tiene PIN y ficha de trabajador. Arriba hay un buscador y filtros por rol, «Sin PIN», «Con ficha» y «Sin ficha». Pulsa una persona para abrir su ficha a la derecha, con tres bloques: Datos, Ficha de trabajador y Acceso. «¿Cómo funciona?» explica cada campo.
+
 ### Dar de alta a alguien
 
-1. En «Nuevo usuario» escribe el usuario (sin espacios), nombre y apellido, el rol, la contraseña (mínimo 6 caracteres) y, si va a usar la app móvil, un PIN de 4 cifras.
-2. Si es comercial, en **Filtro comercial** pon su nombre tal como sale en Rentman: solo verá sus proyectos.
-3. Pulsa «Crear».
+1. Pulsa «+ Nuevo usuario», arriba a la derecha. Se abre una ficha vacía.
+2. Escribe nombre y apellido, el usuario (sin espacios), el rol, la contraseña (mínimo 6 caracteres) y, si va a usar la app móvil, un PIN de 4 cifras.
+3. Si es comercial, en **Filtro comercial** pon su nombre tal como sale en Rentman: solo verá sus proyectos. Este campo solo sale con el rol Comercial.
+4. Pulsa «Crear usuario».
 
 ### Dar a un trabajador su perfil
 
-1. Si ya tiene usuario, elige su nombre en **Ficha de trabajador** y pulsa «Guardar»: le sale «Mi perfil» en la app y en el panel.
+1. Si ya tiene usuario, abre su ficha, elige su nombre en **Ficha de trabajador** y pulsa «Guardar cambios»: le sale «Mi perfil» en la app y en el panel.
 2. Si no tiene, créalo con el rol «Trabajador (solo su perfil)», su ficha y un PIN de 4 cifras. En el ordenador entra con «Entrar con PIN»; si prefieres que use usuario y contraseña, ponle también una.
 
 Si no sale en la lista (por ejemplo, alguien de Dirección), añádelo antes en Personal → Bolsa de horas → «Añadir empleado»: búscalo en «Fuera de la plantilla» y pulsa «Volver». Desde entonces sale también en la Bolsa.
@@ -29,9 +32,9 @@ Cada ficha solo puede estar en un usuario. Las tablets de departamento no llevan
 
 ### Cambiar algo
 
-- **Contraseña o PIN:** escribe el nuevo y pulsa «Guardar». Al cambiar o quitar un PIN, los móviles que lo tenían recordado tendrán que volver a teclearlo.
+- **Contraseña o PIN:** abre su ficha, escribe el nuevo en el bloque Acceso y pulsa «Guardar cambios». «Quitar PIN» le quita el que tiene. Al cambiar o quitar un PIN, los móviles que lo tenían recordado tendrán que volver a teclearlo.
 - **Usuario de acceso:** se puede cambiar; esa persona tendrá que entrar con el nuevo.
-- **Borrar:** quita el acceso. Si solo quieres que deje de entrar sin perder nada, mejor desactívalo (ver abajo).
+- **Borrar usuario** (abajo en su ficha): quita el acceso. Si solo quieres que deje de entrar sin perder nada, mejor desactívalo (ver abajo).
 - Cada PIN tiene que ser distinto, porque al entrar con PIN el sistema reconoce a la persona solo por él.
 
 | Rol | Para quién |
@@ -46,6 +49,8 @@ Cada ficha solo puede estar en un usuario. Las tablets de departamento no llevan
 | Tablet de fichaje | La tablet de la nave donde se ficha. Solo muestra la pantalla de fichar |
 
 ## Actividad y accesos (Configuración → Actividad y accesos)
+
+Se ve dentro del panel, como cualquier otra pantalla. Las pestañas van arriba.
 
 ### Pestañas
 
@@ -96,7 +101,7 @@ Salta una alerta (y un aviso al móvil de Dirección, si tiene activados los avi
 
 Cada tarjeta abre la pantalla de siempre; esas pantallas siguen también en su sitio de antes.
 
-Solo para Sergio: en las pantallas de datos que tienen ajustes propios sale arriba el botón **⚙ Configurar**. Abre esos ajustes en una ventana a la derecha, sin salir de lo que estás mirando. Al pulsar «Cerrar y actualizar» (o fuera de la ventana, o Esc) la pantalla de datos se vuelve a cargar con los cambios. Sale en:
+Solo para Sergio: en las pantallas de datos que tienen ajustes propios sale arriba el botón **⚙ Configurar**. Te lleva a esos ajustes. Allí, en el mismo sitio, sale **«← Volver a …»** con el nombre de la pantalla de la que venías: púlsalo para regresar, ya con los cambios. En Aprobar y pagar extras y en Ranking de conductores los ajustes están en la misma pantalla, así que el botón abre directamente esa parte. Sale en:
 - Facturas Proveedores: departamento y tipo de gasto de cada proveedor.
 - Cierre mensual y Holded: cuentas de gasto.
 - Resumen financiero: pagos anuales.

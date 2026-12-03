@@ -237,8 +237,10 @@
 <script src="proveedores.js?v=8"></script>
 <script src="holded-glass.js?v=6"></script>
 <script src="glass.js?v=19"></script>
-<link rel="stylesheet" href="apariencia.css?v=2">
-<script src="configuracion.js?v=2"></script>
+<link rel="stylesheet" href="apariencia.css?v=3">
+<script src="configuracion.js?v=3"></script>
+<link rel="stylesheet" href="sistema.css?v=2">
+<script src="actividad-modulo.js?v=2"></script>
 </head>
 <body>
 <div id="login-screen">
@@ -412,8 +414,6 @@ async function mostrarApp() {
     else if (usuarioActual.rol === 'Logistica') cargarResumenLogistica();
     else cargarResumenGeneral();
   };
-  // Ventana lateral de ajustes (botón ⚙, public/configuracion.js): solo esa pantalla, sin interfaz nueva
-  if (window.ORUMConfig && ORUMConfig.pedidoPanel()) { if (!ORUMConfig.modoPanel()) pantallaInicial(); return; }
   let pantallaEspecial = true;
   if (pestanaActividad && String(usuarioActual.usuario).toLowerCase() === 'sergio') { cargarActividad(pestanaActividad); history.replaceState(null, '', '/'); }
   else if (paramsInicio.get('calendario') === '1') { calendarioVueltaGoogle = paramsInicio.get('google') || ''; history.replaceState(null, '', '/'); cargarCalendario(); }
@@ -2291,7 +2291,7 @@ let gastosAnualesGlobal = { anio: new Date().getFullYear(), categorias: [], data
 // USUARIOS DEL PANEL (oct 2026) — Sistema → Usuarios, solo Sergio.
 // Antes se editaban a mano en la pestaña USUARIOS de la hoja de Google.
 // ================================================================
-let usuariosGlobal = { data: [], roles: [], trabajadores: [] };
+let usuariosGlobal = { data: [], roles: [], trabajadores: [], sel: null };
 const escU = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function cargarUsuarios() {
   document.getElementById('content-title').textContent = 'Sistema · Usuarios';
@@ -2302,61 +2302,128 @@ async function cargarUsuarios() {
     if (data.error) { body.innerHTML = '<p class="loading-text">Error: ' + escU(data.error) + '</p>'; return; }
     // Plantilla para enlazar cada usuario con su ficha; si falla, se puede seguir sin tocar el enlace
     const plantilla = await fetch('/api/trabajador/plantilla').then(r => r.json()).catch(() => ({}));
-    usuariosGlobal = { data: data.data || [], roles: data.roles || [], trabajadores: plantilla.empleados || null };
+    usuariosGlobal = { data: data.data || [], roles: data.roles || [], trabajadores: plantilla.empleados || null, sel: null };
     pintarUsuarios();
   } catch (err) {
     body.innerHTML = '<p class="loading-text">Error de conexión</p>';
   }
 }
 function selectRolUsuario(id, valor) {
-  return `<select id="${id}" style="padding:6px; border:1px solid var(--border); border-radius:4px; font-size:13px;">${usuariosGlobal.roles.map(r => `<option value="${r}" ${r === valor ? 'selected' : ''}>${ETIQUETA_ROL[r] || r}</option>`).join('')}</select>`;
+  return `<select id="${id}" onchange="alCambiarRolUsuario(this)">${usuariosGlobal.roles.map(r => `<option value="${r}" ${r === valor ? 'selected' : ''}>${ETIQUETA_ROL[r] || r}</option>`).join('')}</select>`;
 }
 function selectTrabajadorUsuario(id, valor) {
   const lista = usuariosGlobal.trabajadores;
-  if (!lista) return '<span style="font-size:12px; color:var(--text-secondary);">No disponible</span>';
+  if (!lista) return '<div class="usr-fijo" style="font-weight:400;">No disponible ahora</div>';
   const suelto = valor && !lista.some(e => e.clave === valor) ? `<option value="${escU(valor)}" selected>Ya no está en la plantilla</option>` : '';
-  return `<select id="${id}" style="padding:6px; border:1px solid var(--border); border-radius:4px; font-size:13px; max-width:190px;"><option value="">Sin ficha</option>${suelto}${lista.map(e => `<option value="${escU(e.clave)}" ${e.clave === valor ? 'selected' : ''}>${escU(e.nombre)}</option>`).join('')}</select>`;
+  return `<select id="${id}"><option value="">Sin ficha</option>${suelto}${lista.map(e => `<option value="${escU(e.clave)}" ${e.clave === valor ? 'selected' : ''}>${escU(e.nombre)}</option>`).join('')}</select>`;
 }
+// Lista limpia con buscador y filtros; al pulsar una persona se abre su ficha al lado (dic 2026).
 function pintarUsuarios() {
-  const inp = 'padding:6px 8px; border:1px solid var(--border); border-radius:4px; font-size:13px;';
+  const body = document.getElementById('content-body');
+  const esSergio = u => String(u.usuario).toLowerCase() === 'sergio';
   const filas = usuariosGlobal.data.map((u, i) => `
-    <tr>
-      <td style="padding:8px;">${String(u.usuario).toLowerCase() === 'sergio'
-        ? `<strong>${escU(u.usuario)}</strong>`
-        : `<input id="usr-usuario-${i}" value="${escU(u.usuario)}" autocomplete="off" style="${inp} width:110px; font-weight:600;">`}</td>
-      <td style="padding:8px;"><input id="usr-nombre-${i}" value="${escU(u.nombre)}" style="${inp} width:180px;"></td>
-      <td style="padding:8px;">${selectRolUsuario('usr-rol-' + i, u.rol)}</td>
-      <td style="padding:8px;"><input id="usr-filtro-${i}" value="${escU(u.comercial_filtro || '')}" placeholder="Solo comerciales" style="${inp} width:170px;"></td>
-      <td style="padding:8px;">${selectTrabajadorUsuario('usr-trab-' + i, u.trabajador_clave)}</td>
-      <td style="padding:8px;"><input id="usr-pass-${i}" type="password" placeholder="Dejar en blanco = no cambiar" autocomplete="new-password" style="${inp} width:190px;"></td>
-      <td style="padding:8px; white-space:nowrap;">
-        <input id="usr-pin-${i}" type="password" inputmode="numeric" maxlength="4" placeholder="${u.tiene_pin ? '•••• (cambiar)' : 'Sin PIN'}" autocomplete="new-password" style="${inp} width:100px;">
-        ${u.tiene_pin ? `<button onclick="quitarPinUsuario(${i})" title="Quitar el PIN: ya no podrá entrar con él" style="padding:5px 8px; background:#fff; color:#b91c1c; border:1px solid #fecaca; border-radius:4px; cursor:pointer; font-size:11px;">Quitar</button>` : ''}
-      </td>
-      <td style="padding:8px; white-space:nowrap;">
-        <button onclick="guardarUsuario(${i})" style="padding:6px 12px; background:var(--gold, #b8860b); color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:12px;">Guardar</button>
-        ${String(u.usuario).toLowerCase() === 'sergio' ? '' : `<button onclick="borrarUsuario(${i})" style="padding:6px 10px; background:#fff; color:#b91c1c; border:1px solid #fecaca; border-radius:4px; cursor:pointer; font-size:12px;">Borrar</button>`}
-      </td>
-    </tr>`).join('');
-  document.getElementById('content-body').innerHTML = `
-    <p style="color:var(--text-secondary); font-size:13px; margin-bottom:12px;">Quién puede entrar en ORUM Central y con qué rol. En <strong>Filtro comercial</strong> va el nombre del comercial tal como sale en Rentman: ese usuario solo verá sus proyectos. Las contraseñas se guardan cifradas; para cambiar una, escríbela y pulsa Guardar. El <strong>PIN</strong> (4 cifras, distinto para cada persona) es para entrar desde el móvil; también se guarda cifrado, así que aquí no se ve, solo se cambia. Si cambias el <strong>usuario</strong> de acceso, esa persona tendrá que entrar con el nuevo. La <strong>Ficha de trabajador</strong> le da «Mi perfil» en la app y en el panel, con sus saldos, su calendario y sus solicitudes. Para quien solo necesita eso, usa el rol «Trabajador (solo su perfil)»: le basta un PIN, y la contraseña es opcional.</p>
-    <div style="overflow-x:auto; background:#fff; border:1px solid var(--border); border-radius:6px; margin-bottom:20px;">
-      <table style="width:100%; border-collapse:collapse; font-size:13px;">
-        <thead><tr style="background:var(--gray-50, #f7f7f5); text-align:left;"><th style="padding:8px;">Usuario</th><th style="padding:8px;">Nombre</th><th style="padding:8px;">Rol</th><th style="padding:8px;">Filtro comercial</th><th style="padding:8px;">Ficha de trabajador</th><th style="padding:8px;">Nueva contraseña</th><th style="padding:8px;">PIN móvil</th><th style="padding:8px;"></th></tr></thead>
-        <tbody>${filas}</tbody>
-      </table>
-    </div>
-    <div style="background:#fff; border:1px solid var(--border); border-radius:6px; padding:16px;">
-      <div style="font-weight:600; margin-bottom:10px;">Nuevo usuario</div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <input id="usr-nuevo-usuario" placeholder="usuario (sin espacios)" style="${inp} width:150px;">
-        <input id="usr-nuevo-nombre" placeholder="Nombre y apellido" style="${inp} width:180px;">
-        ${selectRolUsuario('usr-nuevo-rol', 'Comercial')}
-        <input id="usr-nuevo-filtro" placeholder="Filtro comercial (opcional)" style="${inp} width:180px;">
-        ${selectTrabajadorUsuario('usr-nuevo-trab', '')}
-        <input id="usr-nuevo-pass" type="password" placeholder="Contraseña (mín. 6)" autocomplete="new-password" style="${inp} width:160px;">
-        <input id="usr-nuevo-pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN (opcional)" autocomplete="new-password" style="${inp} width:110px;">
-        <button onclick="crearUsuario()" style="padding:7px 14px; background:var(--gold, #b8860b); color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:13px;">Crear</button>
+    <div class="usr-fila${usuariosGlobal.sel === i ? ' sel' : ''}" data-i="${i}" data-rol="${escU(u.rol)}" data-pin="${u.tiene_pin ? 1 : 0}" data-ficha="${u.trabajador_clave ? 1 : 0}" onclick="abrirFichaUsuario(${i})">
+      <div class="usr-inicial">${escU(inicialesNombre(u.nombre || u.usuario).toUpperCase())}</div>
+      <div style="min-width:0;"><div class="usr-nombre">${escU(u.nombre || u.usuario)}${u.activo === false ? ' <span class="usr-ic no">Desactivado</span>' : ''}</div><div class="usr-login">${escU(u.usuario)}${u.comercial_filtro ? ' · ve los proyectos de ' + escU(u.comercial_filtro) : ''}</div></div>
+      <div class="usr-c-rol" style="min-width:0;"><span class="usr-rol">${escU(ETIQUETA_ROL[u.rol] || u.rol)}</span></div>
+      <div class="usr-iconos"><span class="usr-ic ${u.tiene_pin ? 'si' : ''}" title="${u.tiene_pin ? 'Tiene PIN para el móvil' : 'Sin PIN: no puede entrar desde el móvil'}">${u.tiene_pin ? 'PIN ✓' : 'Sin PIN'}</span><span class="usr-ic ${u.trabajador_clave ? 'si' : ''}" title="${u.trabajador_clave ? 'Enlazado con su ficha de trabajador' : 'Sin ficha de trabajador'}">${u.trabajador_clave ? 'Ficha ✓' : 'Sin ficha'}</span></div>
+      <div class="usr-editar">${esSergio(u) ? 'Ver' : 'Editar'} ›</div>
+    </div>`).join('');
+  body.innerHTML = `
+    <div class="usr">
+      <div class="usr-intro">
+        <div>
+          <p>Quién puede entrar en ORUM Central y con qué rol. Pulsa una persona para cambiar sus datos, su contraseña o su PIN.</p>
+          <details><summary>¿Cómo funciona?</summary><ul>
+            <li><b>Rol</b>: decide qué ve en el panel y en la app. «Trabajador (solo su perfil)» solo ve Mi perfil; le basta un PIN.</li>
+            <li><b>Filtro comercial</b> (solo Comercial): el nombre del comercial tal como sale en Rentman; ese usuario solo verá sus proyectos.</li>
+            <li><b>Ficha de trabajador</b>: le da «Mi perfil», con sus saldos, su calendario y sus solicitudes.</li>
+            <li><b>Contraseña y PIN</b> se guardan cifrados: aquí no se ven, solo se cambian. El PIN son 4 cifras, distinto para cada persona, para entrar desde el móvil.</li>
+            <li>Si cambias el <b>usuario</b> de acceso, esa persona tendrá que entrar con el nuevo.</li>
+            <li>Para desactivar a alguien sin borrarlo, o dejarlo en solo consulta, ve a Actividad y accesos → Accesos.</li>
+          </ul></details>
+        </div>
+        <button type="button" class="usr-boton usr-oro" onclick="abrirFichaUsuario('nuevo')">+ Nuevo usuario</button>
+      </div>
+      <div class="usr-zona${usuariosGlobal.sel != null ? ' con-ficha' : ''}">
+        <div><div class="usr-lista" id="usr-lista">${filas || '<div class="usr-vacio">No hay usuarios.</div>'}</div></div>
+        <div id="usr-ficha"${usuariosGlobal.sel != null ? '' : ' hidden'}></div>
+      </div>
+    </div>`;
+  if (usuariosGlobal.data.length) window.CfgFiltros.barra({
+    clave: 'usuarios', antes: document.getElementById('usr-lista'),
+    filas: () => document.querySelectorAll('#usr-lista > .usr-fila'),
+    placeholder: 'Buscar nombre o usuario…',
+    chips: [
+      { k: 'sin-pin', label: 'Sin PIN', test: f => f.dataset.pin === '0' },
+      { k: 'con-ficha', label: 'Con ficha', test: f => f.dataset.ficha === '1' },
+      { k: 'sin-ficha', label: 'Sin ficha', test: f => f.dataset.ficha === '0' }
+    ],
+    selects: [{ k: 'rol', label: 'Rol', opciones: usuariosGlobal.roles.filter(r => usuariosGlobal.data.some(u => u.rol === r)).map(r => [r, ETIQUETA_ROL[r] || r]), test: (f, v) => f.dataset.rol === v }]
+  });
+  if (usuariosGlobal.sel != null) pintarFichaUsuario();
+  const ind = document.getElementById('last-update-indicator'); if (ind) ind.classList.add('cfg-sin-fecha');
+}
+function abrirFichaUsuario(i) {
+  usuariosGlobal.sel = i;
+  document.querySelectorAll('#usr-lista > .usr-fila').forEach(f => f.classList.toggle('sel', String(f.dataset.i) === String(i)));
+  document.querySelector('.usr-zona').classList.add('con-ficha');
+  document.getElementById('usr-ficha').hidden = false;
+  pintarFichaUsuario();
+  const ficha = document.getElementById('usr-ficha');
+  if (window.innerWidth <= 1100) ficha.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const primero = ficha.querySelector('input:not([type=hidden])');
+  if (primero && i === 'nuevo') primero.focus();
+}
+function cerrarFichaUsuario() {
+  usuariosGlobal.sel = null;
+  document.querySelectorAll('#usr-lista > .usr-fila.sel').forEach(f => f.classList.remove('sel'));
+  document.querySelector('.usr-zona').classList.remove('con-ficha');
+  const ficha = document.getElementById('usr-ficha');
+  ficha.hidden = true; ficha.innerHTML = '';
+}
+// El filtro comercial solo tiene sentido para el rol Comercial
+function alCambiarRolUsuario(sel) {
+  const caja = document.getElementById('usr-caja-filtro');
+  if (caja) caja.hidden = sel.value !== 'Comercial';
+}
+function pintarFichaUsuario() {
+  const i = usuariosGlobal.sel;
+  const nuevo = i === 'nuevo';
+  const u = nuevo ? { usuario: '', nombre: '', rol: 'Comercial', comercial_filtro: '', trabajador_clave: '', tiene_pin: false } : usuariosGlobal.data[i];
+  if (!u) return cerrarFichaUsuario();
+  const id = nuevo ? 'nuevo' : i;
+  const esSergio = String(u.usuario).toLowerCase() === 'sergio';
+  document.getElementById('usr-ficha').innerHTML = `
+    <div class="usr-ficha">
+      <div class="usr-ficha-cab">
+        <div class="usr-inicial">${nuevo ? '+' : escU(inicialesNombre(u.nombre || u.usuario).toUpperCase())}</div>
+        <h3>${nuevo ? 'Nuevo usuario' : escU(u.nombre || u.usuario)}</h3>
+        <button type="button" class="usr-cerrar" onclick="cerrarFichaUsuario()" title="Cerrar" aria-label="Cerrar">×</button>
+      </div>
+      <div class="usr-bloque">
+        <h4>Datos</h4>
+        <label class="usr-campo"><span>Nombre y apellido</span><input id="usr-${nuevo ? 'nuevo-' : ''}nombre${nuevo ? '' : '-' + i}" value="${escU(u.nombre)}" autocomplete="off"></label>
+        <label class="usr-campo"><span>Usuario de acceso</span>${esSergio
+          ? `<div class="usr-fijo">${escU(u.usuario)}</div>`
+          : `<input id="usr-${nuevo ? 'nuevo-usuario' : 'usuario-' + i}" value="${escU(u.usuario)}" placeholder="sin espacios, p. ej. maria" autocomplete="off"><small>${nuevo ? 'Con esto entrará en el panel.' : 'Si lo cambias, tendrá que entrar con el nuevo.'}</small>`}</label>
+        <label class="usr-campo"><span>Rol</span>${selectRolUsuario(nuevo ? 'usr-nuevo-rol' : 'usr-rol-' + i, u.rol)}</label>
+        <label class="usr-campo" id="usr-caja-filtro"${u.rol === 'Comercial' ? '' : ' hidden'}><span>Filtro comercial</span><input id="usr-${nuevo ? 'nuevo-filtro' : 'filtro-' + i}" value="${escU(u.comercial_filtro || '')}" placeholder="Nombre del comercial en Rentman"><small>Solo verá los proyectos de ese comercial. Vacío: los ve todos.</small></label>
+      </div>
+      <div class="usr-bloque">
+        <h4>Ficha de trabajador</h4>
+        <label class="usr-campo"><span>Enlazado con</span>${selectTrabajadorUsuario(nuevo ? 'usr-nuevo-trab' : 'usr-trab-' + i, u.trabajador_clave)}<small>Le da «Mi perfil»: saldos, calendario y solicitudes.</small></label>
+      </div>
+      <div class="usr-bloque">
+        <h4>Acceso</h4>
+        <label class="usr-campo"><span>${nuevo ? 'Contraseña' : 'Nueva contraseña'}</span><input id="usr-${nuevo ? 'nuevo-pass' : 'pass-' + i}" type="password" placeholder="${nuevo ? 'Mínimo 6 caracteres' : 'En blanco = no se cambia'}" autocomplete="new-password"></label>
+        <label class="usr-campo"><span>PIN del móvil (4 cifras)</span>
+          <div class="usr-pin-fila"><input id="usr-${nuevo ? 'nuevo-pin' : 'pin-' + i}" type="password" inputmode="numeric" maxlength="4" placeholder="${nuevo ? 'Opcional' : u.tiene_pin ? '•••• (escribe otro para cambiarlo)' : 'Sin PIN'}" autocomplete="new-password">
+          ${!nuevo && u.tiene_pin ? `<button type="button" class="usr-boton usr-rojo" onclick="quitarPinUsuario(${i})" title="Ya no podrá entrar con PIN">Quitar PIN</button>` : ''}</div></label>
+      </div>
+      <div class="usr-acciones">
+        ${nuevo ? '<button type="button" class="usr-boton usr-oro" onclick="crearUsuario()">Crear usuario</button>' : `<button type="button" class="usr-boton usr-oro" onclick="guardarUsuario(${i})">Guardar cambios</button>`}
+        ${nuevo || esSergio ? '' : `<button type="button" class="usr-boton usr-rojo" onclick="borrarUsuario(${i})">Borrar usuario</button>`}
       </div>
     </div>`;
 }
@@ -2366,12 +2433,18 @@ async function enviarUsuario(url, method, body) {
   if (!r.ok || d.error) throw new Error(d.error || 'Error ' + r.status);
   return d;
 }
+// Tras guardar, vuelve a cargar la lista y deja abierta la ficha de esa persona
+async function recargarUsuarios(abrirUsuario) {
+  await cargarUsuarios();
+  const i = abrirUsuario ? usuariosGlobal.data.findIndex(x => x.usuario === abrirUsuario) : -1;
+  if (i >= 0) abrirFichaUsuario(i);
+}
 async function guardarUsuario(i) {
   const u = usuariosGlobal.data[i];
   const body = {
     nombre: document.getElementById('usr-nombre-' + i).value,
     rol: document.getElementById('usr-rol-' + i).value,
-    comercial_filtro: document.getElementById('usr-filtro-' + i).value,
+    comercial_filtro: document.getElementById('usr-rol-' + i).value === 'Comercial' ? document.getElementById('usr-filtro-' + i).value : '',
     password: document.getElementById('usr-pass-' + i).value,
     pin: document.getElementById('usr-pin-' + i).value
   };
@@ -2382,19 +2455,19 @@ async function guardarUsuario(i) {
   const nuevo = (body.nuevo_usuario || u.usuario).trim().toLowerCase();
   if (nuevo !== u.usuario && !confirm('¿Cambiar el usuario de acceso "' + u.usuario + '" a "' + nuevo + '"? Desde ahora tendrá que entrar como "' + nuevo + '".')) return;
   const cambios = [body.password ? 'contraseña cambiada' : '', body.pin ? 'PIN cambiado' : '', nuevo !== u.usuario ? 'ahora entra como ' + nuevo : ''].filter(Boolean);
-  try { await enviarUsuario('/api/usuarios/' + encodeURIComponent(u.usuario), 'PUT', body); alert('✅ Guardado ' + nuevo + (cambios.length ? ' (' + cambios.join(', ') + ')' : '')); cargarUsuarios(); }
+  try { await enviarUsuario('/api/usuarios/' + encodeURIComponent(u.usuario), 'PUT', body); alert('✅ Guardado ' + nuevo + (cambios.length ? ' (' + cambios.join(', ') + ')' : '')); recargarUsuarios(nuevo); }
   catch (e) { alert('Error: ' + e.message); }
 }
 async function quitarPinUsuario(i) {
   const u = usuariosGlobal.data[i];
   if (!confirm('¿Quitar el PIN de "' + u.usuario + '"? Ya no podrá entrar con PIN desde el móvil (con su contraseña sí).')) return;
-  try { await enviarUsuario('/api/usuarios/' + encodeURIComponent(u.usuario), 'PUT', { quitar_pin: true }); cargarUsuarios(); }
+  try { await enviarUsuario('/api/usuarios/' + encodeURIComponent(u.usuario), 'PUT', { quitar_pin: true }); recargarUsuarios(u.usuario); }
   catch (e) { alert('Error: ' + e.message); }
 }
 async function borrarUsuario(i) {
   const u = usuariosGlobal.data[i];
   if (!confirm('¿Borrar el usuario "' + u.usuario + '" (' + (u.nombre || '') + ')? Ya no podrá entrar en ORUM Central.')) return;
-  try { await enviarUsuario('/api/usuarios/' + encodeURIComponent(u.usuario), 'DELETE'); cargarUsuarios(); }
+  try { await enviarUsuario('/api/usuarios/' + encodeURIComponent(u.usuario), 'DELETE'); usuariosGlobal.sel = null; cargarUsuarios(); }
   catch (e) { alert('Error: ' + e.message); }
 }
 async function crearUsuario() {
@@ -2402,13 +2475,13 @@ async function crearUsuario() {
     usuario: document.getElementById('usr-nuevo-usuario').value,
     nombre: document.getElementById('usr-nuevo-nombre').value,
     rol: document.getElementById('usr-nuevo-rol').value,
-    comercial_filtro: document.getElementById('usr-nuevo-filtro').value,
+    comercial_filtro: document.getElementById('usr-nuevo-rol').value === 'Comercial' ? document.getElementById('usr-nuevo-filtro').value : '',
     password: document.getElementById('usr-nuevo-pass').value,
     pin: document.getElementById('usr-nuevo-pin').value
   };
   const campoTrab = document.getElementById('usr-nuevo-trab');
   if (campoTrab) body.trabajador_clave = campoTrab.value;
-  try { await enviarUsuario('/api/usuarios', 'POST', body); alert('✅ Usuario ' + body.usuario + ' creado'); cargarUsuarios(); }
+  try { await enviarUsuario('/api/usuarios', 'POST', body); alert('✅ Usuario ' + body.usuario + ' creado'); usuariosGlobal.sel = null; recargarUsuarios(body.usuario.trim().toLowerCase()); }
   catch (e) { alert('Error: ' + e.message); }
 }
 
@@ -5788,12 +5861,15 @@ function cargarAyuda() {
   document.getElementById('content-body').innerHTML = `<iframe src="/ayuda?embebido=1&pantalla=${encodeURIComponent(desde === 'Ayuda' ? '' : desde)}" title="Ayuda"
     style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
 }
-// Control de accesos e histórico de actividad (solo Sergio) — public/actividad.html, lib/actividad.js
+// Control de accesos e histórico de actividad (solo Sergio) — public/actividad-modulo.js, lib/actividad.js.
+// Se pinta aquí mismo, sin página incrustada; /actividad sigue existiendo suelta.
 function cargarActividad(pestana) {
   document.getElementById('content-title').textContent = 'Sistema · Actividad y accesos';
   marcarMenuActivo('menu-item-actividad');
-  document.getElementById('content-body').innerHTML = `<iframe src="/actividad?embebido=1${pestana ? '&pestana=' + encodeURIComponent(pestana) : ''}" title="Actividad y accesos"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  const body = document.getElementById('content-body');
+  body.innerHTML = '<div id="actividad-panel"></div>';
+  ORUMActividad.montar(document.getElementById('actividad-panel'), { pestana: typeof pestana === 'string' ? pestana : '', matrizPermisos });
+  const ind = document.getElementById('last-update-indicator'); if (ind) ind.classList.add('cfg-sin-fecha');
 }
 // Qué ve cada rol en el menú del panel (para la pestaña Permisos de Actividad)
 function matrizPermisos(roles) {

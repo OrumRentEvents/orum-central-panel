@@ -102,21 +102,9 @@ html.ap-clasica.oscuro .crown, html.ap-clasica.oscuro .crown-mini { filter: none
 .cfg-engranaje svg { width: 15px; height: 15px; }
 html.glass .main-header:has(.cfg-engranaje) { justify-content: flex-end; }
 
-/* Ventana lateral con la configuración de la pantalla */
-.cfg-panel-velo { position: fixed; inset: 0; background: rgba(20,18,16,.32); z-index: 300; opacity: 0; transition: opacity .25s; }
-.cfg-panel-velo.abierto { opacity: 1; }
-.cfg-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 94vw); background: #fff; z-index: 301; display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,.18); transform: translateX(100%); transition: transform .3s cubic-bezier(.3,1,.4,1); border-radius: 18px 0 0 18px; overflow: hidden; }
-.cfg-panel.abierto { transform: none; }
-.cfg-panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #ebe8e3; font-size: 15px; font-weight: 600; color: #22201D; }
-.cfg-panel header button { font: inherit; font-size: 13px; border: 1px solid #e0ddd9; background: #fff; border-radius: 10px; padding: 6px 12px; cursor: pointer; color: #22201D; }
-.cfg-panel iframe { flex: 1; border: 0; width: 100%; background: #fff; }
-html.glass.oscuro .cfg-panel, html.glass.oscuro .cfg-panel header button, html.glass.oscuro .cfg-panel iframe { background: #1d1b19; color: #F1ECE4; border-color: rgba(255,255,255,.12); }
-html.glass.oscuro .cfg-panel header { color: #F1ECE4; border-color: rgba(255,255,255,.10); }
-
-/* Dentro de la ventana lateral: solo la pantalla de ajustes, sin menú ni cabecera */
-html.cfg-modo-panel .sidebar, html.cfg-modo-panel .main-header, html.cfg-modo-panel #mis-accesos,
-html.cfg-modo-panel #chat-globo, html.cfg-modo-panel #chat-flotante, html.cfg-modo-panel .incidencia-boton { display: none !important; }
-html.cfg-modo-panel .main-content { padding: 1.25rem 1.4rem; }
+/* «← Volver a …» en la pantalla de ajustes a la que llevó el botón ⚙ */
+.cfg-engranaje.cfg-volver { border-color: var(--g-champ, var(--accent)); color: var(--g-tinta, var(--text-primary)); font-weight: 600; }
+.cfg-engranaje.cfg-volver span { font-size: 14px; }
 
 /* ── Buscador y filtros de las listas de ajustes (CfgFiltros, public/configuracion.js) ── */
 .cfg-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; margin: 0 0 12px; border-radius: 14px; background: var(--g-vidrio-fuerte, #fff); border: 1px solid var(--g-linea, var(--border)); color: var(--g-tinta, var(--text-primary)); }
