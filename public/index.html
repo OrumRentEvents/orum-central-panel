@@ -226,6 +226,8 @@
 </style>
 <!-- Interfaz Liquid Glass (beta): subir ?v= al cambiar glass.css / glass.js para que no tire de caché -->
 <link rel="stylesheet" href="glass.css?v=8">
+<!-- Apariencia por usuario y Configuración (dic 2026): apariencia.js va lo primero para pintar ya con los colores de cada uno -->
+<script src="apariencia.js?v=1"></script>
 <link rel="stylesheet" href="rutas-plan.css?v=8">
 <link rel="stylesheet" href="proveedores.css?v=4">
 <link rel="stylesheet" href="holded-glass.css?v=5">
@@ -234,7 +236,9 @@
 <script src="rutas-plan.js?v=12"></script>
 <script src="proveedores.js?v=8"></script>
 <script src="holded-glass.js?v=6"></script>
-<script src="glass.js?v=17"></script>
+<script src="glass.js?v=18"></script>
+<link rel="stylesheet" href="apariencia.css?v=1">
+<script src="configuracion.js?v=1"></script>
 </head>
 <body>
 <div id="login-screen">
@@ -380,7 +384,12 @@ async function mostrarApp() {
   // El rol Trabajador (dic 2026) no tiene panel: en el PC va directo a su perfil
   if (usuarioActual.rol === 'Trabajador') { location.replace('/perfil'); return; }
   // «Mi perfil» solo sale a quien tiene ficha de trabajador
-  try { usuarioActual.con_ficha = !!(await (await fetch('/api/mis-accesos')).json()).trabajador; } catch (e) {}
+  // y la apariencia de cada uno (public/apariencia.js), que viene en la misma lista
+  try {
+    const dAccesos = await (await fetch('/api/mis-accesos')).json();
+    usuarioActual.con_ficha = !!dAccesos.trabajador;
+    if (window.ORUMApariencia) ORUMApariencia.usarTokens((dAccesos.accesos && dAccesos.accesos.interfaz) || []);
+  } catch (e) {}
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app-screen').style.display = 'block';
   document.getElementById('sidebar-user-name').textContent = usuarioActual.nombre;
@@ -403,16 +412,19 @@ async function mostrarApp() {
     else if (usuarioActual.rol === 'Logistica') cargarResumenLogistica();
     else cargarResumenGeneral();
   };
+  // Ventana lateral de ajustes (botón ⚙, public/configuracion.js): solo esa pantalla, sin interfaz nueva
+  if (window.ORUMConfig && ORUMConfig.pedidoPanel()) { if (!ORUMConfig.modoPanel()) pantallaInicial(); return; }
   let pantallaEspecial = true;
   if (pestanaActividad && String(usuarioActual.usuario).toLowerCase() === 'sergio') { cargarActividad(pestanaActividad); history.replaceState(null, '', '/'); }
   else if (paramsInicio.get('calendario') === '1') { calendarioVueltaGoogle = paramsInicio.get('google') || ''; history.replaceState(null, '', '/'); cargarCalendario(); }
   else pantallaEspecial = false;
   // Interfaz Liquid Glass (beta, nov 2026): capa visual sobre este mismo panel — public/glass.js.
   // Si está activa para este usuario, ella abre la primera pantalla (su Inicio o la de la dirección #/…).
-  if (!window.iniciarInterfazGlass) { if (!pantallaEspecial) pantallaInicial(); return; }
+  const marcarInterfaz = cual => { if (window.ORUMApariencia) ORUMApariencia.marcarInterfaz(cual); };
+  if (!window.iniciarInterfazGlass) { marcarInterfaz('clasica'); if (!pantallaEspecial) pantallaInicial(); return; }
   window.iniciarInterfazGlass(pantallaEspecial)
-    .then(activa => { if (!activa && !pantallaEspecial) pantallaInicial(); })
-    .catch(e => { console.error('Interfaz glass:', e); if (!pantallaEspecial) pantallaInicial(); });
+    .then(activa => { marcarInterfaz(activa ? 'glass' : 'clasica'); if (!activa && !pantallaEspecial) pantallaInicial(); })
+    .catch(e => { console.error('Interfaz glass:', e); marcarInterfaz('clasica'); if (!pantallaEspecial) pantallaInicial(); });
 }
 function renderProximamente(nombre) {
   document.getElementById('content-title').textContent = nombre;
@@ -1100,7 +1112,11 @@ const MENU = [
   // Mi perfil (dic 2026): el mismo de la app, para quien tiene ficha de trabajador — public/perfil.html
   { id: 'mi-perfil', icon: 'users', group: 'operaciones', label: 'Mi perfil', soloConFicha: true, onClick: () => cargarMiPerfil() },
   { id: 'ayuda', icon: 'ayuda', group: 'sistema', label: 'Ayuda', onClick: () => cargarAyuda() },
+  // Portada y Apariencia (dic 2026, public/configuracion.js): «personal» = la ve todo el que
+  // tiene Configuración, también Comercial, Logística y solo consulta (son ajustes de cada uno).
   { id: 'config', icon: 'gear', group: 'sistema', label: 'Configuración', submenu: [
+      { id: 'config-inicio', label: 'Todos los ajustes', personal: true, onClick: () => cargarPortadaConfiguracion() },
+      { id: 'apariencia', label: 'Apariencia', personal: true, onClick: () => cargarApariencia() },
       { id: 'fin-fact-config', label: 'Facturas Proveedores', onClick: () => cargarConfiguracionProveedores() },
       { id: 'fin-cuentas-gasto', label: 'Cuentas de gasto', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarCuentasGasto() },
       { id: 'fin-gastos-anuales', label: 'Pagos Anuales', onClick: () => cargarGastosAnuales() },
@@ -1172,11 +1188,19 @@ function construirMenu() {
   else if (usuarioActual.rol === 'Logistica') abrirGrupoMenu('log');
 }
 function menuVisibleUsuario() {
-  // Solo consulta (p. ej. José Márquez): lo mismo que su rol, sin Configuración
-  if (usuarioActual.solo_lectura) return menuSegunRol().filter(item => item.id !== 'config');
+  // Solo consulta (p. ej. José Márquez): lo mismo que su rol; de Configuración, solo lo suyo (Apariencia)
+  if (usuarioActual.solo_lectura) return menuSegunRol().map(item => item.id === 'config' ? configSoloPersonal(item) : item);
   return menuSegunRol();
 }
+// Configuración con solo los ajustes de cada usuario (portada y Apariencia)
+function configSoloPersonal(item) { return Object.assign({}, item, { submenu: item.submenu.filter(s => s.personal) }); }
 function menuSegunRol() {
+  // Configuración (dic 2026): Comercial y Logística también, solo con su Apariencia
+  const configPersonal = MENU.filter(item => item.id === 'config').map(configSoloPersonal);
+  if (usuarioActual.rol === 'Comercial' || usuarioActual.rol === 'Logistica') return menuSegunRolRestringido().concat(configPersonal);
+  return MENU.filter(itemVisibleUsuario);
+}
+function menuSegunRolRestringido() {
   return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['comercial', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id) || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
     // Logística (23 nov 2026): también «Nueva interfaz (beta)» para sus probadores, o desde el
     // diseño clásico no tenían forma de volver a la interfaz nueva (y a la Rutas nueva).
@@ -1390,6 +1414,8 @@ function filtrarMenuLateral(query) {
   });
 }
 function marcarMenuActivo(idActivo) {
+  // Botón ⚙ Configurar de la pantalla (solo Sergio) — public/configuracion.js
+  if (window.ORUMConfig) { try { ORUMConfig.alCambiarPantalla(idActivo); } catch (e) { console.error('Configuración:', e); } }
   const bloqueAccesos = document.getElementById('mis-accesos');
   if (bloqueAccesos) bloqueAccesos.style.display = INICIOS_CON_ACCESOS.includes(idActivo) ? '' : 'none';
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));

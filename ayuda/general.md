@@ -25,6 +25,21 @@ ORUM Central es el panel de la empresa: junta en un sitio lo que viene de Rentma
 
 En el panel, pasa el ratón por cualquier apartado del menú y pulsa la estrella: aparecerá arriba de tu pantalla de inicio, en «Mis accesos». Se pueden arrastrar para ordenarlos. En la app móvil, el botón «Editar» del inicio sirve para elegir qué botones ves y en qué orden.
 
+## Configuración y apariencia
+
+En el menú, **Configuración → Todos los ajustes** reúne en tarjetas todo lo que se puede configurar en ORUM Central. Cada uno ve solo las tarjetas de lo que puede cambiar: Comercial, Logística y los usuarios de solo consulta ven solo los ajustes de su cuenta.
+
+En **Configuración → Apariencia** cada persona elige cómo ve el panel. Los cambios se aplican al momento, se guardan en tu usuario (te siguen en cualquier ordenador) y no afectan a los demás. Puedes elegir:
+- **Modo:** claro u oscuro.
+- **Fondo:** la foto de cada módulo (liquid glass, en la interfaz nueva) o un color pastel liso: arena, salvia, cielo, lavanda, rosa, melocotón, menta o perla.
+- **Tipo de letra:** la de siempre, moderna, clásica, redondeada o «lectura fácil», que distingue mejor números y letras parecidas.
+- **Tamaño del texto:** pequeño, normal, grande o muy grande. Amplía todo el panel por igual.
+- **Densidad de las tablas:** cómoda o compacta, que mete más filas en pantalla.
+- **Color de acento:** el de botones y selecciones (champán, azul, verde, burdeos o grafito).
+- **Más opciones:** quitar las animaciones y, si usas la interfaz nueva, cambiar entre la nueva y la clásica o dejar el menú lateral plegado al entrar.
+
+El botón «Volver a la apariencia de siempre» lo deja todo como estaba. El modo oscuro de la interfaz nueva sigue también en el menú de tu nombre, arriba a la derecha.
+
 ## Chat por departamento
 
 Hay cuatro chats fijos: **Office**, **Lavandería**, **Mantenimiento** y **Comercial**. Cada tablet ve el suyo; los comerciales, el Comercial; Logística y Dirección ven los cuatro.

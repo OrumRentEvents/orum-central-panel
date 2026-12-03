@@ -80,10 +80,30 @@ Salta una alerta (y un aviso al móvil de Dirección, si tiene activados los avi
 ### Control de accesos
 
 - **Desactivar a alguien:** quita la marca «Activo». No podrá entrar de ninguna forma, se le cierran las sesiones abiertas y se olvidan sus dispositivos. Su historial se conserva. Para volver a dejarle entrar, marca otra vez «Activo».
-- **Solo consulta:** marca la casilla. Ve lo mismo que su rol pero sin Configuración, y el servidor rechaza cualquier cambio que intente. José Márquez está así.
+- **Solo consulta:** marca la casilla. Ve lo mismo que su rol; de Configuración solo ve su Apariencia, y el servidor rechaza cualquier otro cambio que intente. José Márquez está así.
 - **Olvidar un dispositivo:** útil si alguien pierde el móvil; tendrá que volver a teclear su PIN.
 - **Cerrar una sesión:** saca a esa persona en ese dispositivo.
 - Las sesiones abiertas se pierden al publicar una versión nueva de ORUM Central.
+
+## Configuración: todos los ajustes y el botón ⚙
+
+**Configuración → Todos los ajustes** junta en tarjetas todo lo configurable, por áreas:
+- **Mi cuenta:** Apariencia y Calendario de Google.
+- **Financiero:** Facturas de proveedores, Cuentas de gasto y Pagos anuales.
+- **Personal:** Departamentos, Tarifas de extras (la pestaña «Tarifas y ajustes» de Aprobar y pagar extras) y Bolsa de horas.
+- **Operaciones:** Ranking de conductores (límites de velocidad y pesos).
+- **Sistema:** Usuarios, Actividad y accesos y Sincronización con Rentman.
+
+Cada tarjeta abre la pantalla de siempre; esas pantallas siguen también en su sitio de antes.
+
+Solo para Sergio: en las pantallas de datos que tienen ajustes propios sale arriba el botón **⚙ Configurar**. Abre esos ajustes en una ventana a la derecha, sin salir de lo que estás mirando. Al pulsar «Cerrar y actualizar» (o fuera de la ventana, o Esc) la pantalla de datos se vuelve a cargar con los cambios. Sale en:
+- Facturas Proveedores: departamento y tipo de gasto de cada proveedor.
+- Cierre mensual y Holded: cuentas de gasto.
+- Resumen financiero: pagos anuales.
+- Nóminas, Informe, Análisis, Histórico y Comparador de Personal: departamentos.
+- Aprobar y pagar extras, y Extras: tarifas de extras.
+- Bolsa de horas: saldos.
+- Ranking de conductores: sus ajustes.
 
 ## Chat
 

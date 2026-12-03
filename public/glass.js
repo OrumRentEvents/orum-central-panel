@@ -8,7 +8,7 @@
 //   (incidencias, vehículos, material recuperado) y las estrellas siguen funcionando.
 // - Tres niveles: menú lateral por áreas, pestañas del módulo, accesos desde tarjetas.
 // - Cada pantalla tiene dirección propia (#/<id del menú>): atrás, recargar y enlaces.
-// - Preferencias por usuario en usuarios.accesos.interfaz (['oscuro'], ['clasica']).
+// - Preferencias por usuario en usuarios.accesos.interfaz (['oscuro'], ['clasica']), vía public/apariencia.js.
 // Solo se activa para INTERFAZ_GLASS_USUARIOS mientras está en pruebas.
 // ================================================================
 (function () {
@@ -88,19 +88,17 @@
   const quitarFlecha = s => String(s || '').replace(/\s*↗\s*$/, '');
   const nombreModulo = it => RENOMBRAR[quitarFlecha(it.label)] && !it.submenu ? RENOMBRAR[quitarFlecha(it.label)] : quitarFlecha(it.label);
 
-  let prefs = [];
   let activoId = null;       // id del menú de la pantalla abierta (sin 'menu-item-')
   let desdeHistorial = false;
 
   // ── Preferencias por usuario ──
-  async function leerPrefs() {
-    try { const d = await (await fetch('/api/mis-accesos')).json(); prefs = (d.accesos && d.accesos.interfaz) || []; } catch (e) { prefs = []; }
-  }
-  async function guardarPrefs() {
-    try { await fetch('/api/mis-accesos', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ interfaz: prefs }) }); } catch (e) {}
-  }
-  const tienePref = p => prefs.includes(p);
-  function ponerPref(p, si) { prefs = prefs.filter(x => x !== p); if (si) prefs.push(p); guardarPrefs(); }
+  // Dic 2026: las guarda y aplica public/apariencia.js (misma lista usuarios.accesos.interfaz),
+  // compartida con Configuración → Apariencia y con el diseño clásico.
+  const AP = window.ORUMApariencia;
+  async function leerPrefs() { if (!AP.cargado) await AP.cargar(); }
+  function guardarPrefs() { return AP.guardar(); }
+  const tienePref = p => AP.tiene(p);
+  function ponerPref(p, si) { AP.poner(p, si); }
 
   // ── Qué ve este usuario (mismo criterio que el menú de siempre) ──
   function itemsVisibles() { return menuVisibleUsuario(); }
