@@ -92,46 +92,8 @@
      abajo en el contenido el menú se iba con él). */
   #app-screen { display: none; height: 100vh; overflow: hidden; }
   .app-layout { display: flex; height: 100%; }
-  .sidebar { width: 230px; height: 100%; overflow-y: auto; background: var(--bg-sidebar); border-right: 1px solid var(--border); padding: 1.5rem 0; flex-shrink: 0; }
-  .sidebar-header { padding: 0 1.5rem 1.25rem; border-bottom: 1px solid var(--border); margin-bottom: 0.5rem; }
-  .sidebar-header .org-name {
-    font-family: 'Playfair Display', serif; font-weight: 900; font-size: 20px; letter-spacing: 3px; text-transform: uppercase;
-  }
-  .sidebar-header .org-name .crown-mini { height: 22px; width: auto; vertical-align: middle; margin-right: 6px; }
-  .sidebar-header .org-name { display: flex; align-items: center; }
-  .sidebar-user-block { display: flex; align-items: center; gap: 10px; margin-top: 0.9rem; }
-  .user-avatar {
-    width: 34px; height: 34px; border-radius: 50%; background: var(--black); color: #fff; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif;
-    font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
-  }
-  .sidebar-header .user-name { font-size: 12.5px; color: var(--text-primary); font-weight: 600; }
-  .role-badge {
-    display: inline-block; font-size: 9.5px; padding: 2px 8px; margin-top: 3px; border-radius: 10px;
-    background: var(--accent-light); color: var(--accent-dark); text-transform: uppercase;
-    letter-spacing: 0.6px; font-weight: 700;
-  }
-  .nav-group-title {
-    padding: 1.1rem 1.5rem 0.4rem; font-size: 10px; color: var(--gray-400);
-    text-transform: uppercase; letter-spacing: 2px; font-weight: 600;
-  }
-  .nav-group-title:not(:first-child) { border-top: 1px solid var(--border); margin-top: 0.6rem; padding-top: 1.1rem; }
   .nav-icon { width: 16px; height: 16px; flex-shrink: 0; display: inline-flex; }
   .nav-icon svg { width: 100%; height: 100%; }
-  .nav-item {
-    display: flex; align-items: center; gap: 10px; padding: 9px 1.5rem; font-size: 13px;
-    color: var(--text-secondary); cursor: pointer; border-left: 2px solid transparent;
-    transition: all 0.15s;
-  }
-  .nav-item:hover { background: var(--gray-100); color: var(--text-primary); }
-  .nav-item.active { background: var(--accent-light); border-left-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
-  /* Accesos directos (oct 2026): estrella en el menú y "Mis accesos" en el inicio */
-  .estrella-acceso { margin-left: auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; color: var(--gray-400); opacity: 0; flex-shrink: 0; cursor: pointer; transition: opacity .15s; }
-  .estrella-acceso svg { width: 14px; height: 14px; }
-  .nav-item:hover .estrella-acceso, .nav-subitem:hover .estrella-acceso { opacity: 1; }
-  .estrella-acceso:hover { background: var(--gray-200); color: var(--accent-dark); }
-  .estrella-acceso.on { opacity: 1; color: #b8956a; }
-  .estrella-acceso.on svg path { fill: currentColor; }
   #mis-accesos { margin-bottom: 1.5rem; }
   .mis-accesos-cab { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
   .mis-accesos-cab h2 { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin: 0; }
@@ -150,12 +112,6 @@
   .acceso-tarjeta .quitar:hover { background: var(--gray-100); color: var(--red); }
   .mis-accesos-vacio { background: #fff; border: 1px dashed var(--border); border-radius: 8px; padding: 14px 16px; font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 10px; }
   .mis-accesos-vacio .ej { display: inline-flex; width: 16px; height: 16px; color: #b8956a; }
-  .logout-button {
-    margin: 1.75rem 1.5rem 0; padding: 9px 12px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
-    border: 1px solid var(--border); border-radius: 2px; background: #fff; color: var(--gray-500); cursor: pointer;
-    width: calc(100% - 3rem); transition: all 0.2s;
-  }
-  .logout-button:hover { border-color: var(--red); color: var(--red); }
   .main-content { flex: 1; height: 100%; overflow-y: auto; padding: 2rem 2.25rem; min-width: 0; background: var(--bg-main); }
   .main-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
   .main-header h1 { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.5px; }
@@ -200,7 +156,7 @@
      ya produce un documento limpio para mandar al cliente. */
   .solo-impresion { display: none; }
   @media print {
-    .sidebar, .main-header, .no-imprimir { display: none !important; }
+    .main-header, .no-imprimir { display: none !important; }
     .solo-impresion { display: block !important; }
     .main-content { padding: 0; }
     body { background: #fff; }
@@ -220,7 +176,7 @@
   }
 </style>
 <!-- Interfaz Liquid Glass (beta): subir ?v= al cambiar glass.css / glass.js para que no tire de caché -->
-<link rel="stylesheet" href="glass.css?v=10">
+<link rel="stylesheet" href="glass.css?v=13">
 <!-- Apariencia por usuario y Configuración (dic 2026): apariencia.js va lo primero para pintar ya con los colores de cada uno -->
 <script src="apariencia.js?v=1"></script>
 <link rel="stylesheet" href="rutas-plan.css?v=8">
@@ -231,10 +187,10 @@
 <script src="rutas-plan.js?v=12"></script>
 <script src="proveedores.js?v=10"></script>
 <script src="holded-glass.js?v=6"></script>
-<script src="glass.js?v=19"></script>
-<link rel="stylesheet" href="apariencia.css?v=3">
-<script src="configuracion.js?v=3"></script>
-<link rel="stylesheet" href="sistema.css?v=11">
+<script src="glass.js?v=23"></script>
+<link rel="stylesheet" href="apariencia.css?v=4">
+<script src="configuracion.js?v=4"></script>
+<link rel="stylesheet" href="sistema.css?v=12">
 <script src="actividad-modulo.js?v=2"></script>
 <script src="pantallas.js?v=2"></script>
 <script src="incidencia-boton.js?v=2"></script>
@@ -279,20 +235,6 @@
 </div>
 <div id="app-screen">
   <div class="app-layout">
-    <div class="sidebar">
-      <div class="sidebar-header">
-        <div class="org-name"><img class="crown-mini" src="logo-orum-crown.png" alt="ORUM"> Central</div>
-        <div class="sidebar-user-block">
-          <div class="user-avatar" id="sidebar-user-avatar"></div>
-          <div>
-            <div class="user-name" id="sidebar-user-name"></div>
-            <div class="role-badge" id="sidebar-role-badge"></div>
-          </div>
-        </div>
-      </div>
-      <div id="nav-container"></div>
-      <button class="logout-button" id="logout-btn">Cerrar sesión</button>
-    </div>
     <div class="main-content">
       <div class="main-header">
         <h1 id="content-title">Proyectos</h1>
@@ -380,10 +322,11 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     errorEl.style.display = 'block';
   }
 });
-document.getElementById('logout-btn').addEventListener('click', async () => {
+// Cerrar sesión (botón «Salir» del menú de perfil, public/glass.js)
+async function cerrarSesion() {
   await fetch('/api/logout', { method: 'POST' });
   location.reload();
-});
+}
 async function comprobarSesion() {
   try {
     const resp = await fetch('/api/sesion');
@@ -412,10 +355,6 @@ async function mostrarApp() {
   } catch (e) {}
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app-screen').style.display = 'block';
-  document.getElementById('sidebar-user-name').textContent = usuarioActual.nombre;
-  document.getElementById('sidebar-user-avatar').textContent = inicialesNombre(usuarioActual.nombre).toUpperCase();
-  document.getElementById('sidebar-role-badge').textContent = (ETIQUETA_ROL[usuarioActual.rol] || usuarioActual.rol) + (usuarioActual.solo_lectura ? ' · Solo consulta' : '');
-  construirMenu();
   cargarMisAccesos();
   if (usuarioActual.rol !== 'Comercial' && typeof actualizarContadorVehiculos === 'function') actualizarContadorVehiculos();
   if (['Direccion', 'Logistica', 'Contabilidad'].includes(usuarioActual.rol)) { actualizarContadorRecuperacion(); setInterval(actualizarContadorRecuperacion, 5 * 60 * 1000); }
@@ -438,11 +377,19 @@ async function mostrarApp() {
   else pantallaEspecial = false;
   // Interfaz Liquid Glass (beta, nov 2026): capa visual sobre este mismo panel — public/glass.js.
   // Si está activa para este usuario, ella abre la primera pantalla (su Inicio o la de la dirección #/…).
-  const marcarInterfaz = cual => { if (window.ORUMApariencia) ORUMApariencia.marcarInterfaz(cual); };
-  if (!window.iniciarInterfazGlass) { marcarInterfaz('clasica'); if (!pantallaEspecial) pantallaInicial(); return; }
+  // Si glass.js no carga (red), se avisa: sin él no hay menú.
+  const sinMenu = e => {
+    if (e) console.error('Interfaz glass:', e);
+    if (!pantallaEspecial) pantallaInicial();
+    const aviso = document.createElement('div');
+    aviso.style.cssText = 'position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:9999; background:#1a1a18; color:#fff; padding:10px 16px; border-radius:12px; font-size:13px;';
+    aviso.innerHTML = 'No se ha podido cargar el menú. <a href="/" style="color:#e8d3a8;">Recargar</a>';
+    document.body.appendChild(aviso);
+  };
+  if (!window.iniciarInterfazGlass) { sinMenu(); return; }
   window.iniciarInterfazGlass(pantallaEspecial)
-    .then(activa => { marcarInterfaz(activa ? 'glass' : 'clasica'); if (!activa && !pantallaEspecial) pantallaInicial(); })
-    .catch(e => { console.error('Interfaz glass:', e); marcarInterfaz('clasica'); if (!pantallaEspecial) pantallaInicial(); });
+    .then(activa => { if (window.ORUMApariencia) ORUMApariencia.marcarInterfaz('glass'); if (!activa) sinMenu(); })
+    .catch(sinMenu);
 }
 function renderProximamente(nombre) {
   document.getElementById('content-title').textContent = nombre;
@@ -458,214 +405,12 @@ function renderProximamente(nombre) {
 }
 
 // ================================================================
-// RESUMEN GENERAL — pantalla de bienvenida (Dirección/admin)
-// Junta lo más importante de cada departamento sin recalcular nada
-// nuevo: reutiliza los mismos endpoints y funciones de gráfica que ya
-// usan Comercial·Resumen y Financiero·Resumen.
+// RESUMEN / INICIO — lo pinta la interfaz nueva (public/glass.js, pintarInicio).
+// El Resumen general del diseño clásico se borró en dic 2026.
 // ================================================================
-function saludoHorario() {
-  const h = new Date().getHours();
-  if (h < 12) return 'Buenos días';
-  if (h < 20) return 'Buenas tardes';
-  return 'Buenas noches';
+function cargarResumenGeneral() {
+  if (window.cargarInicioGlass) return window.cargarInicioGlass();
 }
-function kpiCardDash(icono, color, etiqueta, valor) {
-  return `
-    <div style="flex:1; min-width:190px; background:#fff; border:1px solid var(--border); border-radius:6px; padding:1rem 1.1rem; display:flex; align-items:flex-start; gap:12px;">
-      <div style="width:34px; height:34px; border-radius:8px; background:${color}1a; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-        ${iconoInline(icono, 18, color)}
-      </div>
-      <div style="min-width:0;">
-        <div style="font-size:20px; font-weight:700; color:var(--text-primary); line-height:1.2;">${valor}</div>
-        <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${etiqueta}</div>
-      </div>
-    </div>
-  `;
-}
-async function cargarResumenGeneral() {
-  document.getElementById('content-title').textContent = 'Resumen';
-  const body = document.getElementById('content-body');
-  body.innerHTML = '<p class="loading-text">Cargando resumen...</p>';
-  try {
-    const [rProy, rPresu, rLeads, rFin, rSync] = await Promise.all([
-      fetch('/api/proyectos').then(r => r.json()),
-      fetch('/api/presupuestos').then(r => r.json()),
-      fetch('/api/leads').then(r => r.json()),
-      fetch('/api/financiero').then(r => r.json()).catch(() => null),
-      fetch('/api/sync-status').then(r => r.json()).catch(() => null)
-    ]);
-    if (rProy.error) { body.innerHTML = '<p class="loading-text">Error: ' + rProy.error + '</p>'; return; }
-    actualizarIndicadorFecha(rProy.ultima_actualizacion);
-    pintarResumenGeneral(rProy.data || [], rPresu.data || [], rLeads.data || [], rFin, rSync);
-  } catch (err) {
-    console.error('Error en Resumen general:', err);
-    body.innerHTML = '<p class="loading-text">Error de conexión: ' + (err && err.message ? err.message : err) + '</p>';
-  }
-}
-function pintarResumenGeneral(proyectos, presupuestos, leads, fin, sync) {
-  const body = document.getElementById('content-body');
-  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  const en7 = new Date(hoy); en7.setDate(en7.getDate() + 7);
-  const en30 = new Date(hoy); en30.setDate(en30.getDate() + 30);
-  const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-
-  const parseFechaLocal = raw => {
-    if (!raw) return null;
-    const fParte = raw.split(' ')[0];
-    const partes = fParte.split('/');
-    if (partes.length !== 3) return null;
-    const d = new Date(partes[2], partes[1] - 1, partes[0]);
-    return isNaN(d) ? null : d;
-  };
-
-  const activos = proyectos.filter(p => p.estado !== 'Canceled');
-  const conFecha = activos.map(p => ({ ...p, _fecha: parseFechaLocal(p.evento_inicio) })).filter(p => p._fecha);
-  const entregas7 = conFecha.filter(p => p._fecha >= hoy && p._fecha <= en7);
-  const entregas30 = conFecha.filter(p => p._fecha >= hoy && p._fecha <= en30);
-  const realizadosMes = conFecha.filter(p => p._fecha >= inicioMes && p._fecha < hoy);
-  const proximas = conFecha.filter(p => p._fecha >= hoy).sort((a, b) => a._fecha - b._fecha).slice(0, 8);
-
-  const alertasPresu = presupuestos.filter(p => ['rojo', 'amarillo', 'negro'].includes(p.semaforo));
-  const importeEnJuego = presupuestos.filter(p => ['verde', 'amarillo', 'rojo', 'negro'].includes(p.semaforo))
-    .reduce((s, p) => s + (parseFloat(p.importe_sin_iva) || 0), 0);
-
-  const conteoEstados = {};
-  activos.forEach(p => { const e = p.estado || 'Sin estado'; conteoEstados[e] = (conteoEstados[e] || 0) + 1; });
-  const paletaEstados = ['#4c8c1f', '#C77D0B', '#2a2a2a', '#8a6d1e', '#A32D2D', '#6b6a64', '#9a988f'];
-  const segmentosEstado = Object.entries(conteoEstados).sort((a, b) => b[1] - a[1]).slice(0, 7)
-    .map(([etiqueta, valor], i) => ({ etiqueta, valor, color: paletaEstados[i % paletaEstados.length] }));
-
-  const fechaBonita = hoy.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  const nombrePila = (usuarioActual.nombre || '').trim().split(/\s+/)[0] || usuarioActual.nombre;
-
-  // Panel "Requiere tu atención": junta en un solo sitio lo que antes estaba
-  // disperso (seguimiento comercial, vencidas, estado de sincronización) para
-  // que lo primero que se vea sea lo accionable, no solo métricas pasivas.
-  const hayFalloSync = !!(sync && sync.ok && Array.isArray(sync.cron) && sync.cron.some(c => c.exito === false));
-  const totalVencidas = (fin && !fin.error && fin.kpis) ? parseFloat(fin.kpis.total_vencidas) || 0 : 0;
-  const itemsAtencion = [];
-  if (alertasPresu.length > 0) {
-    itemsAtencion.push({ icono: 'star', texto: 'Presupuestos pendientes de seguimiento', valor: alertasPresu.length,
-      onclick: "marcarMenuActivo('menu-item-com-presupuestos'); cargarPresupuestos();" });
-  }
-  if (totalVencidas > 0) {
-    itemsAtencion.push({ icono: 'euro', texto: 'Facturas vencidas', valor: euros(totalVencidas),
-      onclick: "marcarMenuActivo('menu-item-fin-vencidas'); cargarFinancieroVencidas();" });
-  }
-  if (hayFalloSync) {
-    itemsAtencion.push({ icono: 'refresh', texto: 'Incidencia en la última sincronización', valor: 'Revisar',
-      onclick: "window.open('/sync-status','_blank')" });
-  }
-
-  let html = `
-    <div style="margin-bottom:1.5rem;">
-      <div style="font-family:'Playfair Display', serif; font-size:26px; font-weight:700; color:var(--text-primary);">${saludoHorario()}, ${nombrePila}</div>
-      <div style="font-size:13px; color:var(--text-muted); margin-top:2px; text-transform:capitalize;">${fechaBonita}</div>
-    </div>
-  `;
-
-  html += itemsAtencion.length > 0 ? `
-    <div style="background:#fff; border:1px solid var(--accent); border-radius:6px; margin-bottom:1.75rem; overflow:hidden;">
-      <div style="padding:0.75rem 1.1rem; background:var(--accent-light); font-weight:700; font-size:11.5px; color:var(--accent-dark); text-transform:uppercase; letter-spacing:0.8px;">Requiere tu atención</div>
-      ${itemsAtencion.map(it => `
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:0.8rem 1.1rem; border-top:1px solid var(--border); cursor:pointer;" onclick="${it.onclick}">
-          <div style="display:flex; align-items:center; gap:10px;">
-            ${iconoInline(it.icono, 18, 'var(--accent-dark)')}
-            <span style="font-size:13.5px; color:var(--text-primary);">${it.texto}</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:10px;">
-            <span style="font-weight:700; font-size:13.5px; color:var(--accent-dark);">${it.valor}</span>
-            <span style="color:var(--gray-400); font-size:13px;">→</span>
-          </div>
-        </div>
-      `).join('')}
-    </div>
-  ` : `
-    <div style="background:#EAF3DE; border:1px solid #cfe3b8; border-radius:6px; padding:0.8rem 1.1rem; margin-bottom:1.75rem; font-size:13px; color:#27500A;">
-      ✓ Todo al día — no hay pendientes urgentes.
-    </div>
-  `;
-
-  html += `
-    <div style="font-weight:600; font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.6rem;">Proyectos</div>
-    <div style="display:flex; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap;">
-      ${kpiCardDash('folder', '#b8956a', 'Proyectos activos', activos.length)}
-      ${kpiCardDash('truck', '#b8956a', 'Entregas próx. 7 días', entregas7.length)}
-      ${kpiCardDash('truck', '#b8956a', 'Entregas próx. 30 días', entregas30.length)}
-      ${kpiCardDash('chart', '#b8956a', 'Realizados este mes', realizadosMes.length)}
-    </div>
-  `;
-
-  if (fin && !fin.error && fin.kpis) {
-    const k = fin.kpis;
-    html += `
-      <div style="font-weight:600; font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.6rem;">Financiero</div>
-      <div style="display:flex; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap;">
-        ${kpiCardDash('euro', '#2e7d52', 'Total facturado', euros(k.total_facturado))}
-        ${kpiCardDash('euro', '#2e7d52', 'Cobrado', euros(k.total_cobrado))}
-        ${kpiCardDash('euro', '#2e7d52', 'Pendiente de cobro', euros(k.total_pendiente))}
-        ${kpiCardDash('alert', '#A32D2D', 'Vencidas', euros(k.total_vencidas))}
-      </div>
-    `;
-  }
-
-  html += `
-    <div style="font-weight:600; font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.6rem;">Comercial</div>
-    <div style="display:flex; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap;">
-      ${kpiCardDash('alert', '#c0620a', 'Presupuestos pendientes de seguimiento', alertasPresu.length)}
-      ${kpiCardDash('star', '#c0620a', 'Leads recibidos', leads.length)}
-      ${kpiCardDash('euro', '#c0620a', 'Importe presupuestos en juego', formatearEuros(importeEnJuego))}
-    </div>
-  `;
-
-  html += `
-    <div style="display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap;">
-      <div style="background:#fff; border:1px solid var(--border); border-radius:6px; padding:1rem; flex:1; min-width:280px; display:flex; gap:1.5rem; align-items:center; flex-wrap:wrap;">
-        <div style="font-weight:600; width:100%;">Proyectos por estado</div>
-        ${donutSVG(segmentosEstado)}
-        <div style="flex:1; min-width:140px;">${leyendaDonut(segmentosEstado)}</div>
-      </div>
-      <div style="background:#fff; border:1px solid var(--border); border-radius:6px; padding:1rem; flex:2; min-width:340px;">
-        <div style="font-weight:600; margin-bottom:8px;">Evolución de presupuestos (desde enero)</div>
-        ${graficoBarrasMensuales(evolucionMensualPresupuestos(presupuestos))}
-      </div>
-    </div>
-  `;
-
-  html += `
-    <div style="display:flex; gap:1rem; flex-wrap:wrap; align-items:stretch;">
-      <div style="flex:2; min-width:320px; background:#fff; border:1px solid var(--border); border-radius:6px; padding:1rem;">
-        <div style="font-weight:600; margin-bottom:8px; cursor:pointer; display:flex; align-items:center; gap:8px;" onclick="marcarMenuActivo('menu-item-proyectos'); cargarProyectos();">
-          ${iconoInline('folder', 15, 'var(--text-secondary)')} Próximas entregas
-        </div>
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          ${proximas.length === 0 ? '<div style="font-size:13px; color:var(--text-muted);">No hay entregas próximas.</div>' : proximas.map(p => `
-            <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border);">
-              <span>${p.numero || ''} — ${p.cliente || ''}</span>
-              <span style="color:var(--text-muted);">${p._fecha.toLocaleDateString('es-ES')}</span>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-      <div style="flex:1; min-width:220px; background:var(--accent-light); border:1px solid var(--accent); border-radius:6px; padding:1rem; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer;" onclick="marcarMenuActivo('menu-item-analisis-rutas'); cargarEstadisticasRutas();">
-        <div>
-          <div style="font-weight:700; color:var(--accent-dark); margin-bottom:4px; display:flex; align-items:center; gap:8px;">${iconoInline('truck', 16, 'var(--accent-dark)')} Rutas & Conductores</div>
-          <div style="font-size:12.5px; color:var(--accent-dark); opacity:0.85;">Estadísticas de reparto y conductores.</div>
-        </div>
-        <div style="font-size:13px; color:var(--accent-dark); font-weight:600; margin-top:10px;">Ver estadísticas →</div>
-      </div>
-    </div>
-  `;
-
-  body.innerHTML = html;
-}
-
-// ================================================================
-// RUTAS & CONDUCTORES · ESTADÍSTICAS
-// (no confundir con el panel operativo del día a día, /rutas.html —
-// esto es el informe de entregas/recogidas hechas por conductor y por
-// vehículo, sacado de rutas_paradas en Supabase.)
-// ================================================================
 function lunesDeLaSemanaJS_(d) {
   const x = new Date(d); x.setHours(0, 0, 0, 0);
   const dia = x.getDay() || 7;
@@ -809,8 +554,8 @@ function pintarEstadisticasRutas(data, desde, hasta, periodo, evolucionMeses, fi
   const anioActual = hoy.getFullYear();
   const NOMBRES_MES_RUTAS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   filtroNave = filtroNave || 'todos';
-  const btnPeriodo = (id, label, activo) => `<button onclick="cargarEstadisticasRutas(null,null,'${id}')" style="padding:8px 14px; border-radius:4px; border:1px solid ${activo ? 'var(--accent)' : 'var(--border)'}; background:${activo ? 'var(--accent-light)' : '#fff'}; color:${activo ? 'var(--accent-dark)' : 'var(--text-secondary)'}; cursor:pointer; font-size:13px; font-weight:${activo ? '600' : '400'};">${label}</button>`;
-  const btnNave = (id, label, activo) => `<button onclick="cargarEstadisticasRutas('${desde}','${hasta}','${periodo}','${id}')" style="padding:8px 14px; border-radius:4px; border:1px solid ${activo ? 'var(--accent)' : 'var(--border)'}; background:${activo ? 'var(--accent-light)' : '#fff'}; color:${activo ? 'var(--accent-dark)' : 'var(--text-secondary)'}; cursor:pointer; font-size:13px; font-weight:${activo ? '600' : '400'};">${label}</button>`;
+  const btnPeriodo = (id, label, activo) => `<button class="g-tab${activo ? ' on' : ''}" onclick="cargarEstadisticasRutas(null,null,'${id}')">${label}</button>`;
+  const btnNave = (id, label, activo) => `<button class="g-tab${activo ? ' on' : ''}" onclick="cargarEstadisticasRutas('${desde}','${hasta}','${periodo}','${id}')">${label}</button>`;
   const filaRanking = r => `
     <tr>
       <td>${r.nombre}</td>
@@ -1130,8 +875,6 @@ const MENU = [
   // Configuración (26 oct 2026): juntas aquí las "Config." que estaban
   // repartidas por Financiero y Personal, más Usuarios y Estado Sincronización.
   // Ayuda (oct 2026): manual de cada puesto y chat de dudas — public/ayuda.html, carpeta ayuda/
-  // Nueva interfaz (beta, nov 2026): se construye página a página, solo Sergio — public/nueva.html
-  { id: 'nueva-interfaz', icon: 'home', group: 'sistema', label: 'Nueva interfaz (beta)', soloUsuario: ['sergio', 'maria', 'leo', 'jesus', 'rafa', 'isabel', 'ana'], especial: true, onClick: () => window.volverInterfazGlass && window.volverInterfazGlass() },
   // Mi perfil (dic 2026): el mismo de la app, para quien tiene ficha de trabajador — public/perfil.html
   { id: 'mi-perfil', icon: 'users', group: 'operaciones', label: 'Mi perfil', soloConFicha: true, onClick: () => cargarMiPerfil() },
   { id: 'ayuda', icon: 'ayuda', group: 'sistema', label: 'Ayuda', onClick: () => cargarAyuda() },
@@ -1157,59 +900,6 @@ function itemVisibleUsuario(item) {
   const yo = String(usuarioActual.usuario || '').toLowerCase();
   return (!item.soloConFicha || usuarioActual.con_ficha) && (!item.soloUsuario || (Array.isArray(item.soloUsuario) ? item.soloUsuario.includes(yo) : item.soloUsuario === yo)) && (!item.rolesPermitidos || item.rolesPermitidos.includes(usuarioActual.rol));
 }
-const GRUPOS_MENU = [
-  { id: 'principal', label: 'Principal' },
-  { id: 'gestion', label: 'Gestión' },
-  { id: 'operaciones', label: 'Operaciones' },
-  { id: 'sistema', label: 'Sistema' },
-];
-function construirMenu() {
-  const nav = document.getElementById('nav-container');
-  nav.innerHTML = '';
-
-  // Buscador del menú lateral — filtra grupos/subitems por texto mientras se escribe.
-  const searchWrap = document.createElement('div');
-  searchWrap.style.cssText = 'padding: 0 1.5rem 0.75rem;';
-  searchWrap.innerHTML = '<input type="text" id="menu-search-input" placeholder="🔍 Buscar en el menú..." style="width:100%; padding:7px 10px; font-size:12px; border:1px solid var(--border); border-radius:4px; background:#fff; color:var(--text-primary);">';
-  nav.appendChild(searchWrap);
-
-  // Rol Comercial: el apartado Comercial (con Rutas y Caja), Incidencias, Chat y
-  // Material recuperado. Rol Logística:
-  // el apartado Logística completo (incluye Servicios Isabella) +
-  // Mantenimiento, Vehículos, Incidencias, Chat y Material recuperado.
-  // Nada más del menú en ninguno de los dos casos.
-  const rolRestringido = usuarioActual.rol === 'Comercial' || usuarioActual.rol === 'Logistica';
-  const menuVisible = menuVisibleUsuario();
-
-  if (rolRestringido) {
-    // Con un único apartado visible, una sección temática no aporta nada:
-    // se mantiene el título plano de siempre con el nombre del rol.
-    const grupoTitle = document.createElement('div');
-    grupoTitle.className = 'nav-group-title';
-    grupoTitle.textContent = ETIQUETA_ROL[usuarioActual.rol] || usuarioActual.rol;
-    nav.appendChild(grupoTitle);
-    menuVisible.forEach(item => renderItemMenu(nav, item));
-  } else {
-    // Menú completo (Dirección/Contabilidad...): agrupado por sección temática
-    // en vez de una lista plana, para que se lea de un vistazo.
-    GRUPOS_MENU.forEach(grupo => {
-      const itemsGrupo = menuVisible.filter(item => item.group === grupo.id);
-      if (itemsGrupo.length === 0) return;
-      const grupoTitle = document.createElement('div');
-      grupoTitle.className = 'nav-group-title';
-      grupoTitle.textContent = grupo.label;
-      nav.appendChild(grupoTitle);
-      itemsGrupo.forEach(item => renderItemMenu(nav, item));
-    });
-  }
-
-  document.getElementById('menu-search-input').addEventListener('input', (e) => filtrarMenuLateral(e.target.value));
-  marcarMenuActivo(usuarioActual.rol === 'Comercial' ? 'menu-item-com-resumen' : usuarioActual.rol === 'Logistica' ? 'menu-item-log-resumen' : 'menu-item-resumen');
-  // El grupo del item activo por defecto empieza desplegado (si no, Comercial/Logística
-  // aterrizarían con su único grupo cerrado y no verían nada al entrar).
-  if (usuarioActual.rol === 'Comercial') abrirGrupoMenu('comercial');
-  else if (usuarioActual.rol === 'Logistica') abrirGrupoMenu('log');
-}
 function menuVisibleUsuario() {
   // Solo consulta (p. ej. José Márquez): lo mismo que su rol; de Configuración, solo lo suyo (Apariencia)
   if (usuarioActual.solo_lectura) return menuSegunRol().map(item => item.id === 'config' ? configSoloPersonal(item) : item);
@@ -1225,16 +915,14 @@ function menuSegunRol() {
 }
 function menuSegunRolRestringido() {
   return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['comercial', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id) || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
-    // Logística (23 nov 2026): también «Nueva interfaz (beta)» para sus probadores, o desde el
-    // diseño clásico no tenían forma de volver a la interfaz nueva (y a la Rutas nueva).
     : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['log', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
-        || (['nueva-interfaz', 'mi-perfil'].includes(item.id) && itemVisibleUsuario(item)))
+        || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
     : MENU.filter(itemVisibleUsuario);
 }
 
 // ================================================================
-// ACCESOS DIRECTOS (oct 2026): cada usuario marca con la estrella del menú
-// lo que más usa y le aparece en "Mis accesos", arriba de su pantalla de
+// ACCESOS DIRECTOS (oct 2026): cada usuario marcaba con la estrella del menú
+// lateral clásico (quitado en dic 2026) lo que más usa y le aparece en "Mis accesos", arriba de su pantalla de
 // inicio. Se guardan en Supabase (usuarios.accesos.escritorio, en orden) para
 // que le sigan en cualquier ordenador. Solo se puede añadir lo que su rol ve.
 // ================================================================
@@ -1246,7 +934,7 @@ function accesosDisponibles() {
   menuVisibleUsuario().forEach(item => {
     if (item.submenu && !item.especial) {
       item.submenu.filter(itemVisibleUsuario).forEach(sub => {
-        mapa[sub.id] = { id: sub.id, label: sub.label, seccion: item.label, icon: item.icon, abrir: () => { if (!sub.especial) { abrirGrupoMenu(item.id); marcarMenuActivo('menu-item-' + sub.id); } sub.onClick(); } };
+        mapa[sub.id] = { id: sub.id, label: sub.label, seccion: item.label, icon: item.icon, abrir: () => { if (!sub.especial) marcarMenuActivo('menu-item-' + sub.id); sub.onClick(); } };
       });
     } else {
       mapa[item.id] = { id: item.id, label: item.label, seccion: '', icon: item.icon, abrir: () => { if (!item.especial) marcarMenuActivo('menu-item-' + item.id); item.onClick(); } };
@@ -1254,20 +942,14 @@ function accesosDisponibles() {
   });
   return mapa;
 }
-function htmlEstrella(id) {
-  const on = misAccesos.includes(id);
-  return `<span class="estrella-acceso${on ? ' on' : ''}" data-estrella="${id}" title="${on ? 'Quitar de Mis accesos' : 'Añadir a Mis accesos'}">${ICONOS_MENU.star}</span>`;
-}
 async function cargarMisAccesos() {
   try {
     const d = await fetch('/api/mis-accesos').then(r => r.json());
     misAccesos = (d.accesos && d.accesos.escritorio) || [];
   } catch (e) { misAccesos = []; }
-  pintarEstrellas();
   pintarMisAccesos();
 }
 async function guardarMisAccesos() {
-  pintarEstrellas();
   pintarMisAccesos();
   try {
     const r = await fetch('/api/mis-accesos', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ escritorio: misAccesos }) });
@@ -1278,20 +960,15 @@ function alternarAcceso(id) {
   misAccesos = misAccesos.includes(id) ? misAccesos.filter(x => x !== id) : misAccesos.concat(id);
   guardarMisAccesos();
 }
-function pintarEstrellas() {
-  document.querySelectorAll('[data-estrella]').forEach(el => {
-    const on = misAccesos.includes(el.dataset.estrella);
-    el.classList.toggle('on', on);
-    el.title = on ? 'Quitar de Mis accesos' : 'Añadir a Mis accesos';
-  });
-}
 function pintarMisAccesos() {
   const cont = document.getElementById('mis-accesos');
   if (!cont || !usuarioActual) return;
   const disp = accesosDisponibles();
   const lista = misAccesos.filter(id => disp[id]);
   if (!lista.length) {
-    cont.innerHTML = `<div class="mis-accesos-vacio"><span class="ej">${ICONOS_MENU.star}</span>Pasa el ratón por cualquier apartado del menú y pulsa la estrella para tenerlo aquí, en <b>Mis accesos</b>.</div>`;
+    // Sin accesos guardados no se enseña nada (las estrellas iban en el menú lateral
+    // clásico, que se quitó en dic 2026).
+    cont.innerHTML = '';
     return;
   }
   cont.innerHTML = `
@@ -1307,8 +984,6 @@ function pintarMisAccesos() {
 }
 // Clics y arrastre (delegados: el bloque se repinta a menudo)
 document.addEventListener('click', e => {
-  const est = e.target.closest('[data-estrella]');
-  if (est) { e.stopPropagation(); e.preventDefault(); alternarAcceso(est.dataset.estrella); return; }
   const quitar = e.target.closest('[data-quitar]');
   if (quitar) { e.stopPropagation(); alternarAcceso(quitar.dataset.quitar); return; }
   const tarjeta = e.target.closest('[data-acceso]');
@@ -1346,119 +1021,23 @@ document.addEventListener('dragend', () => {
   document.querySelectorAll('.acceso-tarjeta.arrastrando, .acceso-tarjeta.destino').forEach(x => x.classList.remove('arrastrando', 'destino'));
 });
 
-function renderItemMenu(nav, item) {
-  const itemEl = document.createElement('div');
-  itemEl.className = 'nav-item';
-  itemEl.id = 'menu-item-' + item.id;
-  itemEl.dataset.label = item.label.toLowerCase();
-  itemEl.style.fontWeight = '500';
-  itemEl.style.cursor = 'pointer';
-  if (item.submenu && !item.especial) {
-    itemEl.style.justifyContent = 'space-between';
-    itemEl.innerHTML = '<span style="display:flex; align-items:center; gap:10px;">' + iconoMenuHtml(item.icon) + '<span>' + item.label + '</span></span><span class="nav-chevron" style="font-size:10px; color:var(--gray-400); transition:transform .15s;">▸</span>';
-  } else {
-    itemEl.innerHTML = iconoMenuHtml(item.icon) + '<span>' + item.label + '</span>' + htmlEstrella(item.id);
-  }
-  if (item.especial) {
-    itemEl.onclick = item.onClick;
-  } else if (item.submenu) {
-    // Contraído por defecto: pinchar en el grupo solo despliega/repliega sus
-    // submenús (no navega), así el menú no queda tan extenso de entrada.
-    itemEl.onclick = () => toggleGrupoMenu(item.id);
-  } else {
-    itemEl.onclick = () => { marcarMenuActivo('menu-item-' + item.id); item.onClick(); };
-  }
-  nav.appendChild(itemEl);
-  if (item.submenu) {
-    const submenuEl = document.createElement('div');
-    submenuEl.id = 'submenu-' + item.id;
-    submenuEl.style.cssText = 'padding-left:1.25rem; display:none;';
-    item.submenu.filter(itemVisibleUsuario).forEach(sub => {
-      const subEl = document.createElement('div');
-      subEl.className = 'nav-subitem';
-      subEl.id = 'menu-item-' + sub.id;
-      subEl.dataset.label = sub.label.toLowerCase();
-      subEl.style.cssText = 'display:flex; align-items:center; padding:7px 0.75rem 7px 1.5rem; font-size:13px; cursor:pointer; color:var(--text-secondary);';
-      subEl.innerHTML = '<span>' + sub.label + '</span>' + htmlEstrella(sub.id);
-      // Los que abren pestaña nueva (especial) no se marcan como activos
-      subEl.onclick = sub.especial ? sub.onClick : () => { marcarMenuActivo('menu-item-' + sub.id); sub.onClick(); };
-      submenuEl.appendChild(subEl);
-    });
-    nav.appendChild(submenuEl);
-  }
-}
-function toggleGrupoMenu(groupId) {
-  const submenuEl = document.getElementById('submenu-' + groupId);
-  if (!submenuEl) return;
-  const abierto = submenuEl.style.display !== 'none';
-  submenuEl.style.display = abierto ? 'none' : 'block';
-  const chevron = document.querySelector('#menu-item-' + groupId + ' .nav-chevron');
-  if (chevron) chevron.style.transform = abierto ? '' : 'rotate(90deg)';
-}
-function abrirGrupoMenu(groupId) {
-  const submenuEl = document.getElementById('submenu-' + groupId);
-  if (submenuEl) submenuEl.style.display = 'block';
-  const chevron = document.querySelector('#menu-item-' + groupId + ' .nav-chevron');
-  if (chevron) chevron.style.transform = 'rotate(90deg)';
-}
-// Filtra el menú lateral por texto: si un grupo coincide se muestran todos sus
-// subitems; si solo coincide algún subitem, se despliega el grupo automáticamente
-// para que se vea. Con el buscador vacío se restaura todo (grupos quedan como estaban).
-function filtrarMenuLateral(query) {
-  const q = (query || '').trim().toLowerCase();
-  document.querySelectorAll('#nav-container .nav-item').forEach(itemEl => {
-    const groupId = itemEl.id.replace('menu-item-', '');
-    const submenuEl = document.getElementById('submenu-' + groupId);
-    const groupMatch = !q || (itemEl.dataset.label || '').includes(q);
-    if (!submenuEl) {
-      itemEl.style.display = groupMatch ? '' : 'none';
-      return;
-    }
-    let anySubMatch = false;
-    submenuEl.querySelectorAll('.nav-subitem').forEach(subEl => {
-      const subMatch = groupMatch || !q || (subEl.dataset.label || '').includes(q);
-      subEl.style.display = subMatch ? '' : 'none';
-      if (subMatch) anySubMatch = true;
-    });
-    itemEl.style.display = (groupMatch || anySubMatch) ? '' : 'none';
-    if (q && (groupMatch || anySubMatch)) submenuEl.style.display = 'block';
-  });
-  // Con el menú agrupado por secciones (Principal/Gestión/...), una cabecera
-  // de sección sin ningún item visible debajo se queda huérfana: se oculta
-  // también en ese caso (recorre los hermanos hasta la siguiente cabecera).
-  document.querySelectorAll('#nav-container .nav-group-title').forEach(tituloEl => {
-    let hayVisible = false;
-    let sib = tituloEl.nextElementSibling;
-    while (sib && !sib.classList.contains('nav-group-title')) {
-      if (sib.style.display !== 'none') { hayVisible = true; break; }
-      sib = sib.nextElementSibling;
-    }
-    tituloEl.style.display = hayVisible ? '' : 'none';
-  });
+// Pantalla abierta ahora ('menu-item-<id>'). El menú lo pinta public/glass.js
+// (dic 2026: ya no hay menú lateral clásico); glass envuelve esta función.
+let pantallaMenuActiva = null;
+// Contadores del menú (incidencias, vehículos, material recuperado, solicitudes,
+// fichajes): se guardan aquí y glass.js los pinta en su menú y en la campana.
+const contadoresMenu = {};
+function ponerContadorMenu(clave, n, titulo) {
+  contadoresMenu[clave] = { n: n || 0, titulo: titulo || '' };
+  document.dispatchEvent(new Event('orum-contadores'));
 }
 function marcarMenuActivo(idActivo) {
   // Botón ⚙ Configurar de la pantalla (solo Sergio) — public/configuracion.js
   if (window.ORUMConfig) { try { ORUMConfig.alCambiarPantalla(idActivo); } catch (e) { console.error('Configuración:', e); } }
   const bloqueAccesos = document.getElementById('mis-accesos');
   if (bloqueAccesos) bloqueAccesos.style.display = INICIOS_CON_ACCESOS.includes(idActivo) ? '' : 'none';
-  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.nav-subitem').forEach(el => {
-    el.style.background = 'transparent';
-    el.style.borderLeft = '2px solid transparent';
-    el.style.color = 'var(--text-secondary)';
-    el.style.fontWeight = 'normal';
-  });
+  pantallaMenuActiva = idActivo;
   registrarPantallaMenu(idActivo);
-  const el = document.getElementById(idActivo);
-  if (!el) return;
-  if (el.classList.contains('nav-subitem')) {
-    el.style.background = '#f3ead9';
-    el.style.borderLeft = '2px solid #b8956a';
-    el.style.color = '#8a6d1e';
-    el.style.fontWeight = '500';
-  } else {
-    el.classList.add('active');
-  }
 }
 // Histórico de actividad (public/actividad-registro.js): cada pantalla del menú
 // que se abre, con el nombre que se ve en el menú ("Financiero · Resumen")
@@ -5065,8 +4644,8 @@ function valorTrabajadorExtra(t) { return t.empresa_nif + '|' + t.formato_origen
 // Pestañas de Registrar extras: el formulario y el saldo del personal en la
 // misma página, para no sumar entradas al menú.
 function pestanasExtras(activa) {
-  const b = (id, texto, fn) => `<button onclick="${fn}" style="font-size:13px; padding:7px 16px; border-radius:6px; border:none; cursor:pointer; ${activa === id ? 'background:#fff; color:#1a1a18; font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.08);' : 'background:transparent; color:#6b6a64;'}">${texto}</button>`;
-  return `<div style="display:inline-flex; gap:2px; background:#efeee9; border-radius:8px; padding:3px; margin-bottom:1rem;">${b('registrar', 'Registrar', 'cargarRegistrarExtras()')}${b('saldos', 'Saldo del personal', 'cargarSaldosPersonal()')}</div>`;
+  const b = (id, texto, fn) => `<button class="g-tab${activa === id ? ' on' : ''}" onclick="${fn}">${texto}</button>`;
+  return `<div class="g-tabs">${b('registrar', 'Registrar', 'cargarRegistrarExtras()')}${b('saldos', 'Saldo del personal', 'cargarSaldosPersonal()')}</div>`;
 }
 
 // ── Saldo del personal ──
@@ -5844,7 +5423,7 @@ function renderTablaFianzas(listaOriginal) {
 // ================================================================
 // Oct 2026: el panel muestra la misma pantalla que la app (public/mantenimiento.html):
 // por día y por material, chill out y las dos casillas (Mantenimiento y
-// Responsables). La versión anterior (cargarMantenimientoAntiguo) queda sin uso.
+// Responsables). La versión anterior se borró en dic 2026.
 // Pantallas compartidas con el móvil (public/pantallas.js, public/pantallas/*.js), sin iframes
 function ponerPantalla(nombre, params) {
   const body = document.getElementById('content-body');
@@ -5861,20 +5440,10 @@ function cargarRecuperacion() {
 // los cargos por quitar; Dirección, las dos cosas.
 async function actualizarContadorRecuperacion() {
   try {
-    const item = document.getElementById('menu-item-recuperacion');
-    if (!item) return;
     const d = await (await fetch('/api/recuperacion/resumen')).json();
     const rol = usuarioActual.rol;
     const n = (rol === 'Contabilidad' ? 0 : d.por_confirmar || 0) + (rol === 'Logistica' ? 0 : d.por_quitar || 0);
-    let pastilla = item.querySelector('.recup-pastilla');
-    if (!n) { if (pastilla) pastilla.remove(); return; }
-    if (!pastilla) {
-      pastilla = document.createElement('span');
-      pastilla.className = 'recup-pastilla';
-      pastilla.style.cssText = 'background:var(--red); color:#fff; border-radius:9px; font-size:10.5px; font-weight:600; padding:1px 6px; margin-left:6px;';
-      (item.querySelector('span > span:not(.nav-icon)') || item).appendChild(pastilla);
-    }
-    pastilla.textContent = n;
+    ponerContadorMenu('recuperacion', n);
   } catch (e) { /* sin contador si falla */ }
 }
 // Incidencias: la misma pantalla que la app (public/incidencias.html).
@@ -5924,20 +5493,9 @@ function matrizPermisos(roles) {
 // Contador en el menú: incidencias sin resolver que tiene asignadas este usuario
 async function actualizarContadorIncidencias() {
   try {
-    const item = document.getElementById('menu-item-incidencias');
-    if (!item) return;
     const d = await (await fetch('/api/incidencias/resumen')).json();
     const n = d.mias || 0;
-    let pastilla = item.querySelector('.inc-pastilla');
-    if (!n) { if (pastilla) pastilla.remove(); return; }
-    if (!pastilla) {
-      pastilla = document.createElement('span');
-      pastilla.className = 'inc-pastilla';
-      pastilla.title = 'Asignadas a ti sin resolver';
-      pastilla.style.cssText = 'background:var(--red); color:#fff; border-radius:9px; font-size:10.5px; font-weight:600; padding:1px 6px; margin-left:6px;';
-      (item.querySelector('span > span:not(.nav-icon)') || item).appendChild(pastilla);
-    }
-    pastilla.textContent = n;
+    ponerContadorMenu('incidencias', n, 'Asignadas a ti sin resolver');
   } catch (e) { /* sin contador si falla */ }
 }
 // Solicitudes de vacaciones, descansos y permisos (solo Sergio) — public/solicitudes.html, lib/trabajador.js
@@ -5959,36 +5517,14 @@ function cargarFichajes(id) {
 // Correcciones de fichaje por revisar (Sergio y Leo)
 async function actualizarContadorFichajes() {
   try {
-    const item = document.getElementById('menu-item-per-fichajes') || document.getElementById('menu-item-log-fichajes');
-    if (!item) return;
     const n = (await (await fetch('/api/fichajes/contador')).json()).pendientes || 0;
-    let pastilla = item.querySelector('.fich-pastilla');
-    if (!n) { if (pastilla) pastilla.remove(); return; }
-    if (!pastilla) {
-      pastilla = document.createElement('span');
-      pastilla.className = 'fich-pastilla';
-      pastilla.title = 'Correcciones por revisar';
-      pastilla.style.cssText = 'background:var(--red); color:#fff; border-radius:9px; font-size:10.5px; font-weight:600; padding:1px 6px; margin-left:6px;';
-      item.appendChild(pastilla);
-    }
-    pastilla.textContent = n;
+    ponerContadorMenu('fichajes', n, 'Correcciones por revisar');
   } catch (e) {}
 }
 async function actualizarContadorSolicitudes() {
   try {
-    const item = document.getElementById('menu-item-per-solicitudes');
-    if (!item) return;
     const n = (await (await fetch('/api/trabajador/solicitudes/contador')).json()).pendientes || 0;
-    let pastilla = item.querySelector('.sol-pastilla');
-    if (!n) { if (pastilla) pastilla.remove(); return; }
-    if (!pastilla) {
-      pastilla = document.createElement('span');
-      pastilla.className = 'sol-pastilla';
-      pastilla.title = 'Por revisar';
-      pastilla.style.cssText = 'background:var(--red); color:#fff; border-radius:9px; font-size:10.5px; font-weight:600; padding:1px 6px; margin-left:6px;';
-      item.appendChild(pastilla);
-    }
-    pastilla.textContent = n;
+    ponerContadorMenu('solicitudes', n, 'Por revisar');
   } catch (e) { /* sin contador si falla */ }
 }
 function cargarCalendario() {
@@ -6089,43 +5625,6 @@ function cargarMantenimiento() {
   document.getElementById('content-title').textContent = 'Mantenimiento';
   marcarMenuActivo('menu-item-mantenimiento');
   ponerPantalla('mantenimiento');
-}
-async function cargarMantenimientoAntiguo() {
-  document.getElementById('content-title').textContent = 'Mantenimiento · Especial cuidado (próximos 14 días)';
-  marcarMenuActivo('menu-item-mantenimiento');
-  const body = document.getElementById('content-body');
-  body.innerHTML = '<p class="loading-text">Cargando material de especial cuidado...</p>';
-  try {
-    const resp = await fetch('/api/mantenimiento');
-    const json = await resp.json();
-    if (json.error) { body.innerHTML = '<p class="loading-text">Error: ' + json.error + '</p>'; return; }
-    actualizarIndicadorFecha(json.ultima_actualizacion);
-    pintarMantenimiento(json);
-  } catch (err) {
-    body.innerHTML = '<p class="loading-text">Error de conexión</p>';
-  }
-}
-function pintarMantenimiento(json) {
-  const body = document.getElementById('content-body');
-  window.mantenimientoTiposOriginal = json.tipos || [];
-  body.innerHTML = `
-    <div id="mant-kpis" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem;"></div>
-    <div style="position:sticky; top:0; z-index:5; background:var(--bg-main); padding:8px 0 14px; display:flex; align-items:center; gap:10px;">
-      <div class="search-box" style="flex:1; max-width:380px;">
-        <input type="text" id="buscador-mantenimiento" placeholder="Buscar tipo, artículo, cliente, proyecto o localización..." oninput="aplicarFiltroMantenimiento()">
-      </div>
-      <span id="mant-contador" style="font-size:12px; color:var(--text-muted); margin-left:auto;"></span>
-    </div>
-    <!-- Cabeceras de columna NO sticky aquí: con 20+ mini-tablas apiladas (una
-         por tipo), un th sticky por tabla junto con border-collapse pinta la
-         cabecera encima de la primera fila de datos (bug de renderizado
-         conocido en esa combinación). Cada grupo ya tiene su título justo
-         encima, así que no hace falta - solo la barra de búsqueda de arriba
-         queda fija al hacer scroll. -->
-    <style>#mant-grupos table th { position: static; box-shadow: none; }</style>
-    <div id="mant-grupos"></div>
-  `;
-  aplicarFiltroMantenimiento();
 }
 function renderKpisMantenimiento() {
   const cont = document.getElementById('mant-kpis');
@@ -6404,95 +5903,13 @@ function renderTablaAuditoria(pestana, listaOriginal) {
     `;
   }
 }
-const TITULOS_PREP = { lavanderia: 'Lavandería', office: 'Office', almacen: 'Almacén' };
-let preparacionDataGlobal = {};
-let preparacionVistaActiva = null;
-let preparacionPestanaActiva = 'proyecto';
 // Oct 2026: el panel muestra la misma pantalla que la app y las tablets
 // (public/preparacion.html, con la sesión del panel): checks por artículo,
 // buscador de material, vista Por día... Una sola Preparación que mantener.
-// La versión de escritorio anterior (cargarPreparacionAntigua y lo que pinta)
-// se queda de momento sin uso.
+// (La versión de escritorio anterior se borró en dic 2026.)
 function cargarPreparacion(vista) {
   document.getElementById('content-title').textContent = 'Preparación';
   ponerPantalla('preparacion', { vista: vista || 'almacen' });
-}
-async function cargarPreparacionAntigua(vista) {
-  preparacionVistaActiva = vista;
-  preparacionPestanaActiva = 'proyecto';
-  document.getElementById('content-title').textContent = 'Preparación · ' + TITULOS_PREP[vista];
-  const body = document.getElementById('content-body');
-  body.innerHTML = '<p class="loading-text">Cargando...</p>';
-  try {
-    const resp = await fetch('/api/preparacion?vista=' + vista);
-    const data = await resp.json();
-    if (data.error) { body.innerHTML = '<p class="loading-text">Error: ' + data.error + '</p>'; return; }
-    preparacionDataGlobal[vista] = data;
-    actualizarIndicadorFecha(data.ultima_actualizacion);
-    pintarPreparacion(vista);
-  } catch (err) {
-    body.innerHTML = '<p class="loading-text">Error de conexión</p>';
-  }
-}
-function pintarPreparacion(vista) {
-  const data = preparacionDataGlobal[vista];
-  const body = document.getElementById('content-body');
-  const barrasResumen = data.resumen_periodos.map(r => {
-    const pct = r.total > 0 ? Math.round((r.listos / r.total) * 100) : 0;
-    return `
-      <div style="background:#f7f6f2; border-radius:8px; padding:0.85rem 1rem; flex:1; min-width:160px;">
-        <p style="font-size:12px; color:#6b6a64; margin:0 0 4px;">${r.periodo}</p>
-        <p style="font-size:15px; font-weight:500; margin:0 0 6px;">${r.listos} / ${r.total} listos</p>
-        <div style="background:#e2e2de; border-radius:4px; height:6px; overflow:hidden;">
-          <div style="background:#27500A; height:100%; width:${pct}%;"></div>
-        </div>
-      </div>
-    `;
-  }).join('');
-  const tabsExtra = vista === 'almacen' ? `
-      <div id="tab-prep-servicios" onclick="cambiarPestanaPreparacion('servicios')" style="padding:8px 16px; font-size:13px; cursor:pointer;">Servicios</div>
-      <div id="tab-prep-logistica" onclick="cambiarPestanaPreparacion('logistica')" style="padding:8px 16px; font-size:13px; cursor:pointer;">Logística</div>
-  ` : '';
-  // Selector de vista (antes eran 3 entradas de menú separadas — Lavandería/
-  // Office/Almacén — ahora es un único acceso "Preparación" con este selector).
-  const btnVista = (id, label) => `<button onclick="cargarPreparacion('${id}')" style="padding:7px 14px; border-radius:4px; border:1px solid ${vista === id ? 'var(--accent)' : 'var(--border)'}; background:${vista === id ? 'var(--accent-light)' : '#fff'}; color:${vista === id ? 'var(--accent-dark)' : 'var(--text-secondary)'}; cursor:pointer; font-size:13px; font-weight:${vista === id ? '600' : '400'};">${label}</button>`;
-  let html = `
-    <div style="display:flex; gap:8px; margin-bottom:1rem;">${btnVista('almacen', 'Almacén')}${btnVista('lavanderia', 'Lavandería')}${btnVista('office', 'Office')}</div>
-    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:1.25rem;">${barrasResumen}</div>
-    <div style="display:flex; gap:4px; border-bottom:0.5px solid #e2e2de; margin-bottom:1rem;">
-      <div id="tab-prep-proyecto" onclick="cambiarPestanaPreparacion('proyecto')" style="padding:8px 16px; font-size:13px; cursor:pointer;">Por proyecto</div>
-      <div id="tab-prep-material" onclick="cambiarPestanaPreparacion('material')" style="padding:8px 16px; font-size:13px; cursor:pointer;">Por material</div>
-      ${tabsExtra}
-    </div>
-    <div id="prep-filtros" style="display:flex; gap:8px; margin-bottom:1rem; align-items:center;">
-      <div class="search-box" style="margin-left:auto;">
-        <input type="text" id="buscador-prep" placeholder="Buscar cliente o nº proyecto..." oninput="aplicarFiltroPreparacion()">
-      </div>
-    </div>
-    <div id="prep-contenido"></div>
-  `;
-  body.innerHTML = html;
-  cambiarPestanaPreparacion(preparacionPestanaActiva);
-}
-function cambiarPestanaPreparacion(pestana) {
-  preparacionPestanaActiva = pestana;
-  document.getElementById('tab-prep-proyecto').style.cssText += estiloTab(pestana === 'proyecto');
-  document.getElementById('tab-prep-material').style.cssText += estiloTab(pestana === 'material');
-  const tabServicios = document.getElementById('tab-prep-servicios');
-  const tabLogistica = document.getElementById('tab-prep-logistica');
-  if (tabServicios) tabServicios.style.cssText += estiloTab(pestana === 'servicios');
-  if (tabLogistica) tabLogistica.style.cssText += estiloTab(pestana === 'logistica');
-  const filtros = document.getElementById('prep-filtros');
-  filtros.style.display = (pestana === 'servicios' || pestana === 'logistica') ? 'none' : 'flex';
-  if (document.getElementById('buscador-prep')) document.getElementById('buscador-prep').value = '';
-  if (pestana === 'proyecto') renderPreparacionPorProyecto();
-  else if (pestana === 'material') renderPreparacionPorMaterial();
-  else if (pestana === 'servicios') renderPreparacionServicios();
-  else if (pestana === 'logistica') renderPreparacionLogistica();
-}
-function aplicarFiltroPreparacion() {
-  if (preparacionPestanaActiva === 'proyecto') renderPreparacionPorProyecto();
-  else if (preparacionPestanaActiva === 'material') renderPreparacionPorMaterial();
 }
 function copiarAlPortapapeles(texto, elemento) {
   navigator.clipboard.writeText(String(texto)).then(() => {
@@ -6506,247 +5923,6 @@ function copiarAlPortapapeles(texto, elemento) {
       }, 1000);
     }
   }).catch(() => {});
-}
-function renderPreparacionPorProyecto() {
-  const data = preparacionDataGlobal[preparacionVistaActiva];
-  const busqueda = (document.getElementById('buscador-prep').value || '').toLowerCase();
-  const cont = document.getElementById('prep-contenido');
-  const coincide = (item) => {
-    if (!busqueda) return true;
-    return (item.cliente || '').toLowerCase().includes(busqueda) || String(item.numero || '').includes(busqueda);
-  };
-  let html = '';
-  data.orden_periodos.forEach(periodo => {
-    const grupo = data.por_proyecto[periodo];
-    if (!grupo) return;
-    const confirmados = grupo.confirmado.filter(coincide);
-    const preparados = grupo.preparado.filter(coincide);
-    if (confirmados.length === 0 && preparados.length === 0 && busqueda) return;
-    html += `
-      <div style="margin-bottom:1.5rem;">
-        <p style="font-size:14px; font-weight:500; color:#1a1a18; margin:0 0 8px;">${periodo}</p>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
-          <div>
-            <p style="font-size:12px; color:#854F0B; margin:0 0 6px; font-weight:500;">Pendiente de preparar (${confirmados.length})</p>
-            ${renderTarjetasProyectosPrep(confirmados, 'warning')}
-          </div>
-          <div>
-            <p style="font-size:12px; color:#27500A; margin:0 0 6px; font-weight:500;">Preparado (${preparados.length})</p>
-            ${renderTarjetasProyectosPrep(preparados, 'success')}
-          </div>
-        </div>
-      </div>
-    `;
-  });
-  cont.innerHTML = html || '<p style="color:#9a988f; font-size:13px;">Sin resultados.</p>';
-}
-function renderTarjetasProyectosPrep(lista, tipoColor) {
-  if (lista.length === 0) return '<p style="font-size:12px; color:#9a988f; margin:0;">Ninguno</p>';
-  const badgeClase = tipoColor === 'success' ? 'badge-success' : 'badge-warning';
-  return lista.map(p => `
-    <div style="background:#fff; border:0.5px solid #e2e2de; border-radius:8px; padding:0.6rem 0.75rem; margin-bottom:6px; font-size:12px; cursor:pointer;" onclick="abrirDetalleProyectoPrep(${p.id}, '${String(p.numero).replace(/'/g, "\\'")}')">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        ${p.subproyecto_id ? `<span style="font-weight:500;">${enlaceAlmacenRentman(p.subproyecto_id, '#' + p.numero)}</span>` : `<span style="font-weight:500;" onclick="event.stopPropagation(); copiarAlPortapapeles('${p.numero}', this)" title="Copiar nº proyecto">#${p.numero}</span>`}
-        <span class="badge ${badgeClase}" style="font-size:10px;">${p.estado || ''}</span>
-      </div>
-      <div style="color:#4a4944; margin-top:3px;">${p.cliente || ''}</div>
-      <div style="color:#9a988f; margin-top:2px;">${p.fecha_entrega || ''} ${p.entrega_hora || ''} · ${p.localizacion || ''}</div>
-    </div>
-  `).join('');
-}
-function abrirDetalleProyectoPrep(proyectoId, numero) {
-  if (window.registrarVista) registrarVista('ficha', 'proyecto en Preparación', 'proyecto ' + (numero || proyectoId));
-  const data = preparacionDataGlobal[preparacionVistaActiva];
-  const lineas = [];
-  data.por_material.forEach(familiaObj => {
-    familiaObj.articulos.forEach(a => {
-      a.detalle.forEach(d => {
-        if (String(d.proyecto_numero) === String(numero)) {
-          lineas.push({ familia: familiaObj.familia, articulo: a.articulo, cantidad: d.cantidad });
-        }
-      });
-    });
-  });
-  let filas = lineas.map(l => `
-    <tr>
-      <td style="padding:6px 8px; color:#6b6a64; font-size:12px;">${l.familia}</td>
-      <td style="padding:6px 8px; font-size:13px;">${l.articulo}</td>
-      <td style="padding:6px 8px; text-align:right; font-weight:500; font-size:13px;">${l.cantidad} uds</td>
-    </tr>
-  `).join('');
-  if (lineas.length === 0) {
-    filas = '<tr><td colspan="3" style="padding:1rem; color:#9a988f; font-size:13px;">Sin material de esta categoría para este proyecto.</td></tr>';
-  }
-  const overlay = document.createElement('div');
-  overlay.id = 'modal-detalle-prep';
-  overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:1000; display:flex; align-items:center; justify-content:center;';
-  overlay.onclick = (e) => { if (e.target === overlay) cerrarDetalleProyectoPrep(); };
-  overlay.innerHTML = `
-    <div style="background:#fff; border-radius:12px; padding:1.5rem; width:480px; max-width:90vw; max-height:80vh; overflow:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-        <p style="font-size:16px; font-weight:500; margin:0;">Proyecto #${numero}</p>
-        <span style="cursor:pointer; font-size:18px; color:#9a988f;" onclick="cerrarDetalleProyectoPrep()">✕</span>
-      </div>
-      <table style="width:100%; border-collapse:collapse;">
-        <thead>
-          <tr style="border-bottom:0.5px solid #e2e2de;">
-            <th style="text-align:left; padding:4px 8px; font-size:11px; color:#9a988f; font-weight:400;">Familia</th>
-            <th style="text-align:left; padding:4px 8px; font-size:11px; color:#9a988f; font-weight:400;">Artículo</th>
-            <th style="text-align:right; padding:4px 8px; font-size:11px; color:#9a988f; font-weight:400;">Cantidad</th>
-          </tr>
-        </thead>
-        <tbody>${filas}</tbody>
-      </table>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-}
-function cerrarDetalleProyectoPrep() {
-  const modal = document.getElementById('modal-detalle-prep');
-  if (modal) modal.remove();
-}
-function colorPeriodo(periodo) {
-  if (periodo === 'HOY') return { bg: '#FCEBEB', color: '#A32D2D' };
-  if (periodo === 'MAÑANA') return { bg: '#FAEEDA', color: '#854F0B' };
-  if (periodo === 'PASADO MAÑANA') return { bg: '#FCF6E3', color: '#7A6A1E' };
-  if (periodo === 'ESTA SEMANA') return { bg: '#FAEEDA', color: '#854F0B' };
-  return { bg: '#f7f6f2', color: '#6b6a64' };
-}
-function renderPreparacionPorMaterial() {
-  const data = preparacionDataGlobal[preparacionVistaActiva];
-  const busqueda = (document.getElementById('buscador-prep').value || '').toLowerCase();
-  const cont = document.getElementById('prep-contenido');
-  let html = '';
-  data.por_material.forEach(familiaObj => {
-    const articulosFiltrados = familiaObj.articulos.filter(a => {
-      if (!busqueda) return true;
-      if (a.articulo.toLowerCase().includes(busqueda)) return true;
-      return a.detalle.some(d => (d.cliente || '').toLowerCase().includes(busqueda) || String(d.proyecto_numero || '').includes(busqueda));
-    });
-    if (articulosFiltrados.length === 0) return;
-    const idFamilia = 'fam-' + familiaObj.familia.replace(/[^a-zA-Z0-9]/g, '');
-    html += `
-      <div style="margin-bottom:8px; border:0.5px solid #e2e2de; border-radius:8px; overflow:hidden;">
-        <div onclick="toggleFamiliaPrep('${idFamilia}')" style="background:#f7f6f2; padding:0.7rem 1rem; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-weight:500; font-size:13px;">${familiaObj.familia}</span>
-          <span style="font-size:12px; color:#6b6a64;">${articulosFiltrados.length} artículos ▾</span>
-        </div>
-        <div id="${idFamilia}" style="display:none; padding:0.5rem 1rem;">
-          ${articulosFiltrados.map(a => `
-            <div style="margin-bottom:14px;">
-              <p style="font-size:13px; font-weight:500; margin:0 0 6px;">${a.articulo} <span style="color:#6b6a64; font-weight:400;">— ${a.total} uds total</span></p>
-              <table style="width:100%; font-size:12px; border-collapse:collapse; table-layout:fixed;">
-                <colgroup>
-                  <col style="width:70px;"><col><col style="width:90px;"><col style="width:130px;"><col style="width:80px;">
-                </colgroup>
-                <thead>
-                  <tr style="border-bottom:0.5px solid #e2e2de;">
-                    <th style="text-align:left; padding:4px 6px; font-weight:400; color:#9a988f; font-size:11px;">Proyecto</th>
-                    <th style="text-align:left; padding:4px 6px; font-weight:400; color:#9a988f; font-size:11px;">Cliente</th>
-                    <th style="text-align:left; padding:4px 6px; font-weight:400; color:#9a988f; font-size:11px;">Fecha entrega</th>
-                    <th style="text-align:left; padding:4px 6px; font-weight:400; color:#9a988f; font-size:11px;">Periodo</th>
-                    <th style="text-align:right; padding:4px 6px; font-weight:400; color:#9a988f; font-size:11px;">Cantidad</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${a.detalle.filter(d => !busqueda || (d.cliente||'').toLowerCase().includes(busqueda) || String(d.proyecto_numero||'').includes(busqueda)).map(d => {
-                    const cp = colorPeriodo(d.periodo);
-                    return `
-                    <tr style="border-bottom:0.5px solid #f0efea;">
-                      <td style="padding:5px 6px; color:#4a4944; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">#${d.proyecto_numero}</td>
-                      <td style="padding:5px 6px; color:#4a4944; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${d.cliente || ''}">${d.cliente || ''}</td>
-                      <td style="padding:5px 6px; color:#4a4944; white-space:nowrap;">${d.fecha_entrega || '—'}</td>
-                      <td style="padding:5px 6px;"><span style="background:${cp.bg}; color:${cp.color}; font-size:10px; padding:2px 7px; border-radius:6px; white-space:nowrap;">${d.periodo}</span></td>
-                      <td style="padding:5px 6px; text-align:right; font-weight:500; white-space:nowrap;">${d.cantidad} uds</td>
-                    </tr>
-                  `;}).join('')}
-                </tbody>
-              </table>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-  });
-  cont.innerHTML = html || '<p style="color:#9a988f; font-size:13px;">Sin resultados.</p>';
-}
-function toggleFamiliaPrep(id) {
-  const el = document.getElementById(id);
-  el.style.display = el.style.display === 'none' ? 'block' : 'none';
-}
-function renderPreparacionServicios() {
-  const data = preparacionDataGlobal[preparacionVistaActiva];
-  const cont = document.getElementById('prep-contenido');
-  const servicios = data.servicios;
-  if (!servicios || (servicios.por_cliente.length === 0 && servicios.por_tipo.length === 0)) {
-    cont.innerHTML = '<p style="color:#9a988f; font-size:13px;">No hay servicios adicionales en los próximos 14 días.</p>';
-    return;
-  }
-  const renderItems = (items) => items.map(s => `
-    <div style="background:#fff; border:0.5px solid #e2e2de; border-radius:8px; padding:0.6rem 0.75rem; margin-bottom:6px; font-size:12px;">
-      <div style="display:flex; justify-content:space-between;">
-        <span style="font-weight:500;">#${s.proyecto_numero}</span>
-        <span style="color:#9a988f;">${s.fecha_entrega || ''}</span>
-      </div>
-      <div style="color:#4a4944; margin-top:2px;">${s.cliente || ''}</div>
-      <div style="color:#6b6a64; margin-top:2px;">${s.servicio} <span style="color:#9a988f;">× ${s.cantidad}</span></div>
-    </div>
-  `).join('');
-  const colCliente = servicios.por_cliente.map(grupo => `
-    <div style="margin-bottom:10px;">
-      <p style="font-size:13px; font-weight:500; margin:0 0 6px;">${grupo.cliente}</p>
-      ${renderItems(grupo.items)}
-    </div>
-  `).join('');
-  const colTipo = servicios.por_tipo.map(grupo => `
-    <div style="margin-bottom:10px;">
-      <p style="font-size:13px; font-weight:500; margin:0 0 6px;">${grupo.tipo}</p>
-      ${renderItems(grupo.items)}
-    </div>
-  `).join('');
-  cont.innerHTML = `
-    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
-      <div>
-        <p style="font-size:12px; color:#6b6a64; font-weight:500; margin:0 0 10px; text-transform:uppercase; letter-spacing:0.03em;">Por cliente</p>
-        ${colCliente || '<p style="color:#9a988f; font-size:13px;">Sin datos</p>'}
-      </div>
-      <div>
-        <p style="font-size:12px; color:#6b6a64; font-weight:500; margin:0 0 10px; text-transform:uppercase; letter-spacing:0.03em;">Por tipo de servicio</p>
-        ${colTipo || '<p style="color:#9a988f; font-size:13px;">Sin datos</p>'}
-      </div>
-    </div>
-  `;
-}
-function renderPreparacionLogistica() {
-  const data = preparacionDataGlobal[preparacionVistaActiva];
-  const cont = document.getElementById('prep-contenido');
-  const logistica = data.logistica;
-  if (!logistica) { cont.innerHTML = '<p style="color:#9a988f; font-size:13px;">Sin datos.</p>'; return; }
-  const renderProyectos = (lista) => {
-    if (lista.length === 0) return '<p style="color:#9a988f; font-size:13px;">Ninguno en los próximos 14 días.</p>';
-    return lista.map(p => `
-      <div style="background:#fff; border:0.5px solid #e2e2de; border-radius:8px; padding:0.6rem 0.75rem; margin-bottom:6px; font-size:12px; cursor:pointer;" onclick="abrirDetalleProyectoPrep(${p.id}, '${String(p.numero).replace(/'/g, "\\'")}')">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-weight:500;">${p.subproyecto_id ? enlaceAlmacenRentman(p.subproyecto_id, '#' + p.numero) : '#' + p.numero}</span>
-          <span class="badge badge-neutral" style="font-size:10px;">${p.estado || ''}</span>
-        </div>
-        <div style="color:#4a4944; margin-top:3px;">${p.cliente || ''}</div>
-        <div style="color:#9a988f; margin-top:2px;">${p.fecha_entrega || ''}</div>
-      </div>
-    `).join('');
-  };
-  cont.innerHTML = `
-    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
-      <div>
-        <p style="font-size:12px; color:#6b6a64; font-weight:500; margin:0 0 10px; text-transform:uppercase; letter-spacing:0.03em;">Lavandería (${logistica.lavanderia.length})</p>
-        ${renderProyectos(logistica.lavanderia)}
-      </div>
-      <div>
-        <p style="font-size:12px; color:#6b6a64; font-weight:500; margin:0 0 10px; text-transform:uppercase; letter-spacing:0.03em;">Office (${logistica.office.length})</p>
-        ${renderProyectos(logistica.office)}
-      </div>
-    </div>
-  `;
 }
 async function cargarFinanciero() {
   document.getElementById('content-title').textContent = 'Financiero · Control de pagos';
@@ -7675,35 +6851,9 @@ function renderTablaPNC(lista) {
 // FACTURAS PROVEEDORES
 // ================================================================
 let facturasProveedoresDataGlobal = null;
-let facturasFiltroDepartamentoActivo = null;
-// NUEVO (3 sep 2026): ordenar por cabecera - mismo patrón que ya usa la
-// tabla de Proyectos/Facturas (ordenarLista/cambiarOrden/flechaOrden), pero
-// con su propio estado porque esta tabla vive fuera de ese sistema genérico
-// (tiene sus propios filtros y su propio render).
-let ordenFacturasProveedores = { campo: null, asc: true };
-function cambiarOrdenFacturasProveedores(campo) {
-  if (ordenFacturasProveedores.campo === campo) ordenFacturasProveedores.asc = !ordenFacturasProveedores.asc;
-  else { ordenFacturasProveedores.campo = campo; ordenFacturasProveedores.asc = true; }
-  aplicarFiltrosFacturasProveedores();
-}
-function flechaOrdenFacturasProveedores(campo) {
-  if (ordenFacturasProveedores.campo !== campo) return '';
-  return ordenFacturasProveedores.asc ? ' ▲' : ' ▼';
-}
-async function cargarFacturasProveedores() {
-  document.getElementById('content-title').textContent = 'Facturas Proveedores · Listado';
-  const body = document.getElementById('content-body');
-  body.innerHTML = '<p class="loading-text">Cargando facturas...</p>';
-  try {
-    const resp = await fetch('/api/facturas-proveedores');
-    const data = await resp.json();
-    if (data.error) { body.innerHTML = '<p class="loading-text">Error: ' + data.error + '</p>'; return; }
-    facturasProveedoresDataGlobal = data;
-    facturasFiltroDepartamentoActivo = null;
-    pintarFacturasProveedores();
-  } catch (err) {
-    body.innerHTML = '<p class="loading-text">Error de conexión</p>';
-  }
+// Facturas Proveedores: la pantalla es la de public/proveedores.js (dic 2026: sin tabla clásica).
+function cargarFacturasProveedores() {
+  if (window.cargarProveedoresGlass) return window.cargarProveedoresGlass();
 }
 // ── SUBIR FACTURAS (oct 2026) ──
 // Ventana para subir uno o varios PDF o fotos. Cada archivo se sube y se lee
@@ -7914,156 +7064,7 @@ async function subirFacturasPendientes() {
   }
   btn.disabled = false;
 }
-function pintarFacturasProveedores() {
-  const body = document.getElementById('content-body');
-  const data = facturasProveedoresDataGlobal;
-  const facturas = data.facturas;
-  // NUEVO (16 sep 2026): se usa el importe "propio" (importeBase_propio/
-  // iva_propio, calculado en server.js) en vez del importe completo de la
-  // factura - así la parte repartida a un departamento externo (p.ej.
-  // Isabella Premium Group, que usa parte de unas líneas de móvil que paga
-  // ORUM) no infla el total de gasto propio mostrado aquí arriba.
-  const totalBase = facturas.reduce((sum, f) => sum + (parseFloat(f.importeBase_propio ?? f.importeBase) || 0), 0);
-  const totalIva = facturas.reduce((sum, f) => sum + (parseFloat(f.iva_propio ?? f.iva) || 0), 0);
-  const nBaja = facturas.filter(f => f.confianza === 'baja').length;
-  const nMedia = facturas.filter(f => f.confianza === 'media').length;
-  const chipsDepartamento = data.resumen_departamentos.map(d => {
-    const activo = facturasFiltroDepartamentoActivo === d.departamento;
-    return `
-      <div onclick="filtrarFacturasPorDepartamento('${d.departamento.replace(/'/g, "\\'")}')"
-        style="cursor:pointer; background:${activo ? '#f3ead9' : '#f7f6f2'}; border:0.5px solid ${activo ? '#e0cba6' : '#e2e2de'}; border-radius:8px; padding:0.75rem 1rem; min-width:150px;">
-        <p style="font-size:12px; color:${activo ? '#8a6d1e' : '#6b6a64'}; margin:0 0 4px;">${d.departamento}</p>
-        <p style="font-size:17px; font-weight:500; margin:0; color:${activo ? '#8a6d1e' : '#1a1a18'};">${euros(d.total)}</p>
-      </div>
-    `;
-  }).join('');
-  let html = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-      <div style="display:flex; gap:12px; align-items:center;">
-        <!-- Oct 2026: las facturas se suben aquí (PDF o foto) y se leen al
-        momento; antes se dejaban en una carpeta de Google Drive que se leía
-        a las 6:00 o con "Actualizar facturas". -->
-        ${usuarioActual.rol === 'Logistica' ? '' : `<button onclick="abrirSubirFacturas()" style="font-size:13px; padding:8px 16px; border-radius:8px; border:none; background:#1a1a18; color:#fff; cursor:pointer;">⬆️ Subir facturas</button>`}
-        <button onclick="abrirHistoricoImportaciones()" style="font-size:13px; padding:8px 16px; border-radius:8px; border:1px solid var(--border); background:#fff; color:#1a1a18; cursor:pointer;">📅 Histórico de importaciones</button>
-        <button onclick="abrirErroresFacturas()" style="font-size:13px; padding:8px 16px; border-radius:8px; border:1px solid var(--border); background:#fff; color:#A32D2D; cursor:pointer;">⚠️ Ver errores</button>
-      </div>
-    </div>
-    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.25rem;">
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 6px;">Total base (sin IVA)</p>
-        <p style="font-size:22px; font-weight:500; margin:0;">${euros(totalBase)}</p>
-      </div>
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 6px;">Total IVA soportado</p>
-        <p style="font-size:22px; font-weight:500; margin:0;">${euros(totalIva)}</p>
-      </div>
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 6px;">Nº facturas</p>
-        <p style="font-size:22px; font-weight:500; margin:0;">${facturas.length}</p>
-      </div>
-      <div style="background:${(nBaja + nMedia) > 0 ? '#FAEEDA' : '#f7f6f2'}; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:${(nBaja + nMedia) > 0 ? '#854F0B' : '#6b6a64'}; margin:0 0 6px;">A revisar (confianza media/baja)</p>
-        <p style="font-size:22px; font-weight:500; margin:0; color:${(nBaja + nMedia) > 0 ? '#412402' : '#1a1a18'};">${nBaja + nMedia}</p>
-      </div>
-    </div>
-    <p style="font-size:13px; font-weight:500; color:#1a1a18; margin:0 0 8px;">Por departamento (base sin IVA) — haz clic para filtrar</p>
-    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:1.25rem;">
-      ${chipsDepartamento}
-      ${facturasFiltroDepartamentoActivo ? `<div onclick="filtrarFacturasPorDepartamento(null)" style="cursor:pointer; display:flex; align-items:center; padding:0.75rem 1rem; font-size:13px; color:#6b6a64;">✕ Quitar filtro</div>` : ''}
-    </div>
-    <div style="display:flex; gap:8px; margin-bottom:1rem; align-items:center; flex-wrap:wrap;">
-      <select id="filtro-fact-proveedor" onchange="aplicarFiltrosFacturasProveedores()" style="width:auto; font-size:13px;">
-        <option value="">Proveedor: Todos</option>
-        ${[...new Set(facturas.map(f => f.proveedor))].sort().map(p => `<option value="${p}">${p}</option>`).join('')}
-      </select>
-      <select id="filtro-fact-mes" onchange="aplicarFiltrosFacturasProveedores()" style="width:auto; font-size:13px;">
-        <option value="">Mes: Todos</option>
-        ${[...new Set(facturas.map(f => f.mes).filter(m => m != null))].sort((a, b) => a - b).map(m => `<option value="${m}">${MESES_ES_FACTURAS[m] || m}</option>`).join('')}
-      </select>
-      <select id="filtro-fact-anio" onchange="aplicarFiltrosFacturasProveedores()" style="width:auto; font-size:13px;">
-        <option value="">Año: Todos</option>
-        ${[...new Set(facturas.map(f => f.anio).filter(a => a != null))].sort((a, b) => b - a).map(a => `<option value="${a}">${a}</option>`).join('')}
-      </select>
-      <select id="filtro-fact-confianza" onchange="aplicarFiltrosFacturasProveedores()" style="width:auto; font-size:13px;">
-        <option value="">Confianza: Todas</option>
-        <option value="alta">Alta</option>
-        <option value="media">Media</option>
-        <option value="baja">Baja</option>
-      </select>
-      <select id="filtro-fact-formapago" onchange="aplicarFiltrosFacturasProveedores()" style="width:auto; font-size:13px;">
-        <option value="">Forma de pago: Todas</option>
-        ${FORMAS_PAGO_FACTURA.filter(v => v).map(v => `<option value="${v}">${v}</option>`).join('')}
-        <option value="__sin">Sin forma de pago</option>
-      </select>
-      <select id="filtro-fact-contabilizada" onchange="aplicarFiltrosFacturasProveedores()" style="width:auto; font-size:13px;">
-        <option value="">Contabilizada: Todas</option>
-        <option value="si">Sí</option>
-        <option value="no">No</option>
-      </select>
-      <div class="search-box" style="margin-left:auto;">
-        <input type="text" id="buscador-fact-proveedores" placeholder="Buscar proveedor, nº factura o importe..." oninput="aplicarFiltrosFacturasProveedores()">
-      </div>
-    </div>
-    <div id="tabla-facturas-proveedores"></div>
-  `;
-  body.innerHTML = html;
-  renderTablaFacturasProveedores(facturas);
-}
-function filtrarFacturasPorDepartamento(departamento) {
-  facturasFiltroDepartamentoActivo = departamento;
-  pintarFacturasProveedores();
-}
-// Un importe escrito de las formas habituales: 1256.71 / 1256,71 / 1.256,71.
-// Los importes de la Sheet llegan unas veces como número y otras como texto
-// "1.256,71€", así que primero se normalizan.
-function formasImporteBusqueda(v) {
-  if (v === null || v === undefined || v === '') return [];
-  let n = typeof v === 'number' ? v : NaN;
-  if (isNaN(n)) {
-    const s = String(v).replace(/[€\s]/g, '');
-    n = parseFloat(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
-  }
-  if (isNaN(n)) return [];
-  const punto = n.toFixed(2);
-  const coma = punto.replace('.', ',');
-  const miles = n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true });
-  return [punto, coma, miles];
-}
 const MESES_ES_FACTURAS = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-function aplicarFiltrosFacturasProveedores() {
-  const data = facturasProveedoresDataGlobal;
-  const proveedor = document.getElementById('filtro-fact-proveedor').value;
-  const mes = document.getElementById('filtro-fact-mes').value;
-  const anio = document.getElementById('filtro-fact-anio').value;
-  const confianza = document.getElementById('filtro-fact-confianza').value;
-  const contabilizada = document.getElementById('filtro-fact-contabilizada').value;
-  const formaPago = (document.getElementById('filtro-fact-formapago') || {}).value || '';
-  const busqueda = document.getElementById('buscador-fact-proveedores').value.toLowerCase();
-  let filtradas = data.facturas;
-  if (facturasFiltroDepartamentoActivo) {
-    filtradas = filtradas.filter(f => f.desglose_departamentos.some(d => d.departamento === facturasFiltroDepartamentoActivo));
-  }
-  if (proveedor) filtradas = filtradas.filter(f => f.proveedor === proveedor);
-  if (mes) filtradas = filtradas.filter(f => String(f.mes) === mes);
-  if (anio) filtradas = filtradas.filter(f => String(f.anio) === anio);
-  if (confianza) filtradas = filtradas.filter(f => f.confianza === confianza);
-  if (contabilizada) filtradas = filtradas.filter(f => contabilizada === 'si' ? !!f.contabilizada : !f.contabilizada);
-  if (formaPago) filtradas = filtradas.filter(f => formaPago === '__sin' ? !String(f.formaPago || '').trim() : String(f.formaPago || '').trim() === formaPago);
-  if (busqueda) {
-    // NUEVO (6 oct 2026): también busca por importe (total o base), para
-    // cuadrar contra el libro de la gestoría. Acepta "1256,71", "1.256,71",
-    // "1256.71" o parte del número ("1256").
-    const qImporte = busqueda.replace(/[€\s]/g, '');
-    const esImporte = /^[\d.,]+$/.test(qImporte) && /\d/.test(qImporte);
-    filtradas = filtradas.filter(f =>
-      (f.proveedor || '').toLowerCase().includes(busqueda) ||
-      String(f.numeroFactura || '').toLowerCase().includes(busqueda) ||
-      (esImporte && [f.importeTotal, f.importeBase].some(v => formasImporteBusqueda(v).some(s => s.includes(qImporte))))
-    );
-  }
-  if (ordenFacturasProveedores.campo) filtradas = ordenarLista(filtradas, ordenFacturasProveedores);
-  renderTablaFacturasProveedores(filtradas);
-}
 // "Cargo en cuenta" quitado del desplegable (3 sep 2026, pedido del usuario)
 // - se solapaba con "Domiciliación" y confundía; se deja solo Domiciliación.
 // Las pocas facturas antiguas que aún tengan ese valor literal guardado
@@ -8104,100 +7105,6 @@ function formatoFechaImportada(valor) {
   const min = String(d.getMinutes()).padStart(2, '0');
   return `${dd}/${mm}/${d.getFullYear()} ${hh}:${min}`;
 }
-function renderTablaFacturasProveedores(lista) {
-  const cont = document.getElementById('tabla-facturas-proveedores');
-  let html = `
-    <table>
-      <thead>
-        <tr>
-          <th style="cursor:pointer;" onclick="cambiarOrdenFacturasProveedores('proveedor')">Proveedor${flechaOrdenFacturasProveedores('proveedor')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenFacturasProveedores('numeroFactura')">Nº Factura${flechaOrdenFacturasProveedores('numeroFactura')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenFacturasProveedores('fecha')">Fecha${flechaOrdenFacturasProveedores('fecha')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenFacturasProveedores('importeBase')">Base${flechaOrdenFacturasProveedores('importeBase')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenFacturasProveedores('iva')">IVA${flechaOrdenFacturasProveedores('iva')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenFacturasProveedores('importeTotal')">Total${flechaOrdenFacturasProveedores('importeTotal')}</th>
-          <th>Departamento(s)</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenFacturasProveedores('confianza')">Confianza${flechaOrdenFacturasProveedores('confianza')}</th>
-          <th>Forma de pago</th>
-          <th style="text-align:center; width:28px;" title="Contabilizada">C</th>
-          <th style="text-align:center; width:28px;" title="Digitalizada">D</th>
-          <th>Matrícula</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenFacturasProveedores('procesadoEn')">Importada${flechaOrdenFacturasProveedores('procesadoEn')}</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-  `;
-  if (lista.length === 0) {
-    html += '<tr><td colspan="14" style="padding:1.5rem 4px; color:#9a988f;">Sin resultados para este filtro.</td></tr>';
-  }
-  lista.forEach(f => {
-    const badgeConfianza = f.confianza === 'alta'
-      ? '<span class="badge badge-success">Alta</span>'
-      : f.confianza === 'media'
-        ? '<span class="badge badge-warning">Media</span>'
-        : '<span class="badge badge-danger">Baja</span>';
-    const departamentosHtml = f.desglose_departamentos.map(d =>
-      `<span class="badge badge-neutral" style="font-size:11px;" title="${euros(d.importe)}">${d.departamento}${d.porcentaje < 100 ? ' ' + d.porcentaje + '%' : ''}</span>`
-    ).join(' ');
-    const idAttr = String(f.fileId).replace(/"/g, '&quot;');
-    // "fila" (nº de fila real en FACTURAS_LOG) identifica esta línea en
-    // concreto para editar/guardar - fileId ya no basta porque una factura
-    // con varios meses en el mismo PDF ocupa varias filas con el mismo fileId.
-    const filaAttr = String(f.fila).replace(/"/g, '&quot;');
-    const formaPagoOpts = FORMAS_PAGO_FACTURA.map(v => `<option value="${v}" ${v === (f.formaPago || '') ? 'selected' : ''}>${v || '—'}</option>`).join('');
-    // Matrícula: si el valor guardado coincide con una de la flota fija, el desplegable
-    // la selecciona; si no (o está vacío), cae en "Otro" y el texto queda en la nota libre.
-    const matriculaFija = VEHICULOS_ORUM_FACTURAS.some(v => v.matricula === f.matricula);
-    const mostrarNota = !!f.matricula && !matriculaFija;
-    const matriculaOpts = `<option value="">—</option>` +
-      VEHICULOS_ORUM_FACTURAS.map(v => `<option value="${escHtml(v.matricula)}" ${v.matricula === f.matricula ? 'selected' : ''}>${escHtml(v.label)}</option>`).join('') +
-      `<option value="__otro__" ${mostrarNota ? 'selected' : ''}>Otro (vehículo externo)</option>`;
-    // El lápiz activa edición en la propia línea para los campos que extrae
-    // la IA (Proveedor/Nº Factura/Fecha/Base/IVA/Total) - nada de modal.
-    const editando = facturasEnEdicion.has(idAttr);
-    const celdaTexto = (campo, valor, ancho) => editando
-      ? `<input type="text" value="${String(valor || '').replace(/"/g, '&quot;')}" style="font-size:12px; width:${ancho}px;" onblur="actualizarCampoFacturaUI(this,'${filaAttr}','${campo}')">`
-      : String(valor || '—');
-    const celdaNumero = (campo, valor, ancho) => editando
-      ? `<input type="number" step="0.01" value="${valor != null ? valor : ''}" style="font-size:12px; width:${ancho}px; text-align:right;" onblur="actualizarCampoFacturaUI(this,'${filaAttr}','${campo}')">`
-      : euros(valor);
-    html += `
-      <tr>
-        <td>${celdaTexto('proveedor', f.proveedor, 130)}</td>
-        <td>${celdaTexto('numeroFactura', f.numeroFactura, 80)}</td>
-        <td>${celdaTexto('fecha', f.fecha, 80)}</td>
-        <td style="text-align:right;">${celdaNumero('importeBase', f.importeBase, 75)}</td>
-        <td style="text-align:right; color:#6b6a64;">${celdaNumero('iva', f.iva, 65)}</td>
-        <td style="text-align:right; font-weight:500;">${celdaNumero('importeTotal', f.importeTotal, 75)}</td>
-        <td>${departamentosHtml}</td>
-        <td>${badgeConfianza}</td>
-        <td><select style="font-size:12px;" onchange="actualizarCampoFacturaUI(this,'${filaAttr}','formaPago')">${formaPagoOpts}</select></td>
-        <td style="text-align:center; width:28px;" title="Contabilizada: se marca sola al aceptarla en Financiero → Holded"><input type="checkbox" ${f.contabilizada ? 'checked' : ''} disabled title="Contabilizada: se marca sola al aceptarla en Financiero → Holded"></td>
-        <td style="text-align:center; width:28px;" title="Digitalizada"><input type="checkbox" ${f.digitalizada ? 'checked' : ''} title="Digitalizada" onchange="actualizarCampoFacturaUI(this,'${filaAttr}','digitalizada')"></td>
-        <td>
-          <select style="font-size:11px; width:100px;" onchange="onMatriculaSelectChange(this,'${filaAttr}')">${matriculaOpts}</select>
-          <input type="text" value="${String(mostrarNota ? f.matricula : '').replace(/"/g, '&quot;')}" placeholder="Nota (VMS, Isabella...)" style="font-size:11px; width:100px; margin-top:2px; ${mostrarNota ? '' : 'display:none;'}" onblur="actualizarCampoFacturaUI(this,'${filaAttr}','matricula')">
-        </td>
-        <td style="color:#9a988f; font-size:12px; white-space:nowrap;" title="Fecha en la que se subió o importó la factura">${formatoFechaImportada(f.procesadoEn)}</td>
-        <td style="white-space:nowrap;">
-          <span onclick="verArchivoFactura('${idAttr}')" title="Ver factura escaneada" style="cursor:pointer; font-size:14px; margin-right:8px;">📄</span>
-          <span onclick="toggleEdicionFactura('${idAttr}')" title="${editando ? 'Terminar de editar' : 'Corregir Proveedor/Nº Factura/Fecha/Importes'}" style="cursor:pointer; font-size:14px; margin-right:8px;">${editando ? '✅' : '✏️'}</span>
-          <span onclick="abrirHistorialFactura('${idAttr}')" title="Ver quién ha tocado esta factura" style="cursor:pointer; font-size:14px;">🕓</span>
-          ${usuarioActual.rol === 'Direccion' ? `<span onclick="eliminarFacturaProveedor('${idAttr}')" title="Eliminar esta factura (errónea o subida por error)" style="cursor:pointer; font-size:14px; margin-left:8px;">🗑️</span>` : ''}
-        </td>
-      </tr>
-    `;
-  });
-  html += '</tbody></table>';
-  cont.innerHTML = html;
-  // Logística: solo consulta (24 nov 2026). Se ve todo y se abre el PDF y el
-  // historial, pero no se cambia nada (el servidor también lo bloquea).
-  if (usuarioActual.rol === 'Logistica') {
-    cont.querySelectorAll('tbody select, tbody input').forEach(el => { el.disabled = true; });
-    cont.querySelectorAll('tbody span[onclick^="toggleEdicionFactura"]').forEach(el => el.remove());
-  }
-}
 // 📄: abre el PDF escaneado directo desde Google Drive (visor nativo de
 // Google, instantáneo). ANTES pasaba por /api/.../archivo, que reenviaba el
 // PDF a través del Apps Script en base64 (doble codificación + doble salto
@@ -8231,50 +7138,6 @@ async function eliminarFacturaProveedor(fileId) {
 // Lápiz: activa/desactiva edición en la propia línea para Proveedor/Nº
 // Factura/Fecha/Base/IVA/Total (los que extrae la IA). Sin modal - se
 // escribe directo en la celda, como el resto de campos manuales.
-let facturasEnEdicion = new Set();
-function toggleEdicionFactura(fileId) {
-  const key = String(fileId);
-  if (facturasEnEdicion.has(key)) facturasEnEdicion.delete(key);
-  else facturasEnEdicion.add(key);
-  aplicarFiltrosFacturasProveedores();
-}
-// Guarda un campo (manual o de los extraídos por IA) al vuelo, sin recargar
-// toda la tabla - así se puede ir marcando/corrigiendo sin perder el sitio.
-// ACTUALIZADO (15 sep 2026): se direcciona por "fila" (nº de fila real en
-// FACTURAS_LOG) en vez de por fileId - una factura con varias líneas/meses
-// en el mismo PDF ocupa varias filas que comparten fileId.
-async function actualizarCampoFacturaUI(el, fila, campo) {
-  const valor = el.type === 'checkbox' ? el.checked : el.value;
-  el.disabled = true;
-  try {
-    const resp = await fetch('/api/facturas-proveedores/actualizar', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fila, campo, valor })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error);
-    const f = (facturasProveedoresDataGlobal.facturas || []).find(x => String(x.fila) === String(fila));
-    if (f) f[campo] = valor;
-  } catch (err) {
-    alert('Error al guardar: ' + err.message);
-  } finally {
-    el.disabled = false;
-  }
-}
-// Cuando se elige una matrícula fija de la flota, se guarda directo (no hace
-// falta nota); al elegir "Otro" se muestra el campo de texto para la nota y
-// se guarda cuando el usuario termine de escribirla (onblur del input).
-function onMatriculaSelectChange(sel, fila) {
-  const notaInput = sel.nextElementSibling;
-  if (sel.value === '__otro__') {
-    notaInput.style.display = '';
-    notaInput.value = '';
-    notaInput.focus();
-  } else {
-    notaInput.style.display = 'none';
-    actualizarCampoFacturaUI(sel, fila, 'matricula');
-  }
-}
 // NUEVO (3 sep 2026): histórico de importaciones - agrupa las facturas ya
 // cargadas en el listado (facturasProveedoresDataGlobal, en memoria, sin
 // llamada nueva al servidor) por día de "procesadoEn" (cuándo se sincronizó
@@ -10008,7 +8871,7 @@ function filaLead(l) {
 
 comprobarSesion();
 </script>
-<script src="vehiculos.js?v=5"></script>
+<script src="vehiculos.js?v=6"></script>
 <script src="vehiculos-inventario.js?v=2"></script>
 <script src="bolsa.js"></script>
 <script src="/actividad-registro.js"></script>

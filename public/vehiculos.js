@@ -44,7 +44,6 @@ let vehEditandoDoc = null;  // id del documento en edición
     .veh-tabla-wrap table { width:100%; }
     .veh-tabla-wrap tr.vencido td { background:#fdecea; } .veh-tabla-wrap tr.aviso td { background:#fff4e5; }
     .veh-tabla-wrap th.ord { cursor:pointer; user-select:none; }
-    .veh-pastilla { background:var(--red); color:#fff; border-radius:9px; font-size:10.5px; font-weight:600; padding:1px 6px; margin-left:6px; }
     @media (max-width: 600px) { .veh-form { grid-template-columns:1fr 1fr; } .veh-mat { font-size:16px; } }`;
   const el = document.createElement('style');
   el.textContent = css;
@@ -139,18 +138,7 @@ function vehCambiarOrden(clave, campo, repintar) {
 async function actualizarContadorVehiculos() {
   try {
     const json = await vehApi('/api/vehiculos/vencimientos');
-    const item = document.getElementById('menu-item-vehiculos');
-    if (!item) return;
-    let pastilla = item.querySelector('.veh-pastilla');
-    if (!json.contador) { if (pastilla) pastilla.remove(); return; }
-    if (!pastilla) {
-      pastilla = document.createElement('span');
-      pastilla.className = 'veh-pastilla';
-      const etiqueta = item.querySelector('span > span:not(.nav-icon)') || item;
-      etiqueta.appendChild(pastilla);
-    }
-    pastilla.textContent = json.contador;
-    pastilla.title = (json.avisos ?? json.contador) + ' vencimientos vencidos o próximos' + (json.por_confirmar ? ' · ' + json.por_confirmar + ' facturas por confirmar' : '');
+    ponerContadorMenu('vehiculos', json.contador, (json.avisos ?? json.contador) + ' vencimientos vencidos o próximos' + (json.por_confirmar ? ' · ' + json.por_confirmar + ' facturas por confirmar' : ''));
   } catch (e) { /* sin contador si falla: no molesta al resto del panel */ }
 }
 

@@ -4,17 +4,14 @@
 // Capa de presentación sobre el panel de siempre: NO cambia la lógica.
 // - Usa el mismo MENU, los mismos permisos (menuVisibleUsuario / itemVisibleUsuario)
 //   y las mismas funciones de cada pantalla (accesosDisponibles()[id].abrir()).
-// - El menú antiguo sigue en el DOM, oculto: marcarMenuActivo(), los contadores
-//   (incidencias, vehículos, material recuperado) y las estrellas siguen funcionando.
+// - Es el único menú (dic 2026: se quitó el menú lateral clásico de index.html). marcarMenuActivo()
+//   guarda la pantalla abierta y los contadores llegan por ponerContadorMenu (evento orum-contadores).
 // - Tres niveles: menú lateral por áreas, pestañas del módulo, accesos desde tarjetas.
 // - Cada pantalla tiene dirección propia (#/<id del menú>): atrás, recargar y enlaces.
 // - Preferencias por usuario en usuarios.accesos.interfaz (['oscuro'], ['clasica']), vía public/apariencia.js.
-// Solo se activa para INTERFAZ_GLASS_USUARIOS mientras está en pruebas.
+// Desde dic 2026 es la única interfaz: todos los usuarios la ven y ya no se puede volver al diseño clásico.
 // ================================================================
 (function () {
-  // 20 nov 2026: abierta a María, Leo, Jesús y Rafa para que empiecen a probarla.
-  const INTERFAZ_GLASS_USUARIOS = ['sergio', 'maria', 'leo', 'jesus', 'rafa', 'isabel', 'ana'];
-
   // Áreas del menú lateral (ids del MENU de index.html). Calendario, Chat y Ayuda
   // pasan a la cabecera / perfil; Configuración, al pie.
   // Orden definitivo de la barra lateral (16 nov 2026). Solo módulos principales;
@@ -26,7 +23,7 @@
     { nombre: 'Sistema', ids: ['config'] }
   ];
   const AL_PIE = [];
-  const EN_CABECERA = ['mi-perfil', 'calendario', 'chat', 'ayuda', 'nueva-interfaz'];
+  const EN_CABECERA = ['mi-perfil', 'calendario', 'chat', 'ayuda'];
 
   // Pestañas agrupadas (nivel 2). Lo que no esté aquí sale como pestaña suelta.
   const PESTANAS = {
@@ -176,7 +173,7 @@
     const precargarResto = () => itemsVisibles().forEach(i => FOTO_MODULO[i.id] && precargar(urlFondo(FOTO_MODULO[i.id])));
     setTimeout(() => (window.requestIdleCallback || (f => f()))(precargarResto), 2500);
     sincronizarContadores();
-    new MutationObserver(sincronizarContadores).observe($('nav-container'), { childList: true, subtree: true, characterData: true });
+    document.addEventListener('orum-contadores', sincronizarContadores);
     setInterval(sincronizarContadores, 15000); // no leídos del chat (los pone el globo de siempre, ahora oculto)
     [1500, 4000, 8000].forEach(ms => setTimeout(sincronizarContadores, ms)); // el globo del chat se crea un poco después
     setInterval(() => { if (activoId === 'resumen') actualizarBienvenida(); }, 5 * 60 * 1000); // cambio de día o franja
@@ -252,7 +249,6 @@
           <button type="button" class="g-resultado" id="g-tema">${tienePref('oscuro') ? ICO.sol + 'Modo claro' : ICO.luna + 'Modo oscuro'}</button>
           ${visibles.includes('mi-perfil') ? `<button type="button" class="g-resultado" data-abrir="mi-perfil">${iconoMenuHtml('users')}Mi perfil</button>` : ''}
           ${visibles.includes('ayuda') ? `<button type="button" class="g-resultado" data-abrir="ayuda">${iconoMenuHtml('ayuda')}Ayuda</button>` : ''}
-          <button type="button" class="g-resultado" id="g-clasica">${ICO.clasico}Volver al diseño clásico</button>
           <hr>
           <button type="button" class="g-resultado" id="g-salir">${ICO.salir}Cerrar sesión</button>
         </div>
@@ -264,8 +260,7 @@
     $('g-campana').onclick = () => abrir(visibles.includes('incidencias') ? 'incidencias' : 'resumen');
     $('g-perfil-btn').onclick = e => { e.stopPropagation(); const m = $('g-perfil-menu'); const a = !m.classList.contains('abierto'); cerrarDesplegables(); m.classList.toggle('abierto', a); };
     $('g-tema').onclick = () => { const o = !tienePref('oscuro'); ponerPref('oscuro', o); document.documentElement.classList.toggle('oscuro', o); pintarCabecera(); };
-    $('g-clasica').onclick = async () => { ponerPref('clasica', true); await guardarPrefs(); location.hash = ''; location.reload(); };
-    $('g-salir').onclick = () => $('logout-btn').click();
+    $('g-salir').onclick = () => cerrarSesion();
     const input = $('g-buscar-input');
     input.addEventListener('input', () => pintarResultados(input.value));
     input.addEventListener('focus', () => { if (input.value) pintarResultados(input.value); });
@@ -379,16 +374,16 @@
 
   // ── Contadores del menú de siempre → menú nuevo y campana ──
   function sincronizarContadores() {
-    const leer = (idMenu, clase) => { const el = document.querySelector(`#menu-item-${idMenu} .${clase}`); return el ? el.textContent.trim() : ''; };
+    const leer = clave => { const c = contadoresMenu[clave]; return c && c.n ? String(c.n) : ''; };
     const pon = (idMod, n) => { const chip = document.querySelector(`[data-chip="${idMod}"]`); if (!chip) return; chip.textContent = n; chip.hidden = !n; };
-    pon('incidencias', leer('incidencias', 'inc-pastilla'));
-    pon('vehiculos', leer('vehiculos', 'veh-pastilla'));
-    pon('per', (Number(leer('per-solicitudes', 'sol-pastilla')) + Number(leer('per-fichajes', 'fich-pastilla'))) || '');
-    pon('recuperacion', leer('recuperacion', 'recup-pastilla'));
+    pon('incidencias', leer('incidencias'));
+    pon('vehiculos', leer('vehiculos'));
+    pon('per', (Number(leer('solicitudes')) + Number(leer('fichajes'))) || '');
+    pon('recuperacion', leer('recuperacion'));
     const chatN = ((document.querySelector('#chat-globo .chat-globo-badge') || {}).textContent || '').trim();
     const chat = $('g-chat-n');
     if (chat) { chat.textContent = chatN; chat.hidden = !chatN || chatN === '0'; }
-    const n = leer('incidencias', 'inc-pastilla');
+    const n = leer('incidencias');
     const campana = $('g-campana-n');
     if (campana) { campana.textContent = n; campana.hidden = !n; }
   }
@@ -529,7 +524,7 @@
     const k = d.kpis;
     const TIPO = { Entrega: 'g-tipo-entrega', Evento: 'g-tipo-montaje', Recogida: 'g-tipo-recogida' };
     const agenda = d.agenda_hoy || [];
-    const vehiculos = (document.querySelector('#menu-item-vehiculos .veh-pastilla') || {}).textContent || '';
+    const vehiculos = (contadoresMenu.vehiculos && contadoresMenu.vehiculos.n) || '';
     const alertas = [];
     if (k.facturas_vencidas) alertas.push({ nivel: 'urgente', ico: 'euro', txt: `${k.facturas_vencidas} facturas vencidas · ${euros(k.importe_vencido)}`, ir: irA('fin-vencidas') });
     if (k.cobros_pendientes) alertas.push({ nivel: 'info', ico: 'euro', txt: `${euros(k.cobros_pendientes)} pendientes de cobro`, ir: irA('fin-control-pagos') });
@@ -569,29 +564,17 @@
   // ── Arranque: lo llama mostrarApp() después de montar el panel de siempre ──
   // pantallaYaAbierta: el panel ya abrió una pantalla concreta (p. ej. Calendario al volver de Google).
   window.iniciarInterfazGlass = async function (pantallaYaAbierta) {
-    if (!usuarioActual || !INTERFAZ_GLASS_USUARIOS.includes(String(usuarioActual.usuario || '').toLowerCase())) return false;
+    if (!usuarioActual) return false;
     await leerPrefs();
-    if (tienePref('clasica')) return false;
+    // Quien tenía guardado el diseño clásico pasa a la interfaz nueva (dic 2026)
+    if (tienePref('clasica')) { ponerPref('clasica', false); guardarPrefs().catch(() => {}); }
     const original = window.marcarMenuActivo;
     window.marcarMenuActivo = function (id) { original(id); try { alCambiarPantalla(id); } catch (e) { console.error('Interfaz glass:', e); } };
-    // El Resumen general pasa a ser el Inicio nuevo (el de siempre queda en el diseño clásico).
-    const resumenClasico = window.cargarResumenGeneral;
-    window.cargarResumenGeneral = function () {
-      if (!document.documentElement.classList.contains('glass')) return resumenClasico();
-      $('content-title').textContent = 'Inicio';
-      return pintarInicio();
-    };
-    // Financiero → Facturas Proveedores nueva (public/proveedores.js, 19 nov 2026):
-    // abre en el mes en curso; el diseño clásico sigue con su tabla.
-    const proveedoresClasico = window.cargarFacturasProveedores;
-    if (typeof window.cargarProveedoresGlass === 'function') {
-      window.cargarFacturasProveedores = function () {
-        if (!document.documentElement.classList.contains('glass')) return proveedoresClasico();
-        return window.cargarProveedoresGlass();
-      };
-    }
-    // Financiero → Holded (20 nov 2026, public/holded-glass.js): se abre dentro del
-    // panel en vez de en otra pestaña; el diseño clásico sigue abriendo /holded.html.
+    // Resumen → el Inicio de la interfaz nueva (cargarResumenGeneral de index.html llama aquí).
+    window.cargarInicioGlass = function () { $('content-title').textContent = 'Inicio'; return pintarInicio(); };
+    // Financiero → Facturas Proveedores: public/proveedores.js (cargarProveedoresGlass), llamada
+    // desde cargarFacturasProveedores de index.html.
+    // Financiero → Holded (20 nov 2026, public/holded-glass.js): se abre dentro del panel.
     const fin = MENU.find(i => i.id === 'fin');
     const subHolded = fin && fin.submenu && fin.submenu.find(s => s.id === 'fin-holded');
     if (subHolded && typeof window.cargarHoldedGlass === 'function') {
@@ -611,21 +594,38 @@
     if (document.readyState !== 'complete') await new Promise(r => window.addEventListener('load', r, { once: true }));
     // Pantalla de la dirección (#/id) si la hay y el usuario la puede abrir; si no, la de inicio que ya cargó el panel.
     const pedida = idDeHash();
-    const inicial = document.querySelector('#nav-container .nav-item.active, #nav-container .nav-subitem[style*="f3ead9"]');
-    if (pantallaYaAbierta) alCambiarPantalla(inicial ? inicial.id : 'menu-item-resumen');
+    if (pantallaYaAbierta) alCambiarPantalla(pantallaMenuActiva || 'menu-item-resumen');
     else if (pedida && (accesosDisponibles()[pedida] || moduloDe(pedida))) { desdeHistorial = true; abrir(pedida); desdeHistorial = false; }
     else {
       desdeHistorial = true;
       // Logística y Comercial no tienen el Resumen general: su inicio de siempre.
       if (!abrir('resumen')) {
-        if (usuarioActual.rol === 'Logistica' && window.cargarResumenLogistica) { window.cargarResumenLogistica(); alCambiarPantalla('menu-item-log'); }
-        else if (usuarioActual.rol === 'Comercial' && window.cargarResumenComercial) { window.cargarResumenComercial(); alCambiarPantalla('menu-item-comercial'); }
+        if (usuarioActual.rol === 'Logistica' && window.cargarResumenLogistica) { window.cargarResumenLogistica(); marcarMenuActivo('menu-item-log-resumen'); }
+        else if (usuarioActual.rol === 'Comercial' && window.cargarResumenComercial) { window.cargarResumenComercial(); marcarMenuActivo('menu-item-com-resumen'); }
         else { const p = itemsVisibles()[0]; if (p) abrir(p.id); }
       }
       desdeHistorial = false;
     }
+    marcarTextosSobreFoto();
     return true;
   };
+
+  // Textos sueltos que quedan directamente sobre la foto de fondo (las explicaciones
+  // de arriba de muchas pantallas): se les pone un fondo de vidrio para que se lean.
+  function marcarTextosSobreFoto() {
+    const cb = $('content-body');
+    if (!cb) return;
+    const transparente = el => { const cs = getComputedStyle(el); return cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.backdropFilter === 'none'; };
+    const sobreFoto = el => { for (let x = el.parentElement; x && x !== cb; x = x.parentElement) if (!transparente(x)) return false; return true; };
+    let t = null;
+    const revisar = () => {
+      t = null;
+      cb.querySelectorAll('p:not(.g-sobre-foto):not(.loading-text)').forEach(p => {
+        if ((p.textContent || '').trim().length > 40 && transparente(p) && sobreFoto(p)) p.classList.add('g-sobre-foto');
+      });
+    };
+    new MutationObserver(() => { if (!t) t = setTimeout(revisar, 120); }).observe(cb, { childList: true, subtree: true });
+    revisar();
+  }
   // Desde el diseño clásico: volver a la interfaz nueva (opción del menú de siempre)
-  window.volverInterfazGlass = async function () { await leerPrefs(); ponerPref('clasica', false); await guardarPrefs(); location.reload(); };
 })();

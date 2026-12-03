@@ -63,7 +63,6 @@ html.glass body { font-family: 'Inter', system-ui, sans-serif; background: var(-
 /* ── Estructura ── */
 html.glass #app-screen { position: relative; z-index: 1; }
 html.glass .app-layout { gap: 16px; padding: 14px; box-sizing: border-box; }
-html.glass .sidebar { display: none !important; }
 html.glass .main-content { background: transparent; padding: 0 4px 24px; display: flex; flex-direction: column; gap: 14px; }
 .g-vidrio { background: var(--g-vidrio); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); border: 1px solid var(--g-borde); box-shadow: var(--g-sombra); }
 
@@ -153,7 +152,7 @@ html.glass tbody tr { transition: background .15s; }
 html.glass tbody tr:hover { background: var(--g-hover); }
 html.glass input:not([type=checkbox]):not([type=radio]), html.glass select, html.glass textarea { border-radius: 10px; }
 html.glass .badge { border-radius: 999px; }
-html.glass .logout-button { display: none; }
+html.glass #content-body p.g-sobre-foto { background: var(--g-vidrio-fuerte); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); border: 1px solid var(--g-borde); border-radius: 12px; padding: 10px 14px !important; color: var(--g-tinta) !important; width: fit-content; max-width: 100%; box-sizing: border-box; }
 
 /* Repaso de estilo (dic 2026): lo que las pantallas antiguas dejan sin estilo o con
    esquinas cuadradas se iguala al resto del panel. El estilo puesto a mano en cada
@@ -536,3 +535,12 @@ html.glass.oscuro .g-fecha-larga { color: #CFC8BD; }
 html.glass { --g-alfa-cab: .55; }
 html.glass.oscuro { --g-alfa-cab: .62; }
 @media (max-width: 600px) { .g-bienvenida { flex-direction: column; align-items: stretch; } .g-frase { max-width: none; margin-right: 0; flex: none; } }
+
+/* Subpestañas (dic 2026): un solo estilo en todo el panel, subrayado como
+   Servicios Isabella. Clases .g-tabs (barra) y .g-tab (.on = activa). */
+.g-tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; border-bottom: 1px solid var(--g-linea); margin-bottom: 16px; }
+.g-tabs.g-tabs-sin-linea { border-bottom: none; margin-bottom: 0; }
+.g-tab { flex-shrink: 0; background: none !important; border: none !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; padding: 8px 0 7px !important; font: inherit; font-size: 14px; color: var(--g-suave); cursor: pointer; white-space: nowrap; box-shadow: none !important; }
+.g-tab:hover { color: var(--g-tinta); }
+:not(.g-tabs) > .g-tab + .g-tab { margin-left: 10px; }
+.g-tab.on { color: var(--g-tinta); font-weight: 600; border-bottom-color: var(--g-champ) !important; }

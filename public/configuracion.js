@@ -103,10 +103,6 @@
   }
 
   // ── Apariencia ──
-  const puedeInterfazNueva = () => {
-    const it = typeof MENU !== 'undefined' && MENU.find(i => i.id === 'nueva-interfaz');
-    return !!(it && typeof itemVisibleUsuario === 'function' && itemVisibleUsuario(it));
-  };
   const enGlass = () => document.documentElement.classList.contains('glass');
   function botonVolver() {
     return accesos()['config-inicio'] ? `<button type="button" class="cfg-volver" data-volver>${ICONOS.atras.replace('<svg', '<svg width="16" height="16"')} Configuración</button>` : '';
@@ -122,7 +118,7 @@
     const p = AP.prefs();
     const op = (clave, valor, contenido, extra) => `<button type="button" class="cfg-opcion${extra ? ' ' + extra : ''}${p[clave] === valor ? ' activa' : ''}" data-clave="${clave}" data-valor="${valor}" aria-pressed="${p[clave] === valor}">${contenido}</button>`;
     const muestra = (fondo, panel, linea) => `<span class="cfg-muestra" style="background:${fondo}"><i style="top:10px; width:40%; background:${linea}"></i><i style="top:26px; background:${panel}; height:36px"></i></span>`;
-    const glassUsuario = puedeInterfazNueva();
+    const glassUsuario = true; // la interfaz nueva es la única desde dic 2026
     const fondoFoto = 'linear-gradient(135deg, #cdb79a, #8e9fa8 55%, #d9c6ad)';
     body.innerHTML = `<div class="cfg">
       ${botonVolver()}
@@ -134,7 +130,7 @@
           ${op('modo', 'oscuro', muestra('#1A1917', '#2C2A27', '#4A4640') + 'Oscuro')}
         </div></section>
 
-      <section class="cfg-seccion"><h3>Fondo</h3><p class="cfg-ayuda">La foto de cada módulo (liquid glass) o un color liso suave.${glassUsuario ? ' En el diseño clásico la foto se ve como el fondo de siempre.' : ''}</p>
+      <section class="cfg-seccion"><h3>Fondo</h3><p class="cfg-ayuda">La foto de cada módulo (liquid glass) o un color liso suave.</p>
         <div class="cfg-opciones">
           ${op('fondo', 'foto', `<span class="cfg-circulo" style="background:${fondoFoto}"></span>Foto`, 'color')}
           ${Object.entries(AP.FONDOS).filter(([k]) => k !== 'foto').map(([k, f]) => op('fondo', k, `<span class="cfg-circulo" style="background:${f.claro}"></span>${esc(f.nombre)}`, 'color')).join('')}
@@ -162,9 +158,7 @@
         </div></section>
 
       <section class="cfg-seccion"><h3>Más opciones</h3>
-        ${glassUsuario ? `<div class="cfg-interruptor"><span>Interfaz<small>La nueva (liquid glass) o el diseño clásico de siempre.</small></span>
-          <span class="cfg-opciones"><button type="button" class="cfg-boton${enGlass() ? ' lleno' : ''}" data-interfaz="nueva">Nueva</button><button type="button" class="cfg-boton${enGlass() ? '' : ' lleno'}" data-interfaz="clasica">Clásica</button></span></div>
-        <div class="cfg-interruptor"><span>Menú lateral plegado al entrar<small>Solo en la interfaz nueva: deja más sitio a los datos.</small></span>
+        ${glassUsuario ? `<div class="cfg-interruptor"><span>Menú lateral plegado al entrar<small>Solo en la interfaz nueva: deja más sitio a los datos.</small></span>
           <span class="cfg-opciones">${op('menu', 'abierto', 'Abierto')}${op('menu', 'plegado', 'Plegado')}</span></div>` : ''}
         <div class="cfg-interruptor"><span>Animaciones<small>Quítalas si el ordenador va lento o te marean.</small></span>
           <span class="cfg-opciones">${op('animaciones', 'si', 'Con animaciones')}${op('animaciones', 'no', 'Sin animaciones')}</span></div>
@@ -176,11 +170,6 @@
       AP.fijar(b.dataset.clave, b.dataset.valor);
       if (b.dataset.clave === 'menu') { const m = document.getElementById('g-menu'); if (m) m.classList.toggle('plegado', b.dataset.valor === 'plegado'); }
       pintarApariencia(); avisar('Guardado');
-    }));
-    body.querySelectorAll('[data-interfaz]').forEach(b => b.addEventListener('click', async () => {
-      const nueva = b.dataset.interfaz === 'nueva';
-      if (nueva === enGlass()) return;
-      AP.poner('clasica', !nueva); await AP.guardar(); location.hash = ''; location.reload();
     }));
     const r = body.querySelector('[data-restablecer]');
     if (r) r.addEventListener('click', async () => { await AP.restablecer(); pintarApariencia(); avisar('Apariencia de siempre'); });

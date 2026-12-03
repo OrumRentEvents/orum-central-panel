@@ -23,7 +23,7 @@ ORUM Central es el panel de la empresa: junta en un sitio lo que viene de Rentma
 
 ## Mis accesos
 
-En el panel, pasa el ratón por cualquier apartado del menú y pulsa la estrella: aparecerá arriba de tu pantalla de inicio, en «Mis accesos». Se pueden arrastrar para ordenarlos. En la app móvil, el botón «Editar» del inicio sirve para elegir qué botones ves y en qué orden.
+En el panel, los accesos que ya tenías guardados salen arriba de tu pantalla de inicio, en «Mis accesos». Se pueden arrastrar para ordenarlos o quitar con la ×. Por ahora no se pueden añadir nuevos desde el panel: la estrella estaba en el menú del diseño clásico, que ya no existe. En la app móvil, el botón «Editar» del inicio sirve para elegir qué botones ves y en qué orden.
 
 ## Configuración y apariencia
 
@@ -31,14 +31,14 @@ En el menú, **Configuración → Todos los ajustes** reúne en tarjetas todo lo
 
 En **Configuración → Apariencia** cada persona elige cómo ve el panel. Los cambios se aplican al momento, se guardan en tu usuario (te siguen en cualquier ordenador) y no afectan a los demás. Puedes elegir:
 - **Modo:** claro u oscuro.
-- **Fondo:** la foto de cada módulo (liquid glass, en la interfaz nueva) o un color pastel liso: arena, salvia, cielo, lavanda, rosa, melocotón, menta o perla.
+- **Fondo:** la foto de cada módulo o un color pastel liso: arena, salvia, cielo, lavanda, rosa, melocotón, menta o perla.
 - **Tipo de letra:** la de siempre, moderna, clásica, redondeada o «lectura fácil», que distingue mejor números y letras parecidas.
 - **Tamaño del texto:** pequeño, normal, grande o muy grande. Amplía todo el panel por igual.
 - **Densidad de las tablas:** cómoda o compacta, que mete más filas en pantalla.
 - **Color de acento:** el de botones y selecciones (champán, azul, verde, burdeos o grafito).
-- **Más opciones:** quitar las animaciones y, si usas la interfaz nueva, cambiar entre la nueva y la clásica o dejar el menú lateral plegado al entrar.
+- **Más opciones:** quitar las animaciones o dejar el menú lateral plegado al entrar. Desde diciembre de 2026 todos usan la misma interfaz; ya no existe el diseño clásico.
 
-El botón «Volver a la apariencia de siempre» lo deja todo como estaba. El modo oscuro de la interfaz nueva sigue también en el menú de tu nombre, arriba a la derecha.
+El botón «Volver a la apariencia de siempre» lo deja todo como estaba. El modo oscuro está también en el menú de tu nombre, arriba a la derecha.
 
 ## Chat por departamento
 

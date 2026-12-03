@@ -21,9 +21,9 @@ La idea general:
 
 **Importante:** lo que hagas hoy llega a Holded mañana a las 6:00. Si hace falta antes, en Financiero → Holded está el botón «Volcar ahora» (con la casilla «incluir también lo de hoy»).
 
-### Holded en la interfaz nueva (beta)
+### Holded dentro del panel
 
-Con la interfaz nueva, **Financiero → Holded** se abre dentro del panel (en el diseño clásico sigue abriéndose en otra pestaña). Tiene tres apartados:
+**Financiero → Holded** se abre dentro del panel. Tiene tres apartados:
 
 - **Resumen:** tarjetas con los gastos por aprobar, lo pendiente de pago en Holded (y lo vencido), las ventas por volcar y los avisos; el volcado de Rentman con «Volcar ahora», «Preparar facturas nuevas ahora» y «Comprobar conexión». Pulsa una tarjeta para ir a su lista.
 - **Gastos por aprobar:** al pulsar una factura se abre la misma ficha que en Facturas Proveedores (visor con zoom, proveedor, nº, importes, forma de pago, vehículo, notas) con un bloque **Holded** arriba: cuenta, fechas, pago y «Aceptar». Las **bloqueadas** se corrigen ahí mismo (nº, fecha, NIF, cuadro de IVA, total y la ficha del proveedor: IVA al 0 %, retención) con «Guardar y reintentar». Todas las facturas de gastos pendientes están en una lista, con filtros por estado (por aprobar, sin forma de pago, bloqueadas), por tipo (leasing, abono, sin pagar, con dudas, sin cuenta habitual), por mes y un buscador. Al pulsar una se abre su ficha con la factura al lado; al aceptarla pasa sola a la siguiente (también con las flechas ← →). Lo escrito en cada factura no se pierde.

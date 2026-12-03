@@ -115,7 +115,6 @@
   .usr-zona.con-ficha { grid-template-columns: minmax(0, 1fr); }
   .usr-ficha { position: static; max-height: none; }
 }
-html.ap-clasica.oscuro .usr-inicial, html.ap-clasica.oscuro .usr-punto { filter: invert(0.9) hue-rotate(180deg); }
 
 /* ── Pantallas compartidas con el móvil, dentro del panel (public/pantallas.js) ── */
 .pantalla.modp { background: transparent; min-height: 0; font-family: inherit; color: var(--s-tinta); }

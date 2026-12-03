@@ -2,7 +2,7 @@
    ORUM Central · Apariencia por usuario y Configuración (dic 2026)
    Lo aplica public/apariencia.js con clases en <html>:
      oscuro · ap-fondo · ap-letra · ap-tam · ap-compacto · ap-acento ·
-     ap-sin-animaciones · ap-clasica (se está viendo el diseño clásico)
+     ap-sin-animaciones
    y variables --ap-*. Va después de glass.css para poder ganarle.
    ================================================================ */
 
@@ -36,7 +36,6 @@ html.glass.oscuro.ap-acento {
   --g-sel-borde: color-mix(in srgb, var(--ap-acento) 55%, transparent);
   --accent-dark: color-mix(in srgb, var(--ap-acento) 60%, white);
 }
-html.ap-clasica.ap-acento .nav-subitem[style*="f3ead9"] { background: var(--accent-light) !important; border-left-color: var(--accent) !important; color: var(--accent-dark) !important; }
 
 /* ── Fondo de color pastel liso ── */
 html.glass.ap-fondo { --g-fondo: var(--ap-fondo-claro); }
@@ -44,17 +43,6 @@ html.glass.oscuro.ap-fondo { --g-fondo: var(--ap-fondo-oscuro); }
 html.glass.ap-fondo .g-foto { display: none; }
 html.glass.ap-fondo .g-fondo { background: var(--g-fondo); }
 html.glass.ap-fondo .g-fondo::after { background: transparent; }
-html.ap-clasica.ap-fondo body, html.ap-clasica.ap-fondo .main-content { background: var(--ap-fondo-claro); }
-html.ap-clasica.ap-fondo { --bg-main: var(--ap-fondo-claro); }
-
-/* ── Modo oscuro del diseño clásico ──
-   Sus pantallas llevan el blanco escrito a mano en cientos de sitios: se invierte
-   todo el panel y se devuelven a su color fotos, gráficos y mapas. */
-html.ap-clasica.oscuro { filter: invert(0.9) hue-rotate(180deg); background: #fff; }
-html.ap-clasica.oscuro img, html.ap-clasica.oscuro video, html.ap-clasica.oscuro canvas,
-html.ap-clasica.oscuro iframe, html.ap-clasica.oscuro svg image, html.ap-clasica.oscuro .leaflet-tile-pane,
-html.ap-clasica.oscuro [style*="background-image"], html.ap-clasica.oscuro .cfg-muestra, html.ap-clasica.oscuro .cfg-circulo { filter: invert(1) hue-rotate(180deg); }
-html.ap-clasica.oscuro .crown, html.ap-clasica.oscuro .crown-mini { filter: none; }
 
 /* ================================================================
    Configuración: portada, Apariencia, botón ⚙ y ventana lateral
