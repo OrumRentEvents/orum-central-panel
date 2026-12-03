@@ -1,6 +1,6 @@
 /* Sistema: Actividad y accesos (.act) y Usuarios (.usr), pintados dentro del panel.
    Usan los colores de la interfaz nueva si está puesta (--g-*) y los clásicos si no. */
-.actv, .usr, .pantalla.modp {
+.actv, .usr, .isa, .pantalla.modp {
   --s-papel: var(--g-tabla, #fff);
   --s-cabeza: var(--g-th, #f7f7f5);
   --s-tinta: var(--g-tinta, #1a1a18);
@@ -143,3 +143,38 @@ html.ap-clasica.oscuro .usr-inicial, html.ap-clasica.oscuro .usr-punto { filter:
 .pantalla.modp h2 { color: var(--s-tinta); }
 /* Capa de ventanas y avisos de cada pantalla: no ocupa sitio en la página (si no, sale un hueco blanco y otra barra) */
 .pantalla-capa { position: fixed !important; top: 0; left: 0; width: 0 !important; height: 0 !important; min-height: 0 !important; overflow: visible !important; border: 0 !important; background: none !important; z-index: 1000; padding: 0 !important; margin: 0 !important; }
+/* Servicios Isabella (dic 2026): pestañas subrayadas, tarjetas y campos como el resto del panel */
+.isa { color: var(--s-tinta); }
+.isa-intro { font-size: 13px; color: var(--s-suave); margin: 0 0 12px; }
+.isa-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--s-linea); margin-bottom: 18px; overflow-x: auto; scrollbar-width: none; }
+.isa-tabs::-webkit-scrollbar { display: none; }
+.isa-tab { flex-shrink: 0; background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 0 9px; font: inherit; font-size: 14px; color: var(--s-suave); cursor: pointer; white-space: nowrap; }
+.isa-tab:hover { color: var(--s-tinta); }
+.isa-tab.on { color: var(--s-tinta); font-weight: 600; border-bottom-color: var(--s-oro); }
+.isa-card { background: var(--s-papel); border: 1px solid var(--s-linea); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; }
+.isa-estrecha { max-width: 860px; }
+.isa-card-tit { font-size: 15px; font-weight: 600; margin: 0 0 14px; }
+.isa-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px 16px; }
+.isa label { display: block; font-size: 12px; font-weight: 500; color: var(--s-suave); margin-bottom: 5px; }
+.isa input:not([type=checkbox]), .isa select { width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border: 1px solid var(--s-borde); border-radius: 10px; background: var(--s-campo); color: var(--s-tinta); font: inherit; font-size: 14px; outline: none; box-shadow: none; }
+.isa input:not([type=checkbox]):focus, .isa select:focus { border-color: var(--s-oro); box-shadow: 0 0 0 3px rgba(184,149,106,.18); }
+.isa input:disabled { opacity: .5; }
+.isa-btn { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--s-borde); background: var(--s-papel); color: var(--s-tinta); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.isa-btn:hover { background: var(--s-hover); }
+.isa-btn.prim { background: var(--s-tinta); border-color: var(--s-tinta); color: #fff; margin-top: 16px; }
+.isa-filtros .isa-btn.prim { margin-top: 0; }
+.isa-btn.prim:hover { opacity: .88; }
+.isa-btn.mini { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+.isa-btn.peligro { color: #A32D2D; border-color: #edd0d0; }
+.isa-filtros { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+.isa-filtros input:not([type=checkbox]), .isa-filtros select { width: auto; min-width: 170px; }
+.isa-filtros > div { min-width: 170px; }
+.isa .isa-check { display: inline-flex; align-items: center; gap: 8px; height: 38px; margin: 0; font-size: 13px; color: var(--s-tinta); font-weight: 400; cursor: pointer; white-space: nowrap; }
+.isa-check input { width: 16px; height: 16px; accent-color: var(--s-oro); margin: 0; }
+.isa-tabla { background: var(--s-papel); border: 1px solid var(--s-linea); border-radius: 14px; overflow-x: auto; margin-bottom: 18px; }
+.isa-tabla table { margin: 0; }
+.isa-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; max-width: 860px; }
+.isa-kpi { background: var(--s-papel); border: 1px solid var(--s-linea); border-radius: 12px; padding: 12px 14px; }
+.isa-resultado { background: var(--s-cabeza); }
+.isa-sub { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.isa-total { margin-top: 16px; background: var(--s-tinta); color: #fff; border-radius: 14px; padding: 16px 18px; max-width: 320px; }

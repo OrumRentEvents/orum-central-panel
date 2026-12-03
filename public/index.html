@@ -189,11 +189,6 @@
   .search-box::before {
     content: "🔍"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; opacity: 0.5;
   }
-  /* Los formularios de Servicios Isabella usan grid (a diferencia del resto
-     del panel, que usa filas flex) - sin esto los inputs/selects se quedan a
-     su ancho natural (pequeño) dentro de columnas de grid mucho más anchas,
-     y el formulario sale descuadrado/apretado. */
-  #isabella-panel input, #isabella-panel select { width: 100%; }
   .loading-text { color: var(--gray-400); font-size: 13px; padding: 2rem 0; }
   select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 2px; font-size: 13px; background: #fff; color: var(--text-primary); }
   .pnc-filtro-btn { font-size:13px; padding:6px 14px; border-radius:2px; background:#fff; color:var(--text-secondary); border:1px solid var(--border); cursor:pointer; }
@@ -239,7 +234,7 @@
 <script src="glass.js?v=19"></script>
 <link rel="stylesheet" href="apariencia.css?v=3">
 <script src="configuracion.js?v=3"></script>
-<link rel="stylesheet" href="sistema.css?v=10">
+<link rel="stylesheet" href="sistema.css?v=11">
 <script src="actividad-modulo.js?v=2"></script>
 <script src="pantallas.js?v=2"></script>
 <script src="incidencia-boton.js?v=2"></script>
@@ -8989,12 +8984,14 @@ function pintarIsabellaShell() {
     ...(admin ? [{ id: 'comparativa', label: 'Comparativa' }, { id: 'tarifas', label: 'Tarifas' }] : [])
   ];
   const tabsHtml = tabs.map(t => `
-    <button onclick="cambiarPestanaIsabella('${t.id}')" style="padding:8px 16px; border-radius:4px; border:1px solid ${ISABELLA_TAB === t.id ? 'var(--accent)' : 'var(--border)'}; background:${ISABELLA_TAB === t.id ? 'var(--accent-light)' : '#fff'}; color:${ISABELLA_TAB === t.id ? 'var(--accent-dark)' : 'var(--text-secondary)'}; cursor:pointer; font-size:13px; font-weight:${ISABELLA_TAB === t.id ? '600' : '400'};">${t.label}</button>
+    <button class="isa-tab${ISABELLA_TAB === t.id ? ' on' : ''}" onclick="cambiarPestanaIsabella('${t.id}')">${t.label}</button>
   `).join('');
   body.innerHTML = `
-    <p style="font-size:13px; color:var(--gray-400); margin:0 0 1rem;">Apoyo logístico y de personal de ORUM a las empresas del grupo Isabella: cálculo, registro y liquidación mensual.</p>
-    <div style="display:flex; gap:8px; margin-bottom:1.25rem; flex-wrap:wrap;">${tabsHtml}</div>
+    <div class="isa">
+    <p class="isa-intro">Apoyo logístico y de personal de ORUM a las empresas del grupo Isabella: cálculo, registro y liquidación mensual.</p>
+    <div class="isa-tabs">${tabsHtml}</div>
     <div id="isabella-panel"></div>
+    </div>
   `;
   renderIsabellaTab();
 }
@@ -9014,9 +9011,9 @@ function renderIsabellaTab() {
 function renderIsabellaCalculadora() {
   const panel = document.getElementById('isabella-panel');
   panel.innerHTML = `
-    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; max-width:760px;">
+    <div class="isa-card isa-estrecha"><div class="isa-campos">
       <div>
-        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Tipo de servicio</label>
+        <label>Tipo de servicio</label>
         <select id="ic-tiposervicio" onchange="isabellaToggleTipo('ic'); calcularIsabella();">
           <option value="vehiculo">Transporte con vehículo</option>
           <option value="personal">Solo personal (montaje, lavandería...)</option>
@@ -9024,7 +9021,7 @@ function renderIsabellaCalculadora() {
         </select>
       </div>
       <div id="ic-field-vehiculo">
-        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Tipo de vehículo</label>
+        <label>Tipo de vehículo</label>
         <select id="ic-vehiculo" onchange="calcularIsabella()">
           <option value="1">Camión Azul</option>
           <option value="2" selected>Camión 3.500 Kg</option>
@@ -9032,23 +9029,23 @@ function renderIsabellaCalculadora() {
         </select>
       </div>
       <div id="ic-field-km">
-        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Kilómetros estimados</label>
+        <label>Kilómetros estimados</label>
         <input type="number" id="ic-km" value="100" min="0" oninput="calcularIsabella()">
       </div>
       <div id="ic-field-litros">
-        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Litros repostados</label>
+        <label>Litros repostados</label>
         <input type="number" id="ic-litros" value="30" min="0" step="0.1" oninput="calcularIsabella()">
       </div>
       <div id="ic-field-personas">
-        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Nº de personas</label>
+        <label>Nº de personas</label>
         <input type="number" id="ic-personas" value="1" min="1" oninput="calcularIsabella()">
       </div>
       <div id="ic-field-horas">
-        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Horas por persona</label>
+        <label>Horas por persona</label>
         <input type="number" id="ic-horas" value="4" min="0" step="0.5" oninput="calcularIsabella()">
       </div>
-    </div>
-    <div style="margin-top:1.25rem; background:#f7f6f2; border-radius:8px; padding:1.25rem; max-width:760px;">
+    </div></div>
+    <div class="isa-card isa-resultado isa-estrecha">
       <div style="font-size:30px; font-weight:600;" id="ic-total">— <span style="font-size:14px; font-weight:400; color:var(--gray-400);">importe a facturar</span></div>
       <div id="ic-breakdown" style="display:none; margin-top:12px; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px;"></div>
     </div>
@@ -9113,12 +9110,12 @@ function calcularIsabella() {
         const bd = document.getElementById('ic-breakdown');
         bd.style.display = 'grid';
         bd.innerHTML = tipo === 'combustible'
-          ? `<div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px;"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Combustible (${litros} L)</div><div style="font-size:15px; font-weight:600;">${euros(data.combustible)}</div></div>`
+          ? `<div class="isa-kpi"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Combustible (${litros} L)</div><div style="font-size:15px; font-weight:600;">${euros(data.combustible)}</div></div>`
           : `
-          <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px;"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Combustible</div><div style="font-size:15px; font-weight:600;">${euros(data.combustible)}</div></div>
-          <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px;"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Desgaste vehículo</div><div style="font-size:15px; font-weight:600;">${euros(data.desgaste)}</div></div>
-          <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px;"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Mano de obra</div><div style="font-size:15px; font-weight:600;">${euros(data.manoObra)}</div></div>
-          <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px;"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Coste real</div><div style="font-size:15px; font-weight:600;">${euros(data.costeNOE)}</div></div>
+          <div class="isa-kpi"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Combustible</div><div style="font-size:15px; font-weight:600;">${euros(data.combustible)}</div></div>
+          <div class="isa-kpi"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Desgaste vehículo</div><div style="font-size:15px; font-weight:600;">${euros(data.desgaste)}</div></div>
+          <div class="isa-kpi"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Mano de obra</div><div style="font-size:15px; font-weight:600;">${euros(data.manoObra)}</div></div>
+          <div class="isa-kpi"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Coste real</div><div style="font-size:15px; font-weight:600;">${euros(data.costeNOE)}</div></div>
         `;
       }
     } catch (err) { document.getElementById('ic-total').innerHTML = 'Error de conexión'; }
@@ -9129,15 +9126,15 @@ function calcularIsabella() {
 function renderIsabellaRegistro() {
   const panel = document.getElementById('isabella-panel');
   panel.innerHTML = `
-    <div style="background:#f7f6f2; border-radius:8px; padding:1.25rem; margin-bottom:1.25rem;">
-      <p style="font-size:13px; font-weight:600; margin:0 0 12px;">Registrar servicio prestado</p>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; max-width:900px;">
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Fecha</label><input type="date" id="ir-fecha"></div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Empresa</label>
+    <div class="isa-card">
+      <p class="isa-card-tit">Registrar servicio prestado</p>
+      <div class="isa-campos">
+        <div><label>Fecha</label><input type="date" id="ir-fecha"></div>
+        <div><label>Empresa</label>
           <select id="ir-empresa">${ISABELLA_EMPRESAS.map(e => `<option>${e}</option>`).join('')}<option>Otra</option></select>
         </div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Nº pedido / referencia</label><input type="text" id="ir-pedido" placeholder="SO2401349"></div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Tipo de servicio</label>
+        <div><label>Nº pedido / referencia</label><input type="text" id="ir-pedido" placeholder="SO2401349"></div>
+        <div><label>Tipo de servicio</label>
           <select id="ir-tiposervicio" onchange="isabellaToggleTipo('ir')">
             <option value="vehiculo">Transporte con vehículo</option>
             <option value="personal">Solo personal (montaje, lavandería...)</option>
@@ -9145,7 +9142,7 @@ function renderIsabellaRegistro() {
           </select>
         </div>
         <div id="ir-field-vehnombre">
-          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Vehículo</label>
+          <label>Vehículo</label>
           <select id="ir-vehnombre-select" onchange="isabellaOnVehiculoSelect()">
             <option value="">Selecciona...</option>
             ${VEHICULOS_ORUM_FACTURAS.map(v => `<option value="${escHtml(v.label)}">${escHtml(v.label)}</option>`).join('')}
@@ -9153,25 +9150,25 @@ function renderIsabellaRegistro() {
           </select>
           <input type="text" id="ir-vehnombre" placeholder="¿Qué vehículo?" style="display:none; margin-top:6px;">
         </div>
-        <div id="ir-field-vehiculo"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Tipo de vehículo</label>
+        <div id="ir-field-vehiculo"><label>Tipo de vehículo</label>
           <select id="ir-vehiculo"><option value="1">Camión Azul</option><option value="2" selected>Camión 3.500 Kg</option><option value="3">Furgoneta</option></select>
         </div>
-        <div id="ir-field-km"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Kilómetros recorridos</label><input type="number" id="ir-km" value="0" min="0"></div>
-        <div id="ir-field-litros"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Litros repostados</label><input type="number" id="ir-litros" value="0" min="0" step="0.1"></div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Personal / conductor</label><input type="text" id="ir-personal" placeholder="Juan, Leo..."></div>
-        <div id="ir-field-personas"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Nº de personas ese día</label><input type="number" id="ir-personas" value="1" min="1"></div>
-        <div id="ir-field-horas"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Horas por persona</label><input type="number" id="ir-horas" value="0" min="0" step="0.5"></div>
-        <div style="grid-column:1/-1;"><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">¿En qué ha consistido el servicio? / Notas</label><input type="text" id="ir-desc" placeholder="Montaje mobil home cliente X, día 1 de 2 · repostaje furgo NDL para reparto..."></div>
+        <div id="ir-field-km"><label>Kilómetros recorridos</label><input type="number" id="ir-km" value="0" min="0"></div>
+        <div id="ir-field-litros"><label>Litros repostados</label><input type="number" id="ir-litros" value="0" min="0" step="0.1"></div>
+        <div><label>Personal / conductor</label><input type="text" id="ir-personal" placeholder="Juan, Leo..."></div>
+        <div id="ir-field-personas"><label>Nº de personas ese día</label><input type="number" id="ir-personas" value="1" min="1"></div>
+        <div id="ir-field-horas"><label>Horas por persona</label><input type="number" id="ir-horas" value="0" min="0" step="0.5"></div>
+        <div style="grid-column:1/-1;"><label>¿En qué ha consistido el servicio? / Notas</label><input type="text" id="ir-desc" placeholder="Montaje mobil home cliente X, día 1 de 2 · repostaje furgo NDL para reparto..."></div>
       </div>
-      <button id="ir-add-btn" onclick="isabellaAnadirServicio()" style="margin-top:14px; padding:9px 20px; border-radius:4px; border:none; background:#1a1a18; color:#fff; cursor:pointer; font-size:13px; font-weight:500;">Añadir al registro</button>
+      <button id="ir-add-btn" onclick="isabellaAnadirServicio()" class="isa-btn prim">Añadir al registro</button>
       <span id="ir-add-estado" style="font-size:12px; margin-left:10px;"></span>
     </div>
-    <div style="display:flex; gap:8px; margin-bottom:1rem; align-items:flex-end; flex-wrap:wrap;">
-      <select id="ir-filtro-empresa" onchange="isabellaCargarTabla()" style="width:auto;"><option value="">Empresa: Todas</option>${ISABELLA_EMPRESAS.map(e => `<option>${e}</option>`).join('')}</select>
+    <div class="isa-filtros">
+      <select id="ir-filtro-empresa" onchange="isabellaCargarTabla()"><option value="">Empresa: Todas</option>${ISABELLA_EMPRESAS.map(e => `<option>${e}</option>`).join('')}</select>
       <input type="month" id="ir-filtro-mes" onchange="isabellaCargarTabla()">
-      <label style="font-size:13px; display:flex; align-items:center; gap:6px;"><input type="checkbox" id="ir-filtro-todos" onchange="isabellaCargarTabla()"> Ver todos los meses</label>
-      <button onclick="isabellaCargarTabla()" style="padding:7px 14px; border-radius:4px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:13px;">Actualizar</button>
-      <button onclick="isabellaExportarCSV()" style="padding:7px 14px; border-radius:4px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:13px;">Exportar CSV</button>
+      <label class="isa-check"><input type="checkbox" id="ir-filtro-todos" onchange="isabellaCargarTabla()"> Ver todos los meses</label>
+      <button onclick="isabellaCargarTabla()" class="isa-btn">Actualizar</button>
+      <button onclick="isabellaExportarCSV()" class="isa-btn">Exportar CSV</button>
     </div>
     <div id="ir-tabla-wrap"><p class="loading-text">Cargando...</p></div>
   `;
@@ -9220,12 +9217,12 @@ function isabellaPintarTabla(list) {
       <td><strong>${euros(s.importe)}</strong></td>
       <td>${s.desc || '—'}</td>
       <td>${s.creadoPor || '—'}</td>
-      <td><button onclick="isabellaDuplicarServicio('${s.id}')" style="background:#fff; color:#1a1a18; border:1px solid var(--border); border-radius:4px; padding:4px 8px; font-size:11px; cursor:pointer;">Duplicar</button></td>
-      ${admin ? `<td>${euros(s.costeNOE)}</td><td>${euros(s.beneficio)}</td><td><button onclick="isabellaBorrarServicio('${s.id}')" style="background:#fff; color:#A32D2D; border:1px solid #edd0d0; border-radius:4px; padding:4px 8px; font-size:11px; cursor:pointer;">Eliminar</button></td>` : ''}
+      <td><button onclick="isabellaDuplicarServicio('${s.id}')" class="isa-btn mini">Duplicar</button></td>
+      ${admin ? `<td>${euros(s.costeNOE)}</td><td>${euros(s.beneficio)}</td><td><button onclick="isabellaBorrarServicio('${s.id}')" class="isa-btn mini peligro">Eliminar</button></td>` : ''}
     </tr>
   `).join('');
   wrap.innerHTML = `
-    <div style="overflow-x:auto;">
+    <div class="isa-tabla">
     <table><thead><tr>
       <th>Fecha</th><th>Empresa</th><th>Pedido</th><th>Vehículo</th><th>Personal</th><th>Nº pers.</th><th>Km</th><th>Litros</th><th>Horas/pers.</th><th>Importe</th><th>Descripción</th><th>Registrado por</th><th></th>
       ${admin ? '<th>Coste real</th><th>Beneficio</th><th></th>' : ''}
@@ -9327,12 +9324,12 @@ function isabellaExportarCSV() {
 function renderIsabellaInforme() {
   const panel = document.getElementById('isabella-panel');
   panel.innerHTML = `
-    <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:1.25rem;">
-      <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Empresa</label>
+    <div class="isa-filtros isa-card">
+      <div><label>Empresa</label>
         <select id="ii-empresa">${ISABELLA_EMPRESAS.map(e => `<option>${e}</option>`).join('')}</select>
       </div>
-      <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Mes</label><input type="month" id="ii-mes"></div>
-      <button onclick="isabellaGenerarInforme()" style="padding:9px 20px; border-radius:4px; border:none; background:#1a1a18; color:#fff; cursor:pointer; font-size:13px; font-weight:500;">Generar informe</button>
+      <div><label>Mes</label><input type="month" id="ii-mes"></div>
+      <button onclick="isabellaGenerarInforme()" class="isa-btn prim">Generar informe</button>
     </div>
     <div id="ii-report"></div>
   `;
@@ -9365,13 +9362,13 @@ async function isabellaGenerarInforme() {
     wrap.innerHTML = `
       <p style="font-size:15px; font-weight:600; margin:0 0 4px;">Liquidación · ${empresa} · ${nombreMes}</p>
       <p style="font-size:13px; color:var(--gray-400); margin:0 0 14px;">Servicios logísticos y de personal prestados por ORUM Rent &amp; Events a ${empresa}.</p>
-      <div style="overflow-x:auto;"><table><thead><tr><th>Fecha</th><th>Pedido</th><th>Vehículo</th><th>Personal</th><th>Nº pers.</th><th>Km</th><th>Litros</th><th>Horas/pers.</th><th>Importe</th><th>Descripción</th></tr></thead><tbody>${filas}</tbody></table></div>
-      <div style="margin-top:16px; background:#1a1a18; color:#fff; border-radius:8px; padding:16px; max-width:320px;">
+      <div class="isa-tabla"><table><thead><tr><th>Fecha</th><th>Pedido</th><th>Vehículo</th><th>Personal</th><th>Nº pers.</th><th>Km</th><th>Litros</th><th>Horas/pers.</th><th>Importe</th><th>Descripción</th></tr></thead><tbody>${filas}</tbody></table></div>
+      <div class="isa-total">
         <div style="font-size:11px; color:#cbb98a; text-transform:uppercase;">Total a facturar a ${empresa}</div>
         <div style="font-size:22px; font-weight:700;">${euros(total)}</div>
       </div>
       <div style="margin-top:14px; display:flex; gap:10px;">
-        <button onclick="window.print()" style="padding:8px 16px; border-radius:4px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:13px;">Imprimir / Guardar PDF</button>
+        <button onclick="window.print()" class="isa-btn">Imprimir / Guardar PDF</button>
       </div>
     `;
   } catch (err) { wrap.innerHTML = '<p class="loading-text">Error de conexión</p>'; }
@@ -9397,15 +9394,15 @@ async function renderIsabellaComparativa() {
       return `<tr><td>${nombre}</td><td>${d.servicios}</td><td>${euros(d.ingresos)}</td><td>${euros(d.gastos)}</td><td><strong>${euros(d.ingresos - d.gastos)}</strong></td></tr>`;
     }).join('');
     panel.innerHTML = `
-      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:1.5rem; max-width:760px;">
-        <div style="background:#f7f6f2; border-radius:8px; padding:1rem;"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Ingresos totales</div><div style="font-size:20px; font-weight:700;">${euros(data.totalIngresos)}</div></div>
-        <div style="background:#f7f6f2; border-radius:8px; padding:1rem;"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Gastos totales</div><div style="font-size:20px; font-weight:700;">${euros(data.totalGastos)}</div></div>
-        <div style="background:#f7f6f2; border-radius:8px; padding:1rem;"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Beneficio</div><div style="font-size:20px; font-weight:700;">${euros(beneficio)}</div></div>
+      <div class="isa-kpis">
+        <div class="isa-kpi"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Ingresos totales</div><div style="font-size:20px; font-weight:700;">${euros(data.totalIngresos)}</div></div>
+        <div class="isa-kpi"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Gastos totales</div><div style="font-size:20px; font-weight:700;">${euros(data.totalGastos)}</div></div>
+        <div class="isa-kpi"><div style="font-size:11px; color:var(--gray-400); text-transform:uppercase;">Beneficio</div><div style="font-size:20px; font-weight:700;">${euros(beneficio)}</div></div>
       </div>
-      <p style="font-size:14px; font-weight:600; margin:0 0 8px;">Por empresa</p>
-      <div style="overflow-x:auto; margin-bottom:1.5rem;"><table><thead><tr><th>Empresa</th><th>Servicios</th><th>Ingresos</th><th>Gastos</th><th>Beneficio</th></tr></thead><tbody>${filasEmpresa || '<tr><td colspan="5" class="loading-text">Sin datos todavía.</td></tr>'}</tbody></table></div>
-      <p style="font-size:14px; font-weight:600; margin:0 0 8px;">Por mes</p>
-      <div style="overflow-x:auto;"><table><thead><tr><th>Mes</th><th>Servicios</th><th>Ingresos</th><th>Gastos</th><th>Beneficio</th></tr></thead><tbody>${filasMes || '<tr><td colspan="5" class="loading-text">Sin datos todavía.</td></tr>'}</tbody></table></div>
+      <p class="isa-sub">Por empresa</p>
+      <div class="isa-tabla"><table><thead><tr><th>Empresa</th><th>Servicios</th><th>Ingresos</th><th>Gastos</th><th>Beneficio</th></tr></thead><tbody>${filasEmpresa || '<tr><td colspan="5" class="loading-text">Sin datos todavía.</td></tr>'}</tbody></table></div>
+      <p class="isa-sub">Por mes</p>
+      <div class="isa-tabla"><table><thead><tr><th>Mes</th><th>Servicios</th><th>Ingresos</th><th>Gastos</th><th>Beneficio</th></tr></thead><tbody>${filasMes || '<tr><td colspan="5" class="loading-text">Sin datos todavía.</td></tr>'}</tbody></table></div>
     `;
   } catch (err) { panel.innerHTML = '<p class="loading-text">Error de conexión</p>'; }
 }
@@ -9421,17 +9418,17 @@ async function renderIsabellaTarifas() {
     const c = data.config;
     panel.innerHTML = `
       <p style="font-size:13px; color:var(--gray-400); margin:0 0 1rem; max-width:600px;">Ajusta estas tarifas si cambian los costes reales; se aplican a partir de ese momento a la calculadora y al registro.</p>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; max-width:760px;">
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Precio combustible (€/L)</label><input type="number" id="it-fuel" step="0.01" value="${c.fuelPrice}"></div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Consumo Camión Azul (L/100km)</label><input type="number" id="it-c1" step="0.1" value="${c.consumo1}"></div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Consumo Camión 3.500 Kg (L/100km)</label><input type="number" id="it-c2" step="0.1" value="${c.consumo2}"></div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Consumo Furgoneta (L/100km)</label><input type="number" id="it-c3" step="0.1" value="${c.consumo3}"></div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Desgaste vehículo (€/km)</label><input type="number" id="it-wear" step="0.01" value="${c.wear}"></div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Mano de obra (€/hora/persona)</label><input type="number" id="it-labor" step="0.1" value="${c.labor}"></div>
-        <div><label style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Margen sobre coste (%)</label><input type="number" id="it-margin" step="1" value="${c.marginPct}"></div>
-      </div>
+      <div class="isa-card isa-estrecha"><div class="isa-campos">
+        <div><label>Precio combustible (€/L)</label><input type="number" id="it-fuel" step="0.01" value="${c.fuelPrice}"></div>
+        <div><label>Consumo Camión Azul (L/100km)</label><input type="number" id="it-c1" step="0.1" value="${c.consumo1}"></div>
+        <div><label>Consumo Camión 3.500 Kg (L/100km)</label><input type="number" id="it-c2" step="0.1" value="${c.consumo2}"></div>
+        <div><label>Consumo Furgoneta (L/100km)</label><input type="number" id="it-c3" step="0.1" value="${c.consumo3}"></div>
+        <div><label>Desgaste vehículo (€/km)</label><input type="number" id="it-wear" step="0.01" value="${c.wear}"></div>
+        <div><label>Mano de obra (€/hora/persona)</label><input type="number" id="it-labor" step="0.1" value="${c.labor}"></div>
+        <div><label>Margen sobre coste (%)</label><input type="number" id="it-margin" step="1" value="${c.marginPct}"></div>
+      </div></div>
       <p style="font-size:12px; color:var(--gray-400); margin:10px 0 0; max-width:600px;">El tipo de servicio "Combustible" se calcula como litros repostados × Precio combustible (€/L) de arriba, sin margen — es un suministro repercutido a precio de coste, no un servicio de ORUM.</p>
-      <button onclick="isabellaGuardarTarifas()" style="margin-top:16px; padding:9px 20px; border-radius:4px; border:none; background:#1a1a18; color:#fff; cursor:pointer; font-size:13px; font-weight:500;">Guardar tarifas</button>
+      <button onclick="isabellaGuardarTarifas()" class="isa-btn prim">Guardar tarifas</button>
       <span id="it-estado" style="font-size:12px; margin-left:10px;"></span>
     `;
   } catch (err) { panel.innerHTML = '<p class="loading-text">Error de conexión</p>'; }
