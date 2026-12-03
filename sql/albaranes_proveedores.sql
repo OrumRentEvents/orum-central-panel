@@ -33,3 +33,9 @@ alter table albaranes_proveedores enable row level security;
 
 -- Números de albarán que cita la factura (los lee la IA) para proponer el cruce.
 alter table facturas_proveedores add column if not exists albaranes text[];
+
+-- El archivo del albarán se guarda con origen 'albaran' (aplicado el 3 dic 2026
+-- tras el primer intento real: la comprobación solo admitía 'panel' y 'drive').
+alter table facturas_proveedores_archivos drop constraint if exists facturas_proveedores_archivos_origen_check;
+alter table facturas_proveedores_archivos add constraint facturas_proveedores_archivos_origen_check
+  check (origen = any (array['panel'::text, 'drive'::text, 'albaran'::text]));
