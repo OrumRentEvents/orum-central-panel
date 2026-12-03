@@ -403,7 +403,7 @@ var BOTONES = [
   { id: 'solicitudes', titulo: 'Solicitudes', sub: 'Vacaciones, descansos y permisos por revisar', roles: ['Direccion'], href: '/solicitudes', soloUsuario: 'sergio' },
   { id: 'fichajes', titulo: 'Fichajes', sub: 'Quién está trabajando, correcciones y registro', roles: ['Direccion', 'Logistica'], href: '/fichajes', soloUsuario: ['sergio', 'leo'] },
   { id: 'preparacion', titulo: 'Preparación', sub: 'Material por proyecto: almacén, lavandería y office', roles: ['Direccion', 'Logistica'], href: '/preparacion' },
-  { id: 'factura', titulo: 'Subir factura', sub: 'Foto o PDF de una factura de proveedor', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaFactura(); } },
+  { id: 'factura', titulo: 'Subir factura o albarán', sub: 'Foto o PDF de una factura o un albarán de proveedor', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaFactura(); } },
   { id: 'rutas', titulo: 'Rutas', sub: 'Entregas y recogidas', roles: ['Direccion', 'Logistica', 'Comercial'], href: '/rutas.html' },
   { id: 'mantenimiento', titulo: 'Mantenimiento', sub: 'Material de especial cuidado y chill out, próximos 15 días', roles: ['Direccion', 'Logistica'], href: '/mantenimiento' },
   { id: 'recuperacion', titulo: 'Material recuperado', sub: 'Lo que vuelve al almacén y los cargos que se quitan', roles: ['Direccion', 'Logistica', 'Contabilidad', 'Comercial'], href: '/recuperacion' },
@@ -887,10 +887,23 @@ function cargarListaIsabella() {
 // antes (lado largo 2400 px, JPEG), que desde el móvil pesan mucho.
 var subidas = [];
 var subiendo = false;
+// (3 dic 2026) Factura o albarán: el albarán queda pendiente hasta que llegue
+// la factura del proveedor y se cruce con ella en el panel. No cuenta como gasto.
+var tipoSubida = 'factura';
+function elegirTipoSubida(t) {
+  tipoSubida = t;
+  document.querySelectorAll('#f-tipo button').forEach(function (b) { b.classList.toggle('on', b.dataset.tipo === t); });
+  document.getElementById('f-nota-alb').style.display = t === 'albaran' ? '' : 'none';
+}
 function pantallaFactura() {
-  abrirPantalla('Subir factura');
+  abrirPantalla('Subir factura o albarán');
   subidas = [];
+  tipoSubida = 'factura';
   document.getElementById('cuerpo').innerHTML =
+    '<div class="campo"><label>¿Qué subes?</label><div class="segmentos" id="f-tipo">' +
+      '<button data-tipo="factura" class="on" onclick="elegirTipoSubida(\'factura\')">Factura</button>' +
+      '<button data-tipo="albaran" onclick="elegirTipoSubida(\'albaran\')">Albarán</button></div></div>' +
+    '<div class="nota" id="f-nota-alb" style="display:none">El albarán queda pendiente hasta que llegue la factura del proveedor. No hace falta poner forma de pago.</div>' +
     '<div class="acciones">' +
       '<button class="accion" onclick="document.getElementById(\'in-camara\').click()">' + ICONOS.factura + 'Hacer foto</button>' +
       '<button class="accion sec" onclick="document.getElementById(\'in-archivo\').click()">' + ICONOS.archivo + 'Elegir PDF o foto</button>' +
@@ -924,7 +937,7 @@ function pintarSubidas() {
   cont.innerHTML = subidas.map(function (x, i) {
     var mini = x.vista ? '<img src="' + x.vista + '" alt="">' : '<div class="pdf">PDF</div>';
     var quitar = (x.estado === 'pendiente' || x.estado === 'error') && !subiendo ? '<button class="quitar" onclick="subidas.splice(' + i + ',1); pintarSubidas();" aria-label="Quitar">×</button>' : '';
-    return '<div class="item ' + x.estado + '">' + mini + '<div class="txt"><div class="nom">' + esc(x.file.name) + '</div><div class="est">' + x.mensaje + '</div>' + (x.completar ? htmlCompletar(x.completar, i) : '') + '</div>' + quitar + '</div>';
+    return '<div class="item ' + x.estado + '">' + mini + '<div class="txt"><div class="nom">' + (x.tipo === 'albaran' ? '<b>Albarán</b> · ' : '') + esc(x.file.name) + '</div><div class="est">' + x.mensaje + '</div>' + (x.completar ? htmlCompletar(x.completar, i) : '') + '</div>' + quitar + '</div>';
   }).join('');
   var hay = subidas.some(function (x) { return x.estado === 'pendiente'; });
   var btn = document.getElementById('f-enviar');
@@ -1002,15 +1015,20 @@ async function enviarFacturas() {
   subiendo = true;
   var proveedor = document.getElementById('f-proveedor').value.trim();
   for (var x of subidas.filter(function (y) { return y.estado === 'pendiente'; })) {
-    x.estado = 'subiendo'; x.mensaje = 'Subiendo y leyendo con la IA…'; pintarSubidas();
+    x.estado = 'subiendo'; x.tipo = tipoSubida; x.mensaje = 'Subiendo y leyendo con la IA…'; pintarSubidas();
     try {
       var fd = new FormData();
       fd.append('archivo', await prepararArchivo(x.file));
       fd.append('proveedor', proveedor);
+      fd.append('tipo', x.tipo);
       var r = await fetch('/api/facturas-proveedores/subir', { method: 'POST', body: fd });
       var d = await r.json().catch(function () { return { error: 'El servidor respondió ' + r.status }; });
       if (r.status === 401) { x.estado = 'pendiente'; x.mensaje = 'La sesión ha caducado: vuelve a entrar y pulsa Subir otra vez'; subiendo = false; pintarSubidas(); return arrancar(); }
-      if (d.duplicada) { x.estado = 'duplicada'; x.mensaje = 'Ya estaba subida (' + esc(d.proveedor) + ' nº ' + esc(d.numero || '') + '): no se ha guardado otra vez'; }
+      if (d.ok && d.tipo === 'albaran') {
+        var la = d.lectura || {};
+        x.estado = 'ok';
+        x.mensaje = 'Pendiente de factura · <b>' + esc(d.proveedor) + '</b>' + (d.proveedor_nuevo ? ' (nuevo)' : '') + ' · nº ' + esc(la.numero || '—') + ' · ' + esc(la.fecha || '') + (la.total ? ' · ' + euros(la.total) : '');
+      } else if (d.duplicada) { x.estado = 'duplicada'; x.mensaje = 'Ya estaba subida (' + esc(d.proveedor) + ' nº ' + esc(d.numero || '') + '): no se ha guardado otra vez'; }
       else if (!r.ok || d.error) { x.estado = 'error'; x.mensaje = esc(d.error || 'Error'); }
       else if (d.adjuntado) { x.estado = 'ok'; x.mensaje = 'Ya estaba cargada sin archivo: se le ha adjuntado esta (' + esc(d.proveedor) + ')'; }
       else {
@@ -1018,6 +1036,7 @@ async function enviarFacturas() {
         x.estado = 'ok';
         x.mensaje = '<b>' + esc(d.proveedor) + '</b>' + (d.proveedor_nuevo ? ' (nuevo)' : '') + ' · nº ' + esc(l.numero || '—') + ' · ' + esc(l.fecha || '') + ' · ' + euros(l.total) + (l.confianza === 'baja' ? '<br>⚠ Lectura dudosa: la revisarán en el panel' : '');
         x.completar = { fileId: d.fileId, formaPago: '', esVehiculo: !!d.es_vehiculo, matricula: d.matricula_sugerida || '', otro: false };
+        if (d.albaranes && d.albaranes.pendientes) x.mensaje += '<br>📦 Este proveedor tiene ' + d.albaranes.pendientes + ' albarán(es) pendiente(s): se cruzarán con esta factura en el panel';
       }
     } catch (e) { x.estado = 'error'; x.mensaje = 'Sin conexión: ' + esc(e.message); }
     pintarSubidas();

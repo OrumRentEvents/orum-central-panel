@@ -2,7 +2,7 @@
 
 Logística y almacén trabajan desde ORUM Central: preparación del material, rutas, mantenimiento, vehículos, extras, incidencias y material recuperado. Rentman sigue siendo el origen: proyectos, fechas, direcciones y material se cambian allí y ORUM Central los copia solo en segundos.
 
-Con el rol Logística ves en el panel: Logística (Inicio, Servicios Extra, Servicios Isabella, Rutas, estadísticas de rutas, Preparación, Bolsa de horas y Facturas Proveedores para consultar), Mantenimiento, Vehículos, Calendario, Material recuperado, Incidencias y Chat (los chats de Office, Lavandería y Mantenimiento, y el chat Comercial con los comerciales, donde además llega cada aviso de cambio de proyecto completo). En cualquier chat, «✓ Visto» bajo un mensaje deja claro que lo has recibido. Al entrar se abre el Inicio de Logística. En la app móvil tienes Preparación, Rutas, Mantenimiento, Material recuperado, Chat, Avisos, Incidencias, Subir factura, Bolsa de horas, Servicios Isabella, Repostaje e Inventario garaje.
+Con el rol Logística ves en el panel: Logística (Inicio, Servicios Extra, Servicios Isabella, Rutas, estadísticas de rutas, Preparación, Bolsa de horas y Facturas Proveedores para consultar), Mantenimiento, Vehículos, Calendario, Material recuperado, Incidencias y Chat (los chats de Office, Lavandería y Mantenimiento, y el chat Comercial con los comerciales, donde además llega cada aviso de cambio de proyecto completo). En cualquier chat, «✓ Visto» bajo un mensaje deja claro que lo has recibido. Al entrar se abre el Inicio de Logística. En la app móvil tienes Preparación, Rutas, Mantenimiento, Material recuperado, Chat, Avisos, Incidencias, Subir factura o albarán, Bolsa de horas, Servicios Isabella, Repostaje e Inventario garaje.
 
 ## Rutina de trabajo
 
@@ -223,7 +223,9 @@ Logística ve y edita la ficha de cada vehículo. El responsable de vehículos e
 
 ## Facturas Proveedores (solo consulta)
 
-En **Logística → Facturas Proveedores** ves todas las facturas de proveedores: proveedor, importes, forma de pago, matrícula, el PDF y su historial. Es solo para mirar: no se puede cambiar ningún dato ni subir facturas desde esta pantalla. Si algo está mal (por ejemplo, falta la matrícula), avisa a Contabilidad. Las facturas se siguen subiendo desde la app → Subir factura.
+En **Logística → Facturas Proveedores** ves todas las facturas de proveedores: proveedor, importes, forma de pago, matrícula, el PDF y su historial. Es solo para mirar: no se puede cambiar ningún dato ni subir facturas desde esta pantalla. Si algo está mal (por ejemplo, falta la matrícula), avisa a Contabilidad. Las facturas se siguen subiendo desde la app → Subir factura o albarán.
+
+**Albaranes:** cuando un proveedor entrega mercancía con albarán y factura a final de mes, sube el albarán desde la app → «Subir factura o albarán» → **Albarán** (foto o PDF). Queda pendiente hasta que llegue la factura del proveedor; Contabilidad lo cruza con ella. El albarán no cuenta como gasto y no hace falta poner forma de pago.
 
 ### Facturas de taller por confirmar
 

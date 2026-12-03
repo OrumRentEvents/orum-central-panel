@@ -2638,6 +2638,9 @@ async function proveedorPorNombre(nombre) {
   const lista = await facturasDatos.proveedores();
   return lista.find(p => nombreBaseProveedor(p) === base) || null;
 }
+// Albaranes (3 dic 2026): se suben por el mismo sitio con tipo=albaran y quedan
+// pendientes hasta cruzarlos con su factura. No cuentan como gasto. Ver lib/albaranes.js
+const albaranesModulo = require('./lib/albaranes')(app, { supabase, requiereLogin, bloquearComercial, soloLecturaLogistica, facturasArchivos, lecturaFacturas, proveedorPorNif, proveedorPorNombre });
 app.post('/api/facturas-proveedores/subir', requiereLogin, bloquearComercial, subidaFactura.single('archivo'), async (req, res) => {
   const archivo = req.file;
   if (!archivo) return res.status(400).json({ error: 'Falta el archivo' });
@@ -2649,6 +2652,15 @@ app.post('/api/facturas-proveedores/subir', requiereLogin, bloquearComercial, su
   const base64 = archivo.buffer.toString('base64');
   const fileId = 'SUP_' + require('crypto').randomUUID();
   const elegido = String((req.body && req.body.proveedor) || '').trim();
+  if (req.body && req.body.tipo === 'albaran') {
+    try {
+      const r = await albaranesModulo.subir({ base64, mime, nombreArchivo, proveedorElegido: elegido, usuario });
+      return res.status(r.status).json(r.body);
+    } catch (e) {
+      console.error('Error subiendo albarán:', e);
+      return res.status(422).json({ error: 'No se ha podido leer el albarán: ' + e.message });
+    }
+  }
   let lectura;
   try {
     lectura = await lecturaFacturas.leerYGuardar({ fileId, proveedor: elegido, nombreArchivo, base64, mime });
@@ -2687,6 +2699,7 @@ app.post('/api/facturas-proveedores/subir', requiereLogin, bloquearComercial, su
     res.json({
       ok: true, fileId, proveedor, proveedor_nuevo: proveedorNuevo, lineas: r.lineas_guardadas,
       lectura: { emisor: lectura.emisor_nombre, nif: lectura.nif, numero: lectura.numero, fecha: lectura.fecha, total: lectura.total, confianza: lectura.confianza, dudas: lectura.dudas },
+      albaranes: await albaranesModulo.resumenParaSubida(fileId), // albaranes pendientes que puede cubrir
       ...(await datosParaCompletarFactura(proveedor, lectura.matricula_leida))
     });
   } catch (e) {
@@ -2763,6 +2776,7 @@ app.delete('/api/facturas-proveedores/:fileId', requiereLogin, async (req, res) 
       const { error } = await supabase.from(tabla).delete().eq('file_id', fileId);
       if (error) throw new Error(tabla + ': ' + error.message);
     }
+    await albaranesModulo.soltarDeFactura(fileId); // sus albaranes vuelven a pendientes
     await supabase.from('facturas_proveedores_historial').insert({ file_id: fileId, nombre_archivo: l0.nombre_archivo, proveedor: l0.proveedor, campo: 'ELIMINADA', valor_anterior: resumen, valor_nuevo: '', usuario });
     console.log('[Facturas] Eliminada por ' + usuario + ': ' + fileId + ' (' + resumen + ')');
     res.json({ ok: true, lineas: lineas.length });

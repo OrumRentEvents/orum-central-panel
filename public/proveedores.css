@@ -286,3 +286,23 @@ html.glass.oscuro .pv-visor-marco { background: #2A2724; }
 .pv-dep-edit { cursor: pointer; display: inline-flex; flex-wrap: wrap; border-radius: 8px; }
 .pv-dep-edit:hover .pv-dep { border-color: var(--g-suave); }
 .pv-dep-sel { font-size: 12px; padding: 3px 6px; border-radius: 7px; border: 1px solid var(--g-linea); background: var(--g-campo); max-width: 190px; }
+
+/* ── Albaranes (3 dic 2026) ── */
+.pv-pest-n { font-style: normal; font-size: 11px; font-weight: 600; background: #FBEBD4; color: #A9661C; border-radius: 99px; padding: 1px 7px; margin-left: 4px; }
+.pv-pend.hay.k-albaranes .pv-pend-ico { background: #F3EAD9; color: #8A6A3E; }
+.pv-pend.hay.k-albaranes.viejos .pv-pend-ico { background: #FBE3DF; color: #B03A2E; }
+.pv-alb-nota { display: flex; gap: 8px; align-items: center; margin: 0; flex: 1 1 320px; font-size: 12.5px; }
+.pv-alb-kpis { grid-template-columns: repeat(3, 1fr); }
+.pv-alb-kpis strong.rojo { color: var(--g-rojo); }
+.pv-alb-prov .pv-tabla-cab .pv-celda-prov > span { display: flex; flex-direction: column; }
+.pv-alb-prov .pv-tabla-cab small { font-size: 11.5px; color: var(--g-suave); font-weight: 400; }
+.pv-alb-bloque { display: flex; flex-direction: column; gap: 6px; }
+.pv-alb-l { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: var(--g-campo); font-size: 13px; cursor: default; }
+label.pv-alb-l { cursor: pointer; }
+.pv-alb-l input { margin: 0; }
+.pv-alb-l > span:first-child svg { color: #23804A; }
+.pv-alb-cuadre { font-size: 12.5px; color: var(--g-suave); }
+.pv-alb-cuadre .verde { color: #23804A; font-weight: 600; }
+.pv-alb-cuadre .rojo { font-weight: 600; }
+.pv-alb-bloque .pv-boton { align-self: flex-start; }
+@media (max-width: 760px) { .pv-alb-kpis { grid-template-columns: 1fr; } .pv-alb-l { grid-template-columns: auto 1fr auto; } .pv-alb-l > span.pv-sutil { display: none; } }

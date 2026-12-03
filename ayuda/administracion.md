@@ -51,6 +51,22 @@ Toda factura de gasto entra en ORUM Central subiéndola desde el panel o desde e
 - **Contabilizada:** la casilla «C» del listado no se marca a mano; se marca sola cuando María acepta la factura en Holded. Los filtros «Contabilizada» y «Forma de pago» sirven para ver lo que falta.
 - **Tarjeta:** «Tarjeta» es la tarjeta de empresa. En Holded esos pagos van a la cuenta 55500001 Tarjeta empresa, y a fin de mes, cuando el banco carga la tarjeta, María pasa ese importe al banco.
 
+### Albaranes (proveedores que facturan a final de mes)
+
+Algunos proveedores entregan con albarán y mandan una sola factura a final de mes. El albarán se sube para que quede constancia y **queda pendiente hasta que llega su factura**. Un albarán **no cuenta como gasto**: no suma en el resumen del mes, no va a Holded ni sale en los gastos de los vehículos. Lo que cuenta es la factura.
+
+1. **Subir el albarán.** En el mismo «Subir facturas» del panel, o en la app → «Subir factura o albarán», elige arriba **Albarán**. La IA lee proveedor, número, fecha, concepto e importe (si el albarán lleva precios). No pide forma de pago. Si el documento es en realidad una factura, avisa y no lo guarda como albarán. Si el mismo albarán ya estaba subido, avisa y no lo repite.
+2. **Mientras tanto.** Los albaranes pendientes están en Facturas Proveedores → pestaña **Albaranes**, agrupados por proveedor, con los días que llevan esperando. La tarjeta **«Albaranes sin factura»** del resumen muestra cuántos hay y su importe; si alguno pasa de **45 días** sin factura, sale en rojo (el proveedor puede haberse olvidado). Al pulsar un albarán se abre su ficha con el documento, para corregir sus datos o añadir una nota.
+3. **Cuando llega la factura**, se sube como siempre (como **Factura**). La IA lee también los números de albarán que cita. Si el proveedor tiene albaranes pendientes, al subirla aparece «📦 … albaranes pendientes» con los que cubre y el botón **«Cruzar»**. También se puede hacer después en la ficha de la factura, en el bloque **Albaranes**:
+    - Salen marcados los albaranes que cita la factura. Si la factura no cita números, salen marcados los de fecha anterior a ella. Puedes marcar o desmarcar a mano.
+    - Debajo se compara la suma de los albaranes con el total de la factura: **«cuadra»** o **«diferencia …»** (portes, descuentos o un albarán que falta).
+    - Si la factura cita un albarán que no se ha subido, lo avisa.
+    - «Cruzar» los enlaza: pasan a **Facturado** y se ven en la ficha de la factura. «Soltar» deshace el cruce y el albarán vuelve a pendiente.
+- Si se borra una factura, sus albaranes vuelven a quedar pendientes.
+- Borrar un albarán: solo Dirección o Contabilidad, y solo si no está cruzado.
+- Para que se propongan bien, el albarán y la factura tienen que tener el **mismo proveedor** (o el mismo NIF). Si la IA le puso otro nombre, corrígelo en la ficha del albarán eligiéndolo de la lista.
+- De momento la pestaña Albaranes y el bloque de la ficha están en el diseño nuevo del panel. En el diseño clásico se pueden subir albaranes y cruzarlos al subir la factura.
+
 ### Configuración de facturas
 
 | Pantalla | Para qué sirve | Quién la usa |

@@ -24,7 +24,8 @@
 
   const S = {
     pestana: 'mes', mes: null, todoAnio: false, d: null, cargando: false,
-    filtro: '', buscar: '', depto: '', abierta: null, vehiculos: null
+    filtro: '', buscar: '', depto: '', abierta: null, vehiculos: null,
+    alb: null, albFact: {}, albDias: 45, albAbierto: null, albCruce: null // albaranes (3 dic 2026)
   };
 
   // ── Utilidades ──
@@ -63,6 +64,7 @@
     copia: ico('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
     nota: ico('<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>'),
     mas: ico('<path d="M12 5v14M5 12h14"/>'), menos: ico('<path d="M5 12h14"/>'), girar: ico('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),
+    caja: ico('<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'),
     ajustar: ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), ancho: ico('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>')
   };
 
@@ -125,8 +127,16 @@
   ];
 
   // ── Carga ──
+  // Albaranes (3 dic 2026): tabla aparte, no cuentan como gasto. Ver lib/albaranes.js
+  async function cargarAlbaranes() {
+    try {
+      const r = await fetch('/api/albaranes'); const j = await r.json();
+      if (r.ok && j.ok) { S.alb = j.albaranes || []; S.albFact = j.facturas || {}; S.albDias = j.dias_aviso || 45; }
+    } catch (e) { if (!S.alb) S.alb = []; }
+  }
   async function cargar() {
     S.cargando = true; pintar();
+    const pa = cargarAlbaranes();
     try {
       const r = await fetch('/api/facturas-proveedores?detalle=1');
       const d = await r.json();
@@ -134,6 +144,7 @@
       S.d = d; duplicadasCache = null;
       try { facturasProveedoresDataGlobal = d; } catch (e) { /* la usa eliminarFacturaProveedor del panel */ }
     } catch (e) { S.error = e.message; }
+    await pa;
     S.cargando = false; pintar();
     if (S.abierta) pintarFicha();
   }
@@ -151,7 +162,8 @@
   // ── Pintado general ──
   function pintar() {
     const root = $('pv-root'); if (!root) return;
-    const pest = [['mes', 'Resumen del mes'], ['facturas', 'Facturas'], ['proveedores', 'Proveedores'], ['vehiculos', 'Vehículos'], ['analisis', 'Análisis']];
+    const nAlb = albPend().length;
+    const pest = [['mes', 'Resumen del mes'], ['facturas', 'Facturas'], ['albaranes', 'Albaranes' + (nAlb ? ' <em class="pv-pest-n">' + nAlb + '</em>' : '')], ['proveedores', 'Proveedores'], ['vehiculos', 'Vehículos'], ['analisis', 'Análisis']];
     const u = usuario() || {};
     const cabecera = `
       <div class="pv-barra">
@@ -173,7 +185,7 @@
     let cuerpo;
     if (S.cargando && !S.d) cuerpo = '<div class="pv-panel g-vidrio pv-vacio">Cargando facturas…</div>';
     else if (S.error && !S.d) cuerpo = `<div class="pv-panel g-vidrio pv-vacio rojo">No se han podido cargar: ${esc(S.error)}</div>`;
-    else cuerpo = ({ mes: vistaMes, facturas: vistaFacturas, proveedores: vistaProveedores, vehiculos: vistaVehiculos, analisis: vistaAnalisis })[S.pestana]();
+    else cuerpo = ({ mes: vistaMes, facturas: vistaFacturas, albaranes: vistaAlbaranes, proveedores: vistaProveedores, vehiculos: vistaVehiculos, analisis: vistaAnalisis })[S.pestana]();
     root.innerHTML = cabecera + `<div class="pv-cuerpo" key="${S.pestana}">${cuerpo}</div>`;
     animar(root);
   }
@@ -214,7 +226,7 @@
         const n = lineas().filter(p.f).length;
         return `<button class="pv-pend g-vidrio ${n ? 'hay' : 'cero'} k-${p.k}" onclick="pvFiltro('${p.k}')">
           <span class="pv-pend-ico">${n ? I[p.ico] : I.ok}</span><span><strong>${n}</strong><b>${p.n}</b><small>${n ? p.d : 'Todo al día'}</small></span></button>`;
-      }).join('')}</div>`;
+      }).join('')}${tarjetaAlbaranes()}</div>`;
     // Por departamento
     const porDep = {};
     per.forEach(f => (f.desglose_departamentos || []).forEach(d => { porDep[d.departamento] = (porDep[d.departamento] || 0) + num(d.importe); }));
@@ -394,6 +406,7 @@
             <label class="pv-campo"><span>Holded</span><input disabled value="${f.contabilizada ? 'Contabilizada ✓' : 'Pendiente'}"></label>
           </div>
           <div class="pv-campos">${deps}</div>
+          <div id="pv-alb-ficha"></div>
           <h4>${I.camion} Vehículo</h4>
           <div class="pv-campos" data-fila="${esc(f.fila)}" data-todas="1">
             <label class="pv-campo"><span>Matrícula</span><select onchange="pvGuardar(this,'matricula')"><option value="">— No es de vehículo</option>
@@ -419,7 +432,156 @@
     requestAnimationFrame(() => cont.classList.add('visible'));
     if (visorPrevio) { $('pv-visor').replaceWith(visorPrevio); const g = $('pv-visor-girar'); if (g) g.style.display = puedeGirar() ? '' : 'none'; }
     else cargarVisor(f.fileId);
+    if (S.albCruce && S.albCruce.fileId === String(f.fileId)) pintarAlbFicha();
+    cargarAlbFicha(String(f.fileId));
     if (window.pvFichaDespues) window.pvFichaDespues(String(f.fileId));
+  }
+
+  // ── Albaranes (3 dic 2026) ──
+  // Un albarán queda pendiente hasta cruzarlo con la factura que lo incluye. No
+  // suma en ningún total: solo cuenta la factura (decisión del usuario).
+  const albPend = () => (S.alb || []).filter(a => !a.factura_file_id);
+  const diasDesde = f => f ? Math.floor((Date.now() - new Date(String(f).slice(0, 10) + 'T00:00:00').getTime()) / 864e5) : null;
+  const fechaEs = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : '—';
+  const sumaAlb = l => l.reduce((s, a) => s + num(a.total), 0);
+  const viejo = a => (diasDesde(a.fecha) ?? 0) > S.albDias;
+  function tarjetaAlbaranes() {
+    const p = albPend(), v = p.filter(viejo).length;
+    return `<button class="pv-pend g-vidrio ${p.length ? 'hay' : 'cero'} k-albaranes ${v ? 'viejos' : ''}" onclick="pvIr('albaranes')">
+      <span class="pv-pend-ico">${p.length ? I.caja : I.ok}</span><span><strong>${p.length}</strong><b>Albaranes sin factura</b>
+      <small>${p.length ? eur0(sumaAlb(p)) + (v ? ` · ${v} con más de ${S.albDias} días` : ' · no cuentan como gasto') : 'Todo al día'}</small></span></button>`;
+  }
+  function vistaAlbaranes() {
+    if (!S.alb) return '<div class="pv-panel g-vidrio pv-vacio">Cargando albaranes…</div>';
+    const b = normal(S.buscar);
+    const pasa = a => !b || normal(a.proveedor).includes(b) || normal(a.numero).includes(b) || normal(a.concepto).includes(b) || normal(a.notas).includes(b) || String(a.total || '').includes(b.replace(',', '.'));
+    const pend = albPend().filter(pasa);
+    const grupos = {};
+    pend.forEach(a => { const k = a.proveedor || 'SIN PROVEEDOR'; (grupos[k] = grupos[k] || []).push(a); });
+    const orden = Object.entries(grupos).sort((x, y) => sumaAlb(y[1]) - sumaAlb(x[1]));
+    const fila = a => {
+      const d = diasDesde(a.fecha);
+      return `<tr onclick="pvAbrirAlb('${esc(a.id)}')"><td><b class="pv-num">Nº ${esc(a.numero || '—')}</b><small class="pv-sutil">${fechaEs(a.fecha)}</small></td>
+        <td>${esc(a.concepto || '')}${a.notas ? ` <span class="pv-marca" title="${esc(a.notas)}">${I.nota}</span>` : ''}${a.confianza && a.confianza !== 'alta' ? ' <span class="pv-estado e-revisar">Revisar</span>' : ''}</td>
+        <td>${d != null ? `<span class="pv-estado ${d > S.albDias ? 'e-revisar' : 'e-sinpago'}">${d} días</span>` : ''}</td>
+        <td class="n"><b>${a.total ? eur(a.total) : '—'}</b></td></tr>`;
+    };
+    const bloques = orden.map(([p, l]) => `
+      <div class="pv-panel g-vidrio pv-tabla-panel pv-alb-prov">
+        <div class="pv-tabla-cab"><span class="pv-celda-prov">${avatar(p)}<span><b>${esc(p)}</b><small>${l.length} albarán${l.length === 1 ? '' : 'es'} pendiente${l.length === 1 ? '' : 's'}${l.some(viejo) ? ` · <span class="rojo">alguno con más de ${S.albDias} días</span>` : ''}</small></span></span><b>${eur(sumaAlb(l))}</b></div>
+        <div class="pv-tabla-wrap"><table class="pv-tabla"><tbody>${l.map(fila).join('')}</tbody></table></div>
+      </div>`).join('');
+    const hechos = (S.alb || []).filter(a => a.factura_file_id).filter(pasa).sort((x, y) => String(y.cruzado_en || '').localeCompare(String(x.cruzado_en || ''))).slice(0, 40);
+    const filaHecho = a => {
+      const f = S.albFact[a.factura_file_id] || {};
+      return `<tr onclick="pvAbrirAlb('${esc(a.id)}')"><td><div class="pv-celda-prov">${avatar(a.proveedor)}<span><b>${esc(a.proveedor || '')}</b><small>Albarán nº ${esc(a.numero || '—')} · ${fechaEs(a.fecha)}</small></span></div></td>
+        <td><button class="pv-enlace" onclick="event.stopPropagation(); pvAbrir('${esc(a.factura_file_id)}')">Factura ${esc(f.numero || '')}</button><small class="pv-sutil">${esc(f.fecha || '')}</small></td>
+        <td class="pv-sutil">${esc(a.cruzado_por || '')}${a.cruzado_en ? ' · ' + fechaEs(a.cruzado_en) : ''}</td>
+        <td class="n"><b>${a.total ? eur(a.total) : '—'}</b></td></tr>`;
+    };
+    const p = albPend();
+    return `
+      <div class="pv-filtros">
+        <p class="pv-sutil pv-alb-nota">${I.caja}<span>Los albaranes <b>no cuentan como gasto</b>: quedan pendientes hasta cruzarlos con la factura del proveedor, que es la que se contabiliza. El cruce se hace desde la ficha de la factura.</span></p>
+        <label class="pv-buscar g-vidrio">${I.lupa}<input id="pv-buscar" placeholder="Proveedor, nº, concepto o importe" value="${esc(S.buscar)}" oninput="pvBuscar(this.value)"></label>
+        ${soloLectura() ? '' : `<button class="pv-boton prim" onclick="abrirSubirFacturas('albaran')">${I.subir}Subir albaranes</button>`}
+      </div>
+      <div class="pv-kpis pv-alb-kpis">
+        <div class="pv-kpi g-vidrio"><small>Pendientes de factura</small><strong>${p.length}</strong></div>
+        <div class="pv-kpi g-vidrio"><small>Importe pendiente</small><strong>${eur0(sumaAlb(p))}</strong></div>
+        <div class="pv-kpi g-vidrio"><small>Con más de ${S.albDias} días</small><strong class="${p.some(viejo) ? 'rojo' : ''}">${p.filter(viejo).length}</strong></div>
+      </div>
+      ${bloques || `<div class="pv-panel g-vidrio pv-vacio">${b ? 'Ningún albarán pendiente con esta búsqueda.' : 'No hay albaranes pendientes de factura.'}</div>`}
+      ${hechos.length ? `<div class="pv-panel g-vidrio pv-tabla-panel"><div class="pv-tabla-cab"><span>Ya cruzados con su factura (últimos ${hechos.length})</span></div>
+        <div class="pv-tabla-wrap"><table class="pv-tabla"><thead><tr><th>Albarán</th><th>Factura</th><th>Cruzado</th><th class="n">Importe</th></tr></thead><tbody>${hechos.map(filaHecho).join('')}</tbody></table></div></div>` : ''}`;
+  }
+
+  // Ficha de un albarán: visor + datos editables
+  function pintarFichaAlb() {
+    let cont = $('pv-ficha-alb');
+    const a = (S.alb || []).find(x => x.id === S.albAbierto);
+    if (!a) { if (cont) cont.remove(); S.albAbierto = null; return; }
+    if (!cont) {
+      cont = document.createElement('div'); cont.id = 'pv-ficha-alb'; cont.className = 'pv-ficha-fondo';
+      cont.onclick = e => { if (e.target === cont) window.pvCerrarAlb(); };
+      document.body.appendChild(cont);
+    }
+    const ro = soloLectura(), u = usuario() || {};
+    const campo = (etq, c, v, tipo) => `<label class="pv-campo"><span>${etq}</span><input type="${tipo || 'text'}" ${tipo === 'number' ? 'step="0.01"' : ''} value="${esc(v ?? '')}" ${ro ? 'disabled' : ''} onchange="pvGuardarAlb(this,'${c}')"></label>`;
+    const f = a.factura_file_id ? (S.albFact[a.factura_file_id] || {}) : null;
+    const id = esc(a.id);
+    cont.innerHTML = `<aside class="pv-ficha g-vidrio">
+      <header>${avatar(a.proveedor)}<div><small>Albarán ${esc(a.numero || '')}</small><h2>${esc(a.proveedor || '')}</h2></div>
+        <strong>${a.total ? eur(a.total) : ''}</strong><button class="pv-flecha" onclick="pvCerrarAlb()" title="Cerrar">${I.cerrar}</button></header>
+      <div class="pv-ficha-cuerpo">
+        <div class="pv-visor">
+          <div class="pv-visor-barra">
+            <button class="pv-mini" onclick="pvVisor('ajustar')">${I.ajustar}Ajustar</button>
+            <button class="pv-mini" onclick="pvVisor('ancho')">${I.ancho}Ancho</button>
+            <button class="pv-flecha" onclick="pvVisor('menos')" title="Alejar">${I.menos}</button>
+            <button class="pv-flecha" onclick="pvVisor('mas')" title="Acercar">${I.mas}</button>
+            <button class="pv-flecha" id="pv-visor-girar" onclick="pvVisor('girar')" title="Girar la foto">${I.girar}</button>
+            <button class="pv-mini" style="margin-left:auto" onclick="verArchivoFactura('${esc(a.file_id)}')">Abrir en otra pestaña ${I.externo}</button>
+          </div>
+          <div class="pv-visor-marco" id="pv-visor"><div class="pv-vacio">Cargando el albarán…</div></div>
+        </div>
+        <div class="pv-datos">
+          <div class="pv-estado-linea">${f ? `<span class="pv-estado e-ok">Facturado</span> <button class="pv-enlace" onclick="pvAbrirFacturaDeAlb('${esc(a.factura_file_id)}')">Factura ${esc(f.numero || '')} ${esc(f.fecha || '')}</button>
+              ${ro ? '' : `<button class="pv-mini" onclick="pvSoltarAlb('${id}')">Soltar de la factura</button>`}`
+            : `<span class="pv-estado e-sinpago">Pendiente de factura</span> <span class="pv-sutil">${diasDesde(a.fecha) != null ? diasDesde(a.fecha) + ' días' : ''} · no cuenta como gasto</span>`}</div>
+          ${a.dudas ? `<p class="pv-dudas">${I.alerta}<span>${esc(a.dudas)}</span></p>` : ''}
+          <h4>Datos del albarán</h4>
+          <div class="pv-campos">
+            <label class="pv-campo ancho"><span>Proveedor <em class="pv-sutil">(el mismo nombre que en sus facturas, para poder cruzarlo)</em></span><input list="pv-lista-prov-alb" value="${esc(a.proveedor || '')}" ${ro ? 'disabled' : ''} onchange="pvGuardarAlb(this,'proveedor')">
+              <datalist id="pv-lista-prov-alb">${[...new Set(lineas().map(x => x.proveedor).filter(Boolean))].sort().map(p => `<option value="${esc(p)}">`).join('')}</datalist></label>
+            ${campo('Nº de albarán', 'numero', a.numero)}${campo('Fecha', 'fecha', a.fecha, 'date')}
+            ${campo('Base', 'base', a.base, 'number')}${campo('Total', 'total', a.total, 'number')}
+            ${campo('Matrícula', 'matricula', a.matricula)}
+            <label class="pv-campo ancho"><span>Concepto</span><input value="${esc(a.concepto || '')}" ${ro ? 'disabled' : ''} onchange="pvGuardarAlb(this,'concepto')"></label>
+          </div>
+          <h4>${I.nota} Notas</h4>
+          <textarea class="pv-notas" ${ro ? 'disabled' : ''} placeholder="Cualquier aclaración sobre este albarán" onchange="pvGuardarAlb(this,'notas')">${esc(a.notas || '')}</textarea>
+          <p class="pv-sutil">Subido por ${esc(a.subido_por || '—')} el ${fechaEs(a.creado_en)}${a.cruzado_por ? ' · cruzado por ' + esc(a.cruzado_por) + ' el ' + fechaEs(a.cruzado_en) : ''}</p>
+          <div class="pv-ficha-pie">
+            ${['Direccion', 'Contabilidad'].includes(u.rol) && !f ? `<button class="pv-boton g-vidrio rojo" onclick="pvEliminarAlb('${id}')">${I.papelera}Eliminar</button>` : ''}
+          </div>
+        </div>
+      </div></aside>`;
+    requestAnimationFrame(() => cont.classList.add('visible'));
+    cargarVisor(a.file_id);
+  }
+
+  // Bloque «Albaranes» en la ficha de la factura: los ya cruzados y los pendientes del proveedor
+  async function cargarAlbFicha(fileId) {
+    let d;
+    try {
+      const r = await fetch('/api/albaranes/factura/' + encodeURIComponent(fileId));
+      d = await r.json(); if (!r.ok || d.error) throw new Error(d.error || 'Error');
+    } catch (e) { return; }
+    if (S.abierta !== String(fileId)) return;
+    const previa = S.albCruce && S.albCruce.fileId === String(fileId) ? S.albCruce.sel : null;
+    const ids = new Set(d.sugeridos.map(a => a.id));
+    const sel = previa ? new Set([...previa].filter(x => ids.has(x))) : new Set(d.sugeridos.filter(a => a.preseleccionado).map(a => a.id));
+    S.albCruce = { fileId: String(fileId), sel, d };
+    pintarAlbFicha();
+  }
+  function pintarAlbFicha() {
+    const c = $('pv-alb-ficha'), x = S.albCruce; if (!c || !x) return;
+    const d = x.d, ro = soloLectura();
+    if (!d.vinculados.length && !d.sugeridos.length && !d.citados.length) { c.innerHTML = ''; return; }
+    const vinc = d.vinculados.map(a => `<div class="pv-alb-l"><span>${I.ok}</span><button class="pv-enlace" onclick="pvAbrirAlb('${esc(a.id)}')">Nº ${esc(a.numero || '—')}</button><span class="pv-sutil">${fechaEs(a.fecha)}</span><b>${a.total ? eur(a.total) : '—'}</b>${ro ? '' : `<button class="pv-mini" onclick="pvSoltarAlb('${esc(a.id)}')">Soltar</button>`}</div>`).join('');
+    const sug = d.sugeridos.map(a => `<label class="pv-alb-l"><input type="checkbox" ${x.sel.has(a.id) ? 'checked' : ''} ${ro ? 'disabled' : ''} onchange="pvSelAlb('${esc(a.id)}',this.checked)">
+      <span>Nº ${esc(a.numero || '—')}${a.por_numero ? ' <em class="pv-sutil">(lo cita la factura)</em>' : ''}</span><span class="pv-sutil">${fechaEs(a.fecha)}</span><b>${a.total ? eur(a.total) : '—'}</b>
+      <button class="pv-mini" onclick="event.preventDefault(); pvAbrirAlb('${esc(a.id)}')">Ver</button></label>`).join('');
+    const suma = sumaAlb(d.vinculados) + sumaAlb(d.sugeridos.filter(a => x.sel.has(a.id)));
+    const dif = Math.round((num(d.total_factura) - suma) * 100) / 100;
+    c.innerHTML = `<h4>${I.caja} Albaranes</h4><div class="pv-alb-bloque">
+      ${vinc ? `<small class="pv-sutil">Cruzados con esta factura</small>${vinc}` : ''}
+      ${sug ? `<small class="pv-sutil">Pendientes de este proveedor${d.citados.length ? '' : ' (la factura no cita números: marcados los de fecha anterior)'}</small>${sug}` : ''}
+      ${d.citados_sin_subir.length ? `<p class="pv-dudas">${I.alerta}<span>La factura cita albaranes que no se han subido: ${d.citados_sin_subir.map(esc).join(', ')}</span></p>` : ''}
+      ${vinc || x.sel.size ? `<div class="pv-alb-cuadre">Albaranes ${eur(suma)} · factura ${eur(d.total_factura)} · ${Math.abs(dif) < 0.05 ? '<span class="verde">cuadra</span>' : `<span class="rojo">diferencia ${eur(dif)}</span>`}</div>` : ''}
+      ${!ro && x.sel.size ? `<button class="pv-boton prim" onclick="pvCruzarAlb()">${I.ok}Cruzar ${x.sel.size} albarán${x.sel.size === 1 ? '' : 'es'} con esta factura</button>` : ''}
+    </div>`;
   }
 
   // ── Visor de la factura: foto o PDF, con zoom, ancho, girar y arrastre ──
@@ -786,8 +948,57 @@
     return !!$('pv-ficha');
   };
   window.pvGuardar = (el, campo) => guardar(el, campo);
+  window.pvRecargar = () => cargar();
+  // Albaranes
+  window.pvAbrirAlb = id => {
+    if (S.abierta) { const c = $('pv-ficha'); S.abierta = null; if (c) c.remove(); } // el visor es uno solo
+    S.albAbierto = String(id); pintarFichaAlb();
+  };
+  window.pvCerrarAlb = () => { const c = $('pv-ficha-alb'); S.albAbierto = null; if (c) { c.classList.remove('visible'); setTimeout(() => c.remove(), 250); } };
+  window.pvAbrirFacturaDeAlb = fileId => { const c = $('pv-ficha-alb'); S.albAbierto = null; if (c) c.remove(); window.pvAbrir(fileId); };
+  async function postAlb(url, cuerpo) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) });
+    const d = await r.json().catch(() => ({ error: 'El servidor respondió ' + r.status }));
+    if (!r.ok || d.error) throw new Error(d.error || 'Error');
+    return d;
+  }
+  window.pvGuardarAlb = async (el, campo) => {
+    try {
+      const d = await postAlb('/api/albaranes/' + encodeURIComponent(S.albAbierto) + '/editar', { campo, valor: el.value });
+      const i = (S.alb || []).findIndex(a => a.id === d.albaran.id); if (i >= 0) S.alb[i] = d.albaran;
+      toast('Guardado'); pintar();
+    } catch (e) { toast('No se ha guardado: ' + e.message, true); }
+  };
+  window.pvSelAlb = (id, si) => { const x = S.albCruce; if (!x) return; if (si) x.sel.add(id); else x.sel.delete(id); pintarAlbFicha(); };
+  window.pvCruzarAlb = async () => {
+    const x = S.albCruce; if (!x || !x.sel.size) return;
+    try {
+      const d = await postAlb('/api/albaranes/cruzar', { fileId: x.fileId, ids: [...x.sel] });
+      toast(d.cruzados + ' albarán(es) cruzado(s)'); x.sel.clear();
+      await cargarAlbaranes(); pintar(); cargarAlbFicha(x.fileId);
+    } catch (e) { toast('No se ha cruzado: ' + e.message, true); }
+  };
+  window.pvSoltarAlb = async id => {
+    if (!confirm('¿Soltar este albarán de la factura? Volverá a quedar pendiente.')) return;
+    try {
+      await postAlb('/api/albaranes/' + encodeURIComponent(id) + '/soltar');
+      toast('Albarán pendiente otra vez');
+      await cargarAlbaranes(); pintar();
+      if (S.albAbierto) pintarFichaAlb();
+      if (S.abierta) cargarAlbFicha(S.abierta);
+    } catch (e) { toast('No se ha soltado: ' + e.message, true); }
+  };
+  window.pvEliminarAlb = async id => {
+    if (!confirm('¿Eliminar este albarán? Se borra también su archivo y no se puede deshacer.')) return;
+    try {
+      const r = await fetch('/api/albaranes/' + encodeURIComponent(id), { method: 'DELETE' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.error) throw new Error(d.error || 'Error ' + r.status);
+      toast('Albarán eliminado'); window.pvCerrarAlb(); await cargarAlbaranes(); pintar();
+    } catch (e) { toast('No se ha eliminado: ' + e.message, true); }
+  };
   window.pvFichaVehiculo = id => { if (typeof abrirFichaVehiculo === 'function') abrirFichaVehiculo(id).then(() => { const s = $('veh-sec-gastos'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }); };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.abierta) window.pvCerrar(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (S.albAbierto) window.pvCerrarAlb(); else if (S.abierta) window.pvCerrar(); });
 
   // ── Entrada ── (glass.js la pone en lugar de cargarFacturasProveedores)
   window.pvAbrirHolded = function () {
@@ -799,6 +1010,7 @@
     $('content-body').innerHTML = '<div class="pv" id="pv-root"></div>';
     if (!S.mes) S.mes = hoyMes();
     S.abierta = null; const c = $('pv-ficha'); if (c) c.remove();
+    S.albAbierto = null; const ca = $('pv-ficha-alb'); if (ca) ca.remove();
     pintar();
     cargar();
   };
