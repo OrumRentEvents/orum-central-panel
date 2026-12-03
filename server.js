@@ -3144,7 +3144,7 @@ function normalizarCabeceraNomina(v) {
 // proyecto): cabecera con periodo ("DEL dd/mm/aaaa AL dd/mm/aaaa") y línea
 // "Empresa: <nombre> NIF: <nif>", seguido de una fila de títulos de columna
 // (con "TRABAJADOR" como ancla) y una fila por trabajador debajo.
-function parsearNominaXLS(buffer) {
+function parsearNominaXLS(buffer, nombreArchivo) {
   const wb = XLSX.read(buffer, { type: 'buffer' });
   const hoja = wb.Sheets[wb.SheetNames[0]];
   const filas = XLSX.utils.sheet_to_json(hoja, { header: 1, raw: true, defval: null });
@@ -3172,7 +3172,13 @@ function parsearNominaXLS(buffer) {
   }
 
   if (filaCabecera < 0) throw new Error('No se encontró la columna "TRABAJADOR" — revisa que el archivo tenga el formato habitual de la gestoría.');
-  if (!mes || !anio) throw new Error('No se encontró el periodo ("DEL .../.../... AL .../.../...") en el archivo.');
+  // 3 dic 2026: el listado reducido de septiembre 2026 no trae la línea del
+  // periodo — en ese caso se toma "<MES> <AÑO>" del nombre del archivo.
+  if ((!mes || !anio) && nombreArchivo) {
+    const f = mesAnioDesdeNombreArchivo(nombreArchivo);
+    if (f) { mes = f.mes; anio = f.anio; }
+  }
+  if (!mes || !anio) throw new Error('No se encontró el periodo ("DEL .../.../... AL .../.../...") en el archivo ni el mes y año en el nombre del archivo (ej. "... SEPTIEMBRE 2026.xls").');
   if (!empresaNif) throw new Error('No se encontró la línea "Empresa: ... NIF: ..." en el archivo.');
 
   const col = {};
@@ -3230,6 +3236,15 @@ function parsearNominaXLS(buffer) {
 }
 
 const MESES_ES_MAYUS = MESES_ES.map(m => m ? m.toUpperCase() : m);
+
+// "SERVICIOS Y ALQUILER RESUMEN CONTABLE SEPTIEMBRE 2026.xls" -> { mes: 9, anio: 2026 }.
+// Acepta también "SETIEMBRE" y el mes pegado a otras palabras.
+function mesAnioDesdeNombreArchivo(nombre) {
+  const t = String(nombre || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace('SETIEMBRE', 'SEPTIEMBRE');
+  const m = t.match(new RegExp('(' + MESES_ES_MAYUS.filter(Boolean).join('|') + ')\\D{0,12}(20\\d{2})'));
+  if (!m) return null;
+  return { mes: MESES_ES_MAYUS.indexOf(m[1]), anio: parseInt(m[2]) };
+}
 
 // Segundo formato, usado antes del cambio de gestoría (2025 - abril 2026,
 // ver memoria del proyecto): "Resumen Contable" en vez de listado de
@@ -3339,9 +3354,9 @@ function parsearResumenContableXLS(buffer) {
 // Prueba un formato y, si no cuadra ("no tiene pinta de..."), el otro —
 // así el usuario puede seleccionar de golpe archivos de ambos formatos (el
 // histórico 2025/2026 mezcla los dos) sin tener que separarlos a mano.
-function parsearArchivoNomina(buffer) {
+function parsearArchivoNomina(buffer, nombreArchivo) {
   try {
-    return parsearNominaXLS(buffer);
+    return parsearNominaXLS(buffer, nombreArchivo);
   } catch (errNominas) {
     try {
       return parsearResumenContableXLS(buffer);
@@ -3536,7 +3551,7 @@ app.post('/api/nominas/subir', requiereLogin, soloPersonal, (req, res, next) => 
 
     for (const [indiceArchivo, archivo] of req.files.entries()) {
       try {
-        const { anio, mes, empresaNombre, empresaNif, empleados, formatoOrigen } = parsearArchivoNomina(archivo.buffer);
+        const { anio, mes, empresaNombre, empresaNif, empleados, formatoOrigen } = parsearArchivoNomina(archivo.buffer, archivo.originalname);
         empleados.forEach(e => filasNominas.push({
           _archivo: indiceArchivo,
           anio, mes, empresa_nif: empresaNif, empresa_nombre: empresaNombre, formato_origen: formatoOrigen,
