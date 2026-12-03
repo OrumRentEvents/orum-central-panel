@@ -131,4 +131,5 @@ html.ap-clasica.oscuro .usr-inicial, html.ap-clasica.oscuro .usr-punto { filter:
 .pantalla.modp.mod-chat { height: calc(100vh - 150px); min-height: 480px; border: 1px solid var(--s-linea); border-radius: 14px; overflow: hidden; background: var(--s-papel); }
 #chat-flotante .pantalla.modp.mod-chat { height: auto; min-height: 0; border: none; border-radius: 0; }
 .pantalla.modp h2 { color: var(--s-tinta); }
-.pantalla-capa { position: relative; z-index: 1000; padding: 0 !important; margin: 0 !important; }
+/* Capa de ventanas y avisos de cada pantalla: no ocupa sitio en la página (si no, sale un hueco blanco y otra barra) */
+.pantalla-capa { position: fixed !important; top: 0; left: 0; width: 0 !important; height: 0 !important; min-height: 0 !important; overflow: visible !important; border: 0 !important; background: none !important; z-index: 1000; padding: 0 !important; margin: 0 !important; }

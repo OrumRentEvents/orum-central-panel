@@ -24,6 +24,9 @@
     '.av-visto:disabled{opacity:.5;}' +
     '.av-todos{display:block;text-align:right;font-size:12.5px;color:#8a6d1e;text-decoration:none;margin:-2px 2px 10px;}' +
     '.av-urg{display:inline-block;background:#A32D2D;color:#fff;font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 6px;border-radius:4px;margin-right:6px;vertical-align:1px;}';
+  // Con «html body» delante ganan a los estilos generales de la pantalla donde se pone
+  // (p. ej. «.mod-preparacion *» quita márgenes y rellenos a todo).
+  css = css.replace(/(^|\})([^{}]+)\{/g, function (m, fin, sel) { return fin + sel.split(',').map(function (x) { return 'html body ' + x.trim(); }).join(',') + '{'; });
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -86,8 +89,9 @@
         if (!d || !d.ok) return;
         pintarAvisos(cont, d, cargar);
         // Al pulsar «Visto» la tarjeta desaparece: quién lo vio se consulta en /avisos
-        var embebido = /[?&]embebido=1/.test(location.search);
-        cont.insertAdjacentHTML('beforeend', '<a class="av-todos" href="/avisos?vista=todos' + (embebido ? '&embebido=1' : '&volver=' + encodeURIComponent(location.pathname)) + '">Ver los avisos de los últimos 3 días y quién los ha visto →</a>');
+        // En el panel (index.html) se abre en otra pestaña, para no salir del panel
+        var embebido = /[?&]embebido=1/.test(location.search), enPanel = typeof window.ponerPantalla === 'function';
+        cont.insertAdjacentHTML('beforeend', '<a class="av-todos" href="/avisos?vista=todos' + (embebido ? '&embebido=1' : enPanel ? '' : '&volver=' + encodeURIComponent(location.pathname)) + '"' + (enPanel ? ' target="_blank" rel="noopener"' : '') + '>Ver los avisos de los últimos 3 días y quién los ha visto →</a>');
       }).catch(function () {});
     }
     cargar();
