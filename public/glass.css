@@ -155,6 +155,32 @@ html.glass input:not([type=checkbox]):not([type=radio]), html.glass select, html
 html.glass .badge { border-radius: 999px; }
 html.glass .logout-button { display: none; }
 
+/* Repaso de estilo (dic 2026): lo que las pantallas antiguas dejan sin estilo o con
+   esquinas cuadradas se iguala al resto del panel. El estilo puesto a mano en cada
+   pantalla manda sobre esto, salvo las esquinas. */
+/* Con :where no pesa nada: cualquier pantalla con estilo propio (clases) manda */
+:where(html.glass #content-body) :where(input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea) {
+  border: 1px solid var(--g-borde, var(--g-linea)); background-color: var(--g-campo, #fff); color: var(--g-tinta);
+  font-family: inherit; font-size: 13px; min-height: 36px; padding: 0 10px; box-sizing: border-box; outline: none; box-shadow: none;
+}
+:where(html.glass #content-body) :where(textarea) { padding: 8px 10px; }
+/* Dentro de las tablas, campos más bajos para que las filas no crezcan */
+:where(html.glass #content-body td, html.glass #content-body th) :where(input, select) { min-height: 30px; padding: 0 6px; }
+:where(html.glass #content-body) :where(input:not([type=checkbox], [type=radio]), select, textarea):focus { border-color: var(--g-champ, #b8956a); box-shadow: 0 0 0 3px rgba(184,149,106,.18); }
+:where(html.glass #content-body) :where(input[type=checkbox], input[type=radio]) { accent-color: var(--g-champ, #b8956a); }
+html.glass #content-body input:not([type=checkbox]):not([type=radio])[style*="border-radius"],
+html.glass #content-body select[style*="border-radius"], html.glass #content-body textarea[style*="border-radius"] { border-radius: 10px !important; }
+html.glass #content-body button[style*="border-radius:2px"], html.glass #content-body button[style*="border-radius: 2px"],
+html.glass #content-body button[style*="border-radius:3px"], html.glass #content-body button[style*="border-radius: 3px"],
+html.glass #content-body button[style*="border-radius:4px"], html.glass #content-body button[style*="border-radius: 4px"],
+html.glass #content-body button[style*="border-radius:5px"], html.glass #content-body button[style*="border-radius:6px"],
+html.glass #content-body .pnc-filtro-btn { border-radius: 10px !important; }
+html.glass #content-body button[style*="padding:4px"], html.glass #content-body button[style*="padding: 4px"],
+html.glass #content-body button[style*="padding:3px"], html.glass #content-body button[style*="padding:2px"] { border-radius: 8px !important; }
+html.glass #content-body [style*="background:#f7f6f2"][style*="border-radius:8px"],
+html.glass #content-body [style*="background:#f7f6f2"][style*="border-radius: 8px"],
+html.glass #content-body [style*="border:1px solid var(--border)"][style*="border-radius:8px"] { border-radius: 14px !important; }
+
 /* Modo oscuro: los recuadros blancos puestos a mano en las pantallas pasan a grafito */
 html.glass.oscuro #content-body [style*="background:#fff"], html.glass.oscuro #content-body [style*="background: #fff"],
 html.glass.oscuro #content-body [style*="background:#ffffff"], html.glass.oscuro #content-body [style*="background: #ffffff"],

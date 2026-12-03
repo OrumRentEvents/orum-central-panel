@@ -190,7 +190,7 @@
     content: "🔍"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; opacity: 0.5;
   }
   .loading-text { color: var(--gray-400); font-size: 13px; padding: 2rem 0; }
-  select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 2px; font-size: 13px; background: #fff; color: var(--text-primary); }
+  select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; background: #fff; color: var(--text-primary); }
   .pnc-filtro-btn { font-size:13px; padding:6px 14px; border-radius:2px; background:#fff; color:var(--text-secondary); border:1px solid var(--border); cursor:pointer; }
   .btn-material { background: var(--accent-light); color: var(--accent-dark); border: none; border-radius: 4px; padding: 1px 5px; cursor: pointer; font-size: 10px; margin-left: 4px; vertical-align: middle; }
   /* Extracto de Cliente (Financiero) - "Exportar PDF" usa window.print() en
@@ -220,7 +220,7 @@
   }
 </style>
 <!-- Interfaz Liquid Glass (beta): subir ?v= al cambiar glass.css / glass.js para que no tire de caché -->
-<link rel="stylesheet" href="glass.css?v=9">
+<link rel="stylesheet" href="glass.css?v=10">
 <!-- Apariencia por usuario y Configuración (dic 2026): apariencia.js va lo primero para pintar ya con los colores de cada uno -->
 <script src="apariencia.js?v=1"></script>
 <link rel="stylesheet" href="rutas-plan.css?v=8">
@@ -820,7 +820,9 @@ function pintarEstadisticasRutas(data, desde, hasta, periodo, evolucionMeses, fi
     </tr>`;
   const navesSeleccionadas = (filtroNave && filtroNave !== 'todos' && filtroNave !== 'excluir') ? filtroNave.split(',') : [];
   let html = `
-    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.6rem; align-items:center;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:14px; padding:14px 16px; margin-bottom:1.25rem; display:flex; flex-direction:column; gap:10px;">
+    <div style="display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center;">
+      <span style="width:64px; flex-shrink:0; font-size:11px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--text-muted);">Nave</span>
       ${btnNave('todos', 'Todos', filtroNave === 'todos')}
       ${btnNave('excluir', 'Excluir Nave', filtroNave === 'excluir')}
       <span style="width:1px; height:20px; background:var(--border); margin:0 2px;"></span>
@@ -832,7 +834,8 @@ function pintarEstadisticasRutas(data, desde, hasta, periodo, evolucionMeses, fi
       </label>
       ${data.total_interno > 0 ? `<span style="font-size:12px; color:var(--text-muted);">movimiento interno de almacén, sin ingreso por entrega</span>` : ''}
     </div>
-    <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.6rem; align-items:center;">
+    <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+      <span style="width:64px; flex-shrink:0; font-size:11px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--text-muted);">Periodo</span>
       ${btnPeriodo('semana', 'Esta semana', periodo === 'semana')}
       ${btnPeriodo('mes', 'Este mes', periodo === 'mes')}
       <span style="width:1px; height:20px; background:var(--border); margin:0 4px;"></span>
@@ -844,7 +847,8 @@ function pintarEstadisticasRutas(data, desde, hasta, periodo, evolucionMeses, fi
       </label>
       <button onclick="cargarEstadisticasRutas(document.getElementById('est-rutas-desde').value, document.getElementById('est-rutas-hasta').value)" style="padding:8px 16px; border-radius:4px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:13px;">Aplicar</button>
     </div>
-    <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1.25rem; align-items:center; font-size:13px; color:var(--text-secondary);">
+    <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; font-size:13px; color:var(--text-secondary);">
+      <span style="width:64px; flex-shrink:0; font-size:11px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--text-muted);">Ir a</span>
       Semana ISO
       <select id="est-rutas-semana-sel" style="padding:7px; border:1px solid var(--border); border-radius:4px;"></select>
       de
@@ -857,6 +861,7 @@ function pintarEstadisticasRutas(data, desde, hasta, periodo, evolucionMeses, fi
       </select>
       <input type="number" id="est-rutas-mes-anio" value="${anioActual}" style="width:72px; padding:7px; border:1px solid var(--border); border-radius:4px;">
       <button onclick="irAMesISO_()" style="padding:7px 12px; border-radius:4px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:13px;">Ir</button>
+    </div>
     </div>
     <div style="display:flex; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap;">
       ${kpiCard('Total paradas', data.total_paradas)}
@@ -949,7 +954,7 @@ function pintarEstadisticasMaterial(data, familiaFiltro) {
       <td style="text-align:right; font-weight:600;">${formatearEuros(f.importe)}</td>
     </tr>`;
   const tabla = (titulo, filasHtml, colsHtml, vacio) => `
-    <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem; flex:1; min-width:340px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:14px; padding:1rem; min-width:0;">
       <div style="font-weight:600; margin-bottom:8px;">${titulo}</div>
       ${!filasHtml ? `<p style="font-size:13px; color:var(--text-muted);">${vacio || 'Sin datos.'}</p>` : `
       <div style="overflow-x:auto;"><table>
@@ -971,11 +976,11 @@ function pintarEstadisticasMaterial(data, familiaFiltro) {
       ${kpiCard('Más alquilado', masAlquilado[0] ? masAlquilado[0].articulo : '—')}
       ${kpiCard('Más rentable', masRentable[0] ? masRentable[0].articulo : '—')}
     </div>
-    <div style="display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(560px,1fr)); gap:1rem; margin-bottom:1rem;">
       ${tabla('📈 Más alquilado', masAlquilado.map(filaArticulo).join(''), colsArticulo)}
       ${tabla('💰 Más rentable', masRentable.map(filaArticulo).join(''), colsArticulo)}
     </div>
-    <div style="display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(560px,1fr)); gap:1rem; margin-bottom:1rem;">
       ${tabla('📉 Menos alquilado', menosAlquilado.map(filaArticulo).join(''), colsArticulo)}
       ${tabla('⚠️ Roturas / no devueltos', data.roturas.slice(0, 15).map(filaRotura).join(''), '<th>Artículo</th><th style="text-align:right;">Veces</th><th style="text-align:right;">Unidades</th><th style="text-align:right;">Importe cobrado</th>', 'Sin roturas registradas.')}
     </div>
@@ -2583,9 +2588,9 @@ function pintarGastosAnuales() {
         <p style="font-size:16px; font-weight:500; margin:0;">${euros(totalAnio)} <span style="font-size:12px; color:#9a988f; font-weight:400;">(${euros(totalAnio / 12)}/mes de media)</span></p>
       </div>
     </div>
-    <div style="background:#fff; border:1px solid #e2e2de; border-radius:8px; overflow:hidden;">
-      <table>
-        <thead><tr><th style="text-align:center;" title="Verificado: importe y periodo comprobados">✓</th><th>Concepto</th><th>Categoría</th><th style="text-align:right;">Importe anual</th><th style="text-align:right;">Importe mensual</th><th>Periodo</th><th style="text-align:right;">Coste en ${anio}</th><th>Notas</th><th></th></tr></thead>
+    <div style="background:#fff; border:1px solid #e2e2de; border-radius:14px; overflow-x:auto;">
+      <table style="min-width:1150px;">
+        <thead><tr><th style="text-align:center;" title="Verificado: importe y periodo comprobados">✓</th><th style="min-width:230px;">Concepto</th><th>Categoría</th><th style="text-align:right;">Importe anual</th><th style="text-align:right;">Importe mensual</th><th>Periodo</th><th style="text-align:right;">Coste en ${anio}</th><th style="min-width:170px;">Notas</th><th></th></tr></thead>
         <tbody id="tabla-gastos-anuales-body">
           ${gastosAnualesGlobal.data.map(filaGastoAnualHtml).join('') || '<tr><td colspan="9" style="padding:1.5rem 4px; color:#9a988f;">Sin pagos anuales configurados para ' + anio + '.</td></tr>'}
         </tbody>
@@ -8632,7 +8637,7 @@ function pintarTablaProyectos(proyectos) {
       </div>
       <select id="filtro-estado-proyectos" style="padding:8px; border:1px solid var(--border); border-radius:4px;">
         <option value="">Estado: Todos</option>
-        ${estadosDisponibles.map(e => `<option value="${e}">${e}</option>`).join('')}
+        ${estadosDisponibles.map(e => `<option value="${e}">${estadoEs(e)}</option>`).join('')}
       </select>
       <label style="font-size:13px; color:var(--text-secondary);">Evento desde
         <input type="date" id="filtro-fecha-desde-proyectos" style="padding:7px; border:1px solid var(--border); border-radius:4px;">
@@ -8697,11 +8702,14 @@ function filaProyecto(p) {
       <td>${p.comercial || ''}</td>
       <td>${(p.fecha_creacion || '').split(' ')[0]}</td>
       <td>${(p.evento_inicio || '').split(' ')[0]}</td>
-      <td><span class="badge ${badgeClass}">${p.estado || ''}</span></td>
+      <td><span class="badge ${badgeClass}">${estadoEs(p.estado)}</span></td>
       <td style="text-align:right;">${formatearEuros(p.valor)}</td>
     </tr>
   `;
 }
+// Los estados de Rentman llegan en inglés; en pantalla, en español
+const ESTADOS_RENTMAN_ES = { Pending: 'Pendiente', Concept: 'Concepto', Inquiry: 'Consulta', Option: 'Opción', Confirmed: 'Confirmado', Canceled: 'Cancelado', Cancelled: 'Cancelado', Executed: 'Ejecutado', Prepped: 'Preparado', 'On location': 'En el evento', Returned: 'Devuelto', Finished: 'Terminado' };
+function estadoEs(e) { return ESTADOS_RENTMAN_ES[e] || e || ''; }
 function badgeParaEstado(estado) {
   if (estado === 'Canceled') return 'badge-danger';
   if (estado === 'Pending' || estado === 'Concept') return 'badge-warning';
@@ -9733,28 +9741,28 @@ function pintarPresupuestos(presupuestos) {
   const comercialesDisponibles = [...new Set(presupuestosListado.map(p => p.comercial).filter(Boolean))].sort();
 
   let html = `
-    <div style="display:flex; gap:1rem; margin-bottom:1.25rem; flex-wrap:wrap;">
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-bottom:1.25rem;">
+      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
         <div style="font-size:12px; color:var(--text-muted);">Presupuestos emitidos</div>
         <div style="font-size:22px; font-weight:600;">${totalEmitidos}</div>
       </div>
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
+      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
         <div style="font-size:12px; color:var(--text-muted);">Importe en juego</div>
         <div style="font-size:22px; font-weight:600;">${formatearEuros(importePipeline)}</div>
       </div>
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
+      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
         <div style="font-size:12px; color:var(--text-muted);">Tasa de conversión</div>
         <div style="font-size:22px; font-weight:600;">${tasaConversion}%</div>
       </div>
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid ${grupoPresupuestos === 'pendientes' ? 'var(--accent, #1a1a18)' : 'var(--border)'}; border-width:${grupoPresupuestos === 'pendientes' ? '2px' : '1px'}; border-radius:4px; padding:1rem; cursor:pointer;" onclick="filtrarPresupuestosPorGrupo('pendientes')">
+      <div style="background:#fff; border:1px solid ${grupoPresupuestos === 'pendientes' ? 'var(--accent, #1a1a18)' : 'var(--border)'}; border-width:${grupoPresupuestos === 'pendientes' ? '2px' : '1px'}; border-radius:4px; padding:1rem; cursor:pointer;" onclick="filtrarPresupuestosPorGrupo('pendientes')">
         <div style="font-size:12px; color:var(--text-muted);">Pendientes</div>
         <div style="font-size:22px; font-weight:600;">${pendientes.length}</div>
       </div>
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid ${grupoPresupuestos === 'caducados' ? 'var(--accent, #1a1a18)' : 'var(--border)'}; border-width:${grupoPresupuestos === 'caducados' ? '2px' : '1px'}; border-radius:4px; padding:1rem; cursor:pointer;" onclick="filtrarPresupuestosPorGrupo('caducados')">
+      <div style="background:#fff; border:1px solid ${grupoPresupuestos === 'caducados' ? 'var(--accent, #1a1a18)' : 'var(--border)'}; border-width:${grupoPresupuestos === 'caducados' ? '2px' : '1px'}; border-radius:4px; padding:1rem; cursor:pointer;" onclick="filtrarPresupuestosPorGrupo('caducados')">
         <div style="font-size:12px; color:var(--text-muted);">Caducados</div>
         <div style="font-size:22px; font-weight:600;">${caducados.length}</div>
       </div>
-      <div style="flex:1; min-width:160px; background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
+      <div style="background:#fff; border:1px solid var(--border); border-radius:4px; padding:1rem;">
         <div style="font-size:12px; color:var(--text-muted);">Ganados / Perdidos</div>
         <div style="font-size:22px; font-weight:600;">${ganados} / ${perdidos}</div>
       </div>
@@ -9767,7 +9775,7 @@ function pintarPresupuestos(presupuestos) {
       </div>
       <select id="filtro-estado-presupuestos" style="padding:8px; border:1px solid var(--border); border-radius:4px;">
         <option value="">Estado: Todos</option>
-        ${estadosDisponibles.map(e => `<option value="${e}">${e}</option>`).join('')}
+        ${estadosDisponibles.map(e => `<option value="${e}">${estadoEs(e)}</option>`).join('')}
       </select>
       ${verComercial ? `
       <select id="filtro-comercial-presupuestos" style="padding:8px; border:1px solid var(--border); border-radius:4px;">
@@ -9850,7 +9858,7 @@ function filaPresupuesto(p, verComercial) {
       <td>${(p.fecha_emision || '').split(' ')[0]}</td>
       <td>${(p.evento_inicio || '').split(' ')[0]}</td>
       <td style="width:56px;">${badgeSemaforo(p.semaforo)} ${caduca}</td>
-      <td><span class="badge ${badgeClase}">${p.estado || ''}</span></td>
+      <td><span class="badge ${badgeClase}">${estadoEs(p.estado)}</span></td>
       <td style="text-align:right;">${formatearEuros(p.importe_sin_iva)}</td>
     </tr>
   `;
