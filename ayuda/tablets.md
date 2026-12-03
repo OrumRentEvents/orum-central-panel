@@ -17,7 +17,9 @@ Cada departamento tiene una tablet con la app de ORUM Central. En ella ve solo l
 
 ## Preparación (Lavandería y Office)
 
-La pantalla se actualiza sola cada minuto. Arriba salen los avisos sin ver.
+La pantalla se actualiza sola cada minuto. Arriba hay una barra grande con cómo va el día de tu zona («Hoy · 1 de 4 listos»; verde cuando está todo) y cuántos avisos tienes sin ver; debajo salen esos avisos. Arriba a la derecha están los iconos de **Chat** (con el número de mensajes sin leer), **?** (ayuda) y **Recargar**.
+
+Debajo de los avisos están las pestañas **Por proyecto, Por material y Por día**; la **lupa** abre el buscador.
 
 ### Paso a paso para preparar un proyecto
 
@@ -77,5 +79,5 @@ Cuando en Rentman se confirma un proyecto para hoy o mañana, o cambia el materi
 ## Si algo no cuadra
 
 - **El material de un proyecto está mal:** se corrige en Rentman; avisa a Logística por el chat.
-- **La pantalla no se actualiza:** pulsa «Recargar».
+- **La pantalla no se actualiza:** pulsa el icono Recargar (la flecha en círculo).
 - **No te deja entrar:** pide el PIN a Logística o a Dirección.

@@ -48,20 +48,28 @@ Logística registra; los importes, costes y beneficio solo los ven Dirección y 
 
 Preparación muestra qué material hay que preparar para cada proyecto confirmado. Se usa igual en el panel, en el móvil y en las tablets de Lavandería y Office, y se actualiza sola cada minuto.
 
-### Vistas
+### Departamentos
 
-| Pestaña | Qué material incluye | Quién la usa |
+A la izquierda (en el móvil, en una fila arriba que se desliza) hay una tarjeta por departamento. Toca una para ver su material:
+
+| Tarjeta | Qué material incluye | Quién la usa |
 | --- | --- | --- |
-| Almacén | Todo el material, más las pestañas Servicios y Logística | Almacén y responsables |
+| Almacén | Todo el material, más las vistas Servicios y Logística | Almacén y responsables |
 | Lavandería | Mantelería | Tablet de Lavandería |
 | Office | Cubertería, cristalería, buffet, vajilla y catering | Tablet de Office |
 
-Dentro de cada pestaña:
+Cada tarjeta muestra cómo va el día: una barra (verde si está todo listo, naranja a medias, roja si falta casi todo), «Hoy · listos/total» y, si los hay, cuántos **avisos sin ver** tiene ese departamento. Si hoy no sale nada, enseña el siguiente día con trabajo (Mañana, Pasado…).
+
+En el panel, debajo de las tarjetas están la hora de la última actualización y dos iconos: **Personas** (las personas que preparan de cada zona) y **Recargar**. En el móvil están arriba, junto al Chat.
+
+### Vistas
+
+Encima de la lista, las pestañas **Por proyecto, Por material, Por día** (y en Almacén también **Servicios** y **Logística**). La **lupa** de la derecha abre o cierra el buscador (en el ordenador sale ya abierto).
 
 - **Por proyecto:** cada proyecto con su fecha de entrega, cliente y la lista de artículos y cantidades. Sirve para preparar pedido a pedido. Al tocar un proyecto se abre su ficha.
 - **Por material:** la suma de cada artículo en todos los proyectos del periodo, por familias. Sirve para saber cuánto sacar de una vez (por ejemplo, total de copas de mañana).
 - **Por día:** el material de un día concreto; con las flechas o el calendario se cambia de día (desde 3 días antes hasta 30 después).
-- El buscador filtra por cliente, número de proyecto o material.
+- El buscador (lupa) filtra por cliente, número de proyecto o material.
 
 ### Marcar lo preparado (Lavandería y Office)
 
@@ -72,7 +80,7 @@ Dentro de cada pestaña:
 - Cada tablet marca solo su zona; Logística y Dirección pueden marcar las dos.
 - En Almacén, cada proyecto muestra el avance de las zonas, por ejemplo «Lavandería ✓ 1/1 · Office 0/15», y quién lo ha preparado.
 - **Almacén → Logística** (pantalla del responsable): al tocar un proyecto se abre su ficha con todo el material, si cada artículo está preparado o no, quién preparó cada zona y los contenedores de Office.
-- **Botón «Personas»** (Logística y Dirección): la lista de nombres que sale en «¿Quién prepara?» de cada tablet. Se añaden y quitan personas de Office y Lavandería; siempre nombre y apellido, con tilde.
+- **Icono Personas** (Logística y Dirección): la lista de nombres que sale en «¿Quién prepara?» de cada tablet. Se añaden y quitan personas de Office y Lavandería; siempre nombre y apellido, con tilde.
 
 ### Cuándo un proyecto cuenta como listo
 

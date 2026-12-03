@@ -191,3 +191,70 @@
 .mod-preparacion .pers-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--s-cabeza, #f0efe9); border-radius: 16px; padding: 5px 6px 5px 12px; font-size: 13px }
 .mod-preparacion .pers-chip button { border: none; background: var(--s-papel, #fff); border-radius: 50%; width: 22px; height: 22px; cursor: pointer; color: #993C1D; font-size: 12px }
 .mod-preparacion .inc-btn { float: right; margin: 0 0 8px 8px; border: 0.5px solid #F0997B; background: #FAECE7; color: #993C1D; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-family: inherit }
+/* ── Opción B (dic 2026): tarjetas de departamento + vistas en pestañas ── */
+/* Cabecera clara (móvil y página suelta) */
+.mod-preparacion .app-header { background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18); border-bottom: 0.5px solid var(--s-linea, #e2e2de); padding: 10px 14px }
+.mod-preparacion .app-header-top { margin-bottom: 0; gap: 6px }
+.mod-preparacion .app-header h1 { font-size: 16px; font-weight: 600 }
+.mod-preparacion .app-header .tabs, .mod-preparacion .app-header .ultima-actualizacion { display: none }
+.mod-preparacion .btn-recargar { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); color: var(--s-tinta, #1a1a18); font-size: 13px; padding: 0 10px; height: 34px; min-width: 34px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px }
+.mod-preparacion .btn-recargar:hover { background: var(--s-cabeza, #f7f6f2) }
+.mod-preparacion .btn-recargar svg, .mod-preparacion .btn-lupa svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.mod-preparacion #btn-recargar, .mod-preparacion #btn-personas { padding: 0; width: 34px }
+/* Tarjetas de zona: fila que se desliza en el móvil */
+.mod-preparacion .zonas-col { padding: 12px 14px 0 }
+.mod-preparacion .zonas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px }
+.mod-preparacion .zonas::-webkit-scrollbar { display: none }
+.mod-preparacion .zonas .zona { flex: 0 0 auto; min-width: 150px; text-align: left; background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; font-family: inherit; color: var(--s-tinta, #1a1a18) }
+.mod-preparacion .zonas .zona:hover { border-color: #c9c6bb }
+.mod-preparacion .zonas .zona.on { border: 1.5px solid var(--s-fuerte, #1a1a18); padding: 9px 11px }
+.mod-preparacion .zona-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px }
+.mod-preparacion .zona-cab b { font-weight: 600 }
+.mod-preparacion .zona-barra { display: block; height: 6px; background: #ecebe6; border-radius: 3px; overflow: hidden }
+.mod-preparacion .zona-barra i { display: block; height: 100%; border-radius: 3px; background: #c9c6bb; transition: width .3s }
+.mod-preparacion .zona-barra.ok i { background: #1D9E75 }
+.mod-preparacion .zona-barra.medio i { background: #EF9F27 }
+.mod-preparacion .zona-barra.bajo i { background: #E24B4A }
+.mod-preparacion .zona-pie { font-size: 12px; color: var(--s-suave, #6b6a64) }
+.mod-preparacion .zona-avisos { font-size: 11px; font-weight: 600; color: #854F0B; background: #FAEEDA; border-radius: 10px; padding: 2px 8px; align-self: flex-start }
+.mod-preparacion .zonas-pie { display: none }
+/* Tablets de una zona: una sola barra grande */
+.mod-preparacion .zonas.una .zona { flex: 1; cursor: default; border: 0.5px solid var(--s-linea, #e2e2de); padding: 12px 14px; gap: 8px }
+.mod-preparacion .zonas.una .zona-cab { font-size: 15px }
+.mod-preparacion .zonas.una .zona-cab span { font-size: 13px; color: var(--s-suave, #6b6a64) }
+.mod-preparacion .zonas.una .zona-barra { height: 10px; border-radius: 5px }
+/* Vistas: pestañas subrayadas + lupa */
+.mod-preparacion .prep-main { min-width: 0 }
+.mod-preparacion .vistas { display: flex; align-items: center; gap: 8px; padding: 6px 14px 0; border-bottom: 0.5px solid var(--s-linea, #e2e2de); max-width: 1100px; margin: 0 auto }
+.mod-preparacion .vistas-tabs { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0 }
+.mod-preparacion .vistas-tabs::-webkit-scrollbar { display: none }
+.mod-preparacion .vista-btn { flex-shrink: 0; background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 0 9px; font-size: 14px; font-family: inherit; color: var(--s-suave, #6b6a64); cursor: pointer; white-space: nowrap }
+.mod-preparacion .vista-btn:hover { color: var(--s-tinta, #1a1a18) }
+.mod-preparacion .vista-btn.active { color: var(--s-tinta, #1a1a18); font-weight: 600; border-bottom-color: var(--s-oro, #1a1a18) }
+.mod-preparacion .btn-lupa { flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; border: none; background: none; color: var(--s-suave, #6b6a64); cursor: pointer; display: inline-flex; align-items: center; justify-content: center }
+.mod-preparacion .btn-lupa:hover, .mod-preparacion .btn-lupa.on { background: var(--s-cabeza, #f0efe9); color: var(--s-tinta, #1a1a18) }
+.mod-preparacion .buscador-wrap { padding: 12px 14px 0 }
+.mod-preparacion #app-body { padding: 12px 14px 16px }
+/* En el panel: columna de departamentos a la izquierda y el contenido en una tarjeta */
+.pantalla.modp.mod-preparacion { background: transparent; min-height: 0 }
+.pantalla.modp.mod-preparacion .app-header { display: none }
+.pantalla.modp.mod-preparacion .prep-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start }
+.pantalla.modp.mod-preparacion .zonas-col { padding: 0; position: sticky; top: 0 }
+.pantalla.modp.mod-preparacion .zonas { flex-direction: column; overflow: visible }
+.pantalla.modp.mod-preparacion .zonas .zona { min-width: 0; width: 100% }
+.pantalla.modp.mod-preparacion .zonas-pie { display: flex; align-items: center; gap: 6px; margin-top: 12px; flex-wrap: wrap }
+.pantalla.modp.mod-preparacion .zonas-pie .ultima-actualizacion { display: block; margin: 0 auto 0 0; font-size: 11px; color: var(--s-suave, #6b6a64) }
+.pantalla.modp.mod-preparacion .zonas-pie .btn-recargar { height: 30px; width: 30px; min-width: 30px; border-radius: 8px }
+.pantalla.modp.mod-preparacion .prep-main { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 14px; overflow: hidden }
+.pantalla.modp.mod-preparacion .vistas { max-width: none; padding: 4px 16px 0 }
+.pantalla.modp.mod-preparacion .buscador-wrap, .pantalla.modp.mod-preparacion #app-body { max-width: none; padding-left: 16px; padding-right: 16px }
+@media (max-width: 760px) {
+  .pantalla.modp.mod-preparacion .prep-layout { display: block }
+  .pantalla.modp.mod-preparacion .zonas-col { position: static; margin-bottom: 12px }
+  .pantalla.modp.mod-preparacion .zonas { flex-direction: row; overflow-x: auto }
+  .pantalla.modp.mod-preparacion .zonas .zona { min-width: 150px; width: auto }
+}
+/* Chat en la cabecera: solo el icono, con el número de no leídos encima */
+.mod-preparacion .app-header .chat-btn { font-size: 0; gap: 0; width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 10px }
+.mod-preparacion .app-header .chat-btn svg { width: 18px; height: 18px }
+.mod-preparacion .app-header .chat-badge { position: absolute; top: -6px; right: -6px; font-size: 11px }

@@ -1,7 +1,7 @@
 // Preparación: la misma pantalla en el panel (sin iframe) y en la página suelta /preparacion.
 // Es el código de siempre de la página; public/pantallas.js le da un «document»
 // limitado a su contenedor y liga los onclick="…" a estas funciones.
-ORUMPantallas.definir("preparacion", "<div id=\"pin-screen\" style=\"display:none;\">\n  <div class=\"pin-box\">\n    <div class=\"pin-logo\">ORUM</div>\n    <div class=\"pin-subtitle\">Introduce tu PIN de acceso</div>\n    <div class=\"pin-dots\">\n      <div class=\"pin-dot\" id=\"d0\"></div>\n      <div class=\"pin-dot\" id=\"d1\"></div>\n      <div class=\"pin-dot\" id=\"d2\"></div>\n      <div class=\"pin-dot\" id=\"d3\"></div>\n    </div>\n    <div class=\"pin-error\" id=\"pin-error\"></div>\n    <div class=\"pin-keypad\" id=\"keypad\"></div>\n  </div>\n</div>\n\n<div id=\"app\" style=\"display:none;\">\n  <div class=\"app-header\">\n    <div class=\"app-header-top\">\n      <button class=\"btn-recargar\" id=\"btn-inicio\" style=\"display:none;margin-right:10px;\">&lsaquo; Inicio</button>\n      <h1 id=\"app-titulo\" style=\"flex:1;\">ORUM</h1>\n      <button class=\"btn-recargar\" id=\"btn-salir\" style=\"display:none;margin-right:8px;\">Salir</button>\n      <button class=\"btn-recargar\" id=\"btn-recargar\">Recargar</button>\n    </div>\n    <div class=\"ultima-actualizacion\" id=\"ultima-act\">Cargando...</div>\n    <div class=\"tabs\" id=\"tabs-container\"></div>\n  </div>\n  <div class=\"buscador-wrap\" id=\"buscador-wrap\" style=\"display:none;\">\n    <input type=\"text\" id=\"buscador\" placeholder=\"Buscar cliente o nº de proyecto...\">\n  </div>\n  <div id=\"app-body\"><div class=\"loading\">Cargando datos...</div></div>\n</div>\n\n<div id=\"modal-overlay\">\n  <div id=\"modal-box\">\n    <div class=\"modal-header\">\n      <div>\n        <div class=\"modal-numero\" id=\"modal-numero\"></div>\n        <div class=\"modal-titulo\" id=\"modal-titulo\"></div>\n      </div>\n      <button class=\"modal-close\" id=\"modal-close-btn\">X</button>\n    </div>\n    <div class=\"modal-body\" id=\"modal-body\"></div>\n  </div>\n</div>\n\n<!-- Lista de personas de cada zona (Logística y Dirección) -->\n<div id=\"personas-overlay\" class=\"quien-overlay-gen\">\n  <div class=\"quien-box-gen\">\n    <h3>Personas que preparan</h3>\n    <p>Salen en «¿Quién prepara?» de cada tablet. Nombre y apellido, con tilde.</p>\n    <div id=\"personas-zonas\"></div>\n    <div class=\"quien-acc\"><button class=\"ok\" id=\"personas-cerrar\">Cerrar</button></div>\n  </div>\n</div>\n\n<!-- ¿Quién ha preparado? Sale solo al marcar el último artículo de la zona -->\n<div id=\"quien-overlay\">\n  <div id=\"quien-box\">\n    <h3 id=\"quien-titulo\">¿Quién ha preparado el proyecto?</h3>\n    <p id=\"quien-sub\">Toca los nombres de quienes lo han preparado.</p>\n    <div class=\"quien-chips\" id=\"quien-chips\"></div>\n    <div class=\"quien-otro\">\n      <input type=\"text\" id=\"quien-otro-txt\" placeholder=\"Otra persona: nombre y apellido\">\n      <button class=\"btn-sec\" id=\"quien-otro-btn\">Añadir</button>\n    </div>\n    <div class=\"quien-acc\">\n      <button class=\"btn-sec\" id=\"quien-cancelar\">Más tarde</button>\n      <button class=\"ok\" id=\"quien-guardar\">Guardar</button>\n    </div>\n  </div>\n</div>\n\n<div id=\"toast\">Copiado</div>", function (raiz, document, setInterval, PARAMS_PANTALLA, OPCIONES, CAPA) {
+ORUMPantallas.definir("preparacion", "<div id=\"pin-screen\" style=\"display:none;\">\n  <div class=\"pin-box\">\n    <div class=\"pin-logo\">ORUM</div>\n    <div class=\"pin-subtitle\">Introduce tu PIN de acceso</div>\n    <div class=\"pin-dots\">\n      <div class=\"pin-dot\" id=\"d0\"></div>\n      <div class=\"pin-dot\" id=\"d1\"></div>\n      <div class=\"pin-dot\" id=\"d2\"></div>\n      <div class=\"pin-dot\" id=\"d3\"></div>\n    </div>\n    <div class=\"pin-error\" id=\"pin-error\"></div>\n    <div class=\"pin-keypad\" id=\"keypad\"></div>\n  </div>\n</div>\n\n<div id=\"app\" style=\"display:none;\">\n  <div class=\"app-header\">\n    <div class=\"app-header-top\">\n      <button class=\"btn-recargar\" id=\"btn-inicio\" style=\"display:none;margin-right:10px;\">&lsaquo; Inicio</button>\n      <h1 id=\"app-titulo\" style=\"flex:1;\">ORUM</h1>\n      <button class=\"btn-recargar\" id=\"btn-salir\" style=\"display:none;margin-right:8px;\">Salir</button>\n      <button class=\"btn-recargar\" id=\"btn-recargar\">Recargar</button>\n    </div>\n    <div class=\"ultima-actualizacion\" id=\"ultima-act\">Cargando...</div>\n    <div class=\"tabs\" id=\"tabs-container\"></div>\n  </div>\n  <div class=\"prep-layout\">\n    <aside class=\"zonas-col\"><div class=\"zonas\" id=\"zonas\"></div><div class=\"zonas-pie\" id=\"zonas-pie\"></div></aside>\n    <section class=\"prep-main\">\n      <div class=\"vistas\" id=\"vistas\"></div>\n      <div class=\"buscador-wrap\" id=\"buscador-wrap\" style=\"display:none;\">\n    <input type=\"text\" id=\"buscador\" placeholder=\"Buscar cliente o nº de proyecto...\">\n  </div>\n        <div id=\"app-body\"><div class=\"loading\">Cargando datos...</div></div>\n    </section>\n  </div>\n</div>\n\n<div id=\"modal-overlay\">\n  <div id=\"modal-box\">\n    <div class=\"modal-header\">\n      <div>\n        <div class=\"modal-numero\" id=\"modal-numero\"></div>\n        <div class=\"modal-titulo\" id=\"modal-titulo\"></div>\n      </div>\n      <button class=\"modal-close\" id=\"modal-close-btn\">X</button>\n    </div>\n    <div class=\"modal-body\" id=\"modal-body\"></div>\n  </div>\n</div>\n\n<!-- Lista de personas de cada zona (Logística y Dirección) -->\n<div id=\"personas-overlay\" class=\"quien-overlay-gen\">\n  <div class=\"quien-box-gen\">\n    <h3>Personas que preparan</h3>\n    <p>Salen en «¿Quién prepara?» de cada tablet. Nombre y apellido, con tilde.</p>\n    <div id=\"personas-zonas\"></div>\n    <div class=\"quien-acc\"><button class=\"ok\" id=\"personas-cerrar\">Cerrar</button></div>\n  </div>\n</div>\n\n<!-- ¿Quién ha preparado? Sale solo al marcar el último artículo de la zona -->\n<div id=\"quien-overlay\">\n  <div id=\"quien-box\">\n    <h3 id=\"quien-titulo\">¿Quién ha preparado el proyecto?</h3>\n    <p id=\"quien-sub\">Toca los nombres de quienes lo han preparado.</p>\n    <div class=\"quien-chips\" id=\"quien-chips\"></div>\n    <div class=\"quien-otro\">\n      <input type=\"text\" id=\"quien-otro-txt\" placeholder=\"Otra persona: nombre y apellido\">\n      <button class=\"btn-sec\" id=\"quien-otro-btn\">Añadir</button>\n    </div>\n    <div class=\"quien-acc\">\n      <button class=\"btn-sec\" id=\"quien-cancelar\">Más tarde</button>\n      <button class=\"ok\" id=\"quien-guardar\">Guardar</button>\n    </div>\n  </div>\n</div>\n\n<div id=\"toast\">Copiado</div>", function (raiz, document, setInterval, PARAMS_PANTALLA, OPCIONES, CAPA) {
 var PINES = {
   '1111': { token: 'ORUMx2026Lav', nombre: 'Lavandería', tabs: ['lavanderia'] },
   '2222': { token: 'ORUMx2026Off', nombre: 'Office', tabs: ['office'] },
@@ -102,17 +102,77 @@ function validarPin() {
   cargarDatos(tabActiva);
 }
 
+// Zonas (dic 2026, opción B del usuario): una tarjeta por departamento con su progreso
+// del día y sus avisos sin ver. En el panel van en una columna a la izquierda; en el
+// móvil, en una fila que se desliza. Quien solo tiene una zona (tablets) ve una barra
+// grande con cómo va el día.
+var ZONA_AVISO = { almacen: 'logistica', lavanderia: 'lavanderia', office: 'office' };
+var AVISOS_ZONA = {};
+function progresoZona(tab) {
+  var d = datosCache[tab];
+  if (!d) return null;
+  var res = {}; (d.resumen_periodos || []).forEach(function(r) { res[r.periodo] = r; });
+  var orden = d.orden_periodos || [];
+  var per = orden.filter(function(x) { return res[x] && res[x].total > 0; })[0] || orden[0];
+  var r = res[per] || { listos: 0, total: 0 };
+  return { periodo: per, listos: r.listos, total: r.total };
+}
+function nombrePeriodo(x) { x = String(x || 'Hoy').toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); }
 function construirTabs() {
-  var cont = document.getElementById('tabs-container');
-  cont.innerHTML = '';
+  document.getElementById('tabs-container').innerHTML = '';
+  var cont = document.getElementById('zonas');
+  var una = perfilActivo.tabs.length === 1;
+  cont.classList.toggle('una', una);
+  cont.innerHTML = perfilActivo.tabs.map(function(tab) {
+    var pr = progresoZona(tab), av = AVISOS_ZONA[tab] || 0;
+    var pct = pr && pr.total ? Math.round(pr.listos / pr.total * 100) : 0;
+    var color = !pr || !pr.total ? '' : pr.listos === pr.total ? ' ok' : pct >= 50 ? ' medio' : ' bajo';
+    var txt = !pr ? 'Cargando…' : !pr.total ? 'Nada pendiente' : una ? pr.listos + ' de ' + pr.total + ' listos' : nombrePeriodo(pr.periodo) + ' · ' + pr.listos + '/' + pr.total;
+    var titulo = una ? (pr && pr.total ? nombrePeriodo(pr.periodo) : 'Hoy') : TAB_NOMBRES[tab];
+    return '<button class="zona' + (!una && tab === tabActiva ? ' on' : '') + '" data-zona="' + tab + '"' + (una ? ' tabindex="-1"' : '') + '>' +
+      '<span class="zona-cab"><b>' + esc(titulo) + '</b>' + (una ? '<span>' + txt + '</span>' : '') + '</span>' +
+      '<span class="zona-barra' + color + '"><i style="width:' + pct + '%"></i></span>' +
+      (una ? '' : '<span class="zona-pie">' + txt + '</span>') +
+      (av ? '<span class="zona-avisos">' + av + (av === 1 ? ' aviso sin ver' : ' avisos sin ver') + '</span>' : '') +
+      '</button>';
+  }).join('');
+}
+document.getElementById('zonas').addEventListener('click', function(e) {
+  var b = e.target.closest('[data-zona]');
+  if (b && perfilActivo && perfilActivo.tabs.length > 1 && b.getAttribute('data-zona') !== tabActiva) cambiarTab(b.getAttribute('data-zona'));
+});
+function urlZona(tab) {
+  return perfilActivo.sesion ? '/api/preparacion?vista=' + tab + '&t=' + Date.now() : '/api/preparacion-publica?token=' + perfilActivo.token + '&vista=' + tab + '&t=' + Date.now();
+}
+// El progreso de las otras zonas (solo quien ve varias)
+function cargarOtrasZonas() {
+  if (!perfilActivo || perfilActivo.tabs.length < 2) return;
   perfilActivo.tabs.forEach(function(tab) {
-    var btn = document.createElement('button');
-    btn.className = 'tab-btn' + (tab === tabActiva ? ' active' : '');
-    btn.textContent = TAB_NOMBRES[tab];
-    (function(t) { btn.addEventListener('click', function() { cambiarTab(t); }); })(tab);
-    cont.appendChild(btn);
+    if (tab === tabActiva) return;
+    fetch(urlZona(tab)).then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+      if (!d || d.error || tab === tabActiva) return;
+      datosCache[tab] = d;
+      construirTabs();
+    }).catch(function() {});
   });
 }
+// Avisos sin ver de cada zona (los mismos de la banda de avisos)
+function contarAvisos() {
+  if (!perfilActivo || !perfilActivo.sesion) return;
+  fetch('/api/avisos?t=' + Date.now()).then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+    if (!d || !d.ok) return;
+    AVISOS_ZONA = {};
+    (d.proyectos || []).forEach(function(g) {
+      (g.avisos || []).forEach(function(a) {
+        if (a.visto_en) return;
+        Object.keys(ZONA_AVISO).forEach(function(z) { if (ZONA_AVISO[z] === a.area) AVISOS_ZONA[z] = (AVISOS_ZONA[z] || 0) + 1; });
+      });
+    });
+    construirTabs();
+  }).catch(function() {});
+}
+// Al pulsar «Visto» en la banda, se actualiza el contador de la zona
+document.addEventListener('click', function(e) { if (e.target.closest('[data-av-visto]')) setTimeout(contarAvisos, 1500); });
 
 function cambiarTab(tab) {
   tabActiva = tab;
@@ -128,10 +188,8 @@ function cambiarTab(tab) {
 function cargarDatos(tab) {
   document.getElementById('app-body').innerHTML = '<div class="loading">Cargando...</div>';
   document.getElementById('buscador-wrap').style.display = 'none';
-  var url = perfilActivo.sesion
-    ? '/api/preparacion?vista=' + tab + '&t=' + Date.now()
-    : '/api/preparacion-publica?token=' + perfilActivo.token + '&vista=' + tab + '&t=' + Date.now();
-  fetch(url).then(function(r) {
+  var primera = !Object.keys(datosCache).length;
+  fetch(urlZona(tab)).then(function(r) {
     // Sesión caducada (p. ej. tras publicar una versión nueva): se vuelve a entrar con la llave del dispositivo
     if (r.status === 401 && perfilActivo.sesion) { location.reload(); return new Promise(function() {}); }
     return r.json();
@@ -139,22 +197,26 @@ function cargarDatos(tab) {
     if (data.error) { document.getElementById('app-body').innerHTML = '<div class="loading">Error: ' + data.error + '</div>'; return; }
     guardarDatos(tab, data);
     renderizar(data);
-    document.getElementById('ultima-act').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    construirTabs();
+    if (primera) { cargarOtrasZonas(); contarAvisos(); }
+    document.getElementById('ultima-act').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit',minute:'2-digit'});
   }).catch(function() {
     document.getElementById('app-body').innerHTML = '<div class="loading">Error de conexión</div>';
   });
 }
 
 function recargar() { datosCache = {}; cargarDatos(tabActiva); }
+var buscadorAbierto = window.innerWidth >= 900; // en pantallas grandes el buscador está abierto
 
 function renderizar(data) {
-  var subtabs = TAB_SUBTABS[tabActiva];
-  var html = '<div class="subtabs">';
-  subtabs.forEach(function(st) {
-    html += '<button class="subtab-btn' + (st === subtabActiva ? ' active' : '') + '" data-st="' + st + '">' + (SUBTAB_NOMBRES[st] || st) + '</button>';
-  });
-  html += '</div>';
-  document.getElementById('buscador-wrap').style.display = CON_BUSCADOR[subtabActiva] ? 'block' : 'none';
+  // Vistas (Por proyecto, Por material…) como pestañas subrayadas; la lupa abre el buscador
+  var v = '<div class="vistas-tabs">' + TAB_SUBTABS[tabActiva].map(function(st) {
+    return '<button class="vista-btn' + (st === subtabActiva ? ' active' : '') + '" data-st="' + st + '">' + (SUBTAB_NOMBRES[st] || st) + '</button>';
+  }).join('') + '</div>';
+  if (CON_BUSCADOR[subtabActiva]) v += '<button class="btn-lupa' + (buscadorAbierto || filtroTexto ? ' on' : '') + '" id="btn-lupa" title="Buscar" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>';
+  document.getElementById('vistas').innerHTML = v;
+  var html = '';
+  document.getElementById('buscador-wrap').style.display = CON_BUSCADOR[subtabActiva] && (buscadorAbierto || filtroTexto) ? 'block' : 'none';
   if (CON_BUSCADOR[subtabActiva]) document.getElementById('buscador').placeholder = CON_BUSCADOR[subtabActiva];
   if (subtabActiva === 'Por proyecto') html += renderPorProyecto(data);
   else if (subtabActiva === 'Por material') html += renderPorMaterial(data);
@@ -162,10 +224,18 @@ function renderizar(data) {
   else if (subtabActiva === 'Servicios') html += renderServicios(data);
   else if (subtabActiva === 'Logistica') html += renderLogistica(data);
   document.getElementById('app-body').innerHTML = html;
-  document.querySelectorAll('.subtab-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() { cambiarSubtab(btn.getAttribute('data-st')); });
-  });
 }
+document.getElementById('vistas').addEventListener('click', function(e) {
+  var b = e.target.closest('[data-st]');
+  if (b) return cambiarSubtab(b.getAttribute('data-st'));
+  if (e.target.closest('#btn-lupa')) {
+    buscadorAbierto = !(buscadorAbierto || filtroTexto);
+    var inp = document.getElementById('buscador');
+    if (!buscadorAbierto && filtroTexto) { filtroTexto = ''; inp.value = ''; }
+    if (datosCache[tabActiva]) renderizar(datosCache[tabActiva]);
+    if (buscadorAbierto) inp.focus();
+  }
+});
 
 function cambiarSubtab(st) {
   subtabActiva = st;
@@ -338,8 +408,7 @@ function aplicarCheckLocal(pid, art, check) {
 }
 function recargarSilencioso() {
   var tab = tabActiva;
-  var url = perfilActivo.sesion ? '/api/preparacion?vista=' + tab + '&t=' + Date.now() : '/api/preparacion-publica?token=' + perfilActivo.token + '&vista=' + tab + '&t=' + Date.now();
-  fetch(url).then(function(r) { return r.ok ? r.json() : null; }).then(function(data) {
+  fetch(urlZona(tab)).then(function(r) { return r.ok ? r.json() : null; }).then(function(data) {
     if (!data || data.error || tab !== tabActiva) return;
     guardarDatos(tab, data);
     // No se repinta con el detalle de un proyecto abierto ni mientras se escribe en el buscador
@@ -350,8 +419,10 @@ function recargarSilencioso() {
       var nuevo = todos.filter(function(p) { return String(p.id) === String(proyectoModal.id); })[0];
       if (nuevo) { proyectoModal = nuevo; abrirModal(nuevo); }
     }
-    document.getElementById('ultima-act').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    construirTabs();
+    document.getElementById('ultima-act').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit',minute:'2-digit'});
   }).catch(function() {});
+  cargarOtrasZonas(); contarAvisos();
 }
 function guardarDatos(tab, data) {
   datosCache[tab] = data;
@@ -866,6 +937,12 @@ document.addEventListener('change', function(e) {
 // Se actualiza solo cada minuto (lo que marquen otros, cambios de Rentman) si la pantalla está a la vista
 setInterval(function() { if (perfilActivo && !document.hidden && datosCache[tabActiva]) recargarSilencioso(); }, 60000);
 document.getElementById('btn-recargar').addEventListener('click', recargar);
+// Recargar y Personas como iconos (dic 2026)
+var ICONO_RECARGAR = '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>';
+var ICONO_PERSONAS = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>';
+document.getElementById('btn-recargar').innerHTML = ICONO_RECARGAR;
+document.getElementById('btn-recargar').title = 'Recargar';
+document.getElementById('btn-recargar').setAttribute('aria-label', 'Recargar');
 document.getElementById('buscador') && document.getElementById('buscador').addEventListener('input', function() {
   filtroTexto = this.value.toLowerCase();
   if (datosCache[tabActiva]) renderizar(datosCache[tabActiva]);
@@ -890,21 +967,23 @@ function entrarConSesion(u) {
   // Botón «?» de la Ayuda (en el panel ya está en el menú)
   if (!EMBEBIDO) {
     var ayuda = document.createElement('button');
-    ayuda.className = 'btn-recargar'; ayuda.textContent = '?'; ayuda.title = 'Ayuda'; ayuda.style.marginRight = '8px';
+    ayuda.className = 'btn-recargar'; ayuda.textContent = '?'; ayuda.title = 'Ayuda';
     ayuda.onclick = function () { location.href = '/ayuda?pantalla=' + encodeURIComponent('Preparación ' + (TAB_NOMBRES[tabActiva] || '')) + '&volver=' + encodeURIComponent('/preparacion'); };
     document.querySelector('.app-header-top').insertBefore(ayuda, document.getElementById('btn-recargar'));
   }
   // Botón «Personas»: la lista de «¿Quién prepara?» la cambian Logística y Dirección
   if (['Direccion', 'Logistica'].indexOf(u.rol) !== -1 && !document.getElementById('btn-personas')) {
     var bp = document.createElement('button');
-    bp.className = 'btn-recargar'; bp.id = 'btn-personas'; bp.textContent = 'Personas'; bp.style.marginRight = '8px';
+    bp.className = 'btn-recargar'; bp.id = 'btn-personas'; bp.innerHTML = ICONO_PERSONAS; bp.title = 'Personas que preparan'; bp.setAttribute('aria-label', 'Personas que preparan');
     bp.onclick = abrirPersonas;
     document.querySelector('.app-header-top').insertBefore(bp, document.getElementById('btn-recargar'));
   }
   // Botón "⚠ Incidencia" en la ficha de cada proyecto (no para las tablets)
   if (window.prepararIncidencias) prepararIncidencias();
   // Avisos de cambios en proyectos con el botón «Visto» (public/avisos-banda.js)
-  if (window.ponerBandaAvisos) ponerBandaAvisos(document.getElementById('buscador-wrap'));
+  if (window.ponerBandaAvisos) ponerBandaAvisos(document.getElementById('vistas'));
+  // En el panel no hay cabecera: la hora y los botones van debajo de las zonas
+  if (EMBEBIDO) ['ultima-act', 'btn-personas', 'btn-recargar'].forEach(function(id) { var el = document.getElementById(id); if (el) document.getElementById('zonas-pie').appendChild(el); });
   construirTabs();
   cargarDatos(tabActiva);
 }

@@ -140,20 +140,6 @@ html.ap-clasica.oscuro .usr-inicial, html.ap-clasica.oscuro .usr-punto { filter:
 #chat-flotante .pantalla.modp.mod-chat .cab-top { order: 0; width: 100%; }
 #chat-flotante .pantalla.modp.mod-chat .cab .avisos, #chat-flotante .pantalla.modp.mod-chat .panel-avisos { display: none !important; }
 #chat-flotante .pantalla.modp.mod-chat .escribir { padding: 8px 10px 10px; }
-/* Preparación en el panel (dic 2026): sin la franja de color; departamentos como botones
-   redondeados, «Actualizado» y los botones a la derecha en la misma línea; todo alineado a la izquierda */
-.pantalla.modp.mod-preparacion .app-header { background: transparent; color: var(--s-tinta); position: static; padding: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 1100px; box-shadow: none; }
-.pantalla.modp.mod-preparacion .app-header h1 { display: none; }
-.pantalla.modp.mod-preparacion .tabs { order: 1; gap: 6px; overflow: visible; flex-wrap: wrap; margin: 0; }
-.pantalla.modp.mod-preparacion .tab-btn { background: var(--s-papel); color: var(--s-tinta); border: 1px solid var(--s-linea); border-radius: 999px; padding: 7px 16px; font-size: 13px; }
-.pantalla.modp.mod-preparacion .tab-btn.active { background: var(--s-oro); border-color: var(--s-oro); color: #fff; font-weight: 600; }
-.pantalla.modp.mod-preparacion .ultima-actualizacion { order: 2; margin: 0 0 0 auto; color: var(--s-suave); font-size: 12px; }
-.pantalla.modp.mod-preparacion .app-header-top { order: 3; margin: 0; gap: 8px; }
-.pantalla.modp.mod-preparacion .btn-recargar { background: var(--s-papel); color: var(--s-tinta); border: 1px solid var(--s-linea); border-radius: 999px; padding: 7px 14px; font-size: 13px; margin: 0 !important; }
-.pantalla.modp.mod-preparacion .btn-recargar:hover { border-color: var(--s-oro); }
-.pantalla.modp.mod-preparacion #app-body, .pantalla.modp.mod-preparacion .buscador-wrap { max-width: 1100px; margin: 0; padding-left: 0; padding-right: 0; }
-.pantalla.modp.mod-preparacion .av-banda { max-width: 760px; margin: 4px 0 0; padding: 0; }
-.pantalla.modp.mod-preparacion .av-todos { text-align: left; margin: 0 0 6px; }
 .pantalla.modp h2 { color: var(--s-tinta); }
 /* Capa de ventanas y avisos de cada pantalla: no ocupa sitio en la página (si no, sale un hueco blanco y otra barra) */
 .pantalla-capa { position: fixed !important; top: 0; left: 0; width: 0 !important; height: 0 !important; min-height: 0 !important; overflow: visible !important; border: 0 !important; background: none !important; z-index: 1000; padding: 0 !important; margin: 0 !important; }
