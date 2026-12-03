@@ -93,6 +93,8 @@ test('albaranes: subir, proponer, cruzar, soltar, editar y borrar', async () => 
   assert(r.albaran.fecha === '2026-11-05', 'editar fecha dd/mm/aaaa');
   r = await llamar('POST /api/albaranes/:id/editar', { params: { id: id55 }, body: { campo: 'factura_file_id', valor: 'x' } });
   assert(r.status === 400, 'no deja editar campos no permitidos');
+  r = await llamar('POST /api/albaranes/:id/editar', { params: { id: id55 }, body: { campo: 'confianza', valor: 'baja' } });
+  assert(r.albaran.confianza === 'alta', 'marcar como revisado deja la confianza en alta (sea cual sea el valor enviado)');
 
   await m.soltarDeFactura('SUP_F1');
   assert(T.albaranes_proveedores.every(a => !a.factura_file_id), 'al borrar la factura sus albaranes vuelven a pendientes');

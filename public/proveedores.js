@@ -529,6 +529,8 @@
           <div class="pv-estado-linea">${f ? `<span class="pv-estado e-ok">Facturado</span> <button class="pv-enlace" onclick="pvAbrirFacturaDeAlb('${esc(a.factura_file_id)}')">Factura ${esc(f.numero || '')} ${esc(f.fecha || '')}</button>
               ${ro ? '' : `<button class="pv-mini" onclick="pvSoltarAlb('${id}')">Soltar de la factura</button>`}`
             : `<span class="pv-estado e-sinpago">Pendiente de factura</span> <span class="pv-sutil">${diasDesde(a.fecha) != null ? diasDesde(a.fecha) + ' días' : ''} · no cuenta como gasto</span>`}</div>
+          ${a.confianza && a.confianza !== 'alta' ? `<div class="pv-estado-linea"><span class="pv-estado e-revisar">Revisar</span> <span class="pv-sutil">Lectura de la IA: confianza ${esc(a.confianza)}</span>
+            ${ro ? '' : `<button class="pv-boton prim pv-revisada" onclick="pvAlbRevisado()">${I.ok}Marcar como revisado</button>`}</div>` : ''}
           ${a.dudas ? `<p class="pv-dudas">${I.alerta}<span>${esc(a.dudas)}</span></p>` : ''}
           <h4>Datos del albarán</h4>
           <div class="pv-campos">
@@ -967,6 +969,14 @@
       const d = await postAlb('/api/albaranes/' + encodeURIComponent(S.albAbierto) + '/editar', { campo, valor: el.value });
       const i = (S.alb || []).findIndex(a => a.id === d.albaran.id); if (i >= 0) S.alb[i] = d.albaran;
       toast('Guardado'); pintar();
+    } catch (e) { toast('No se ha guardado: ' + e.message, true); }
+  };
+  // Quita «Revisar»: confianza → alta (como «Marcar como revisada» en las facturas)
+  window.pvAlbRevisado = async () => {
+    try {
+      const d = await postAlb('/api/albaranes/' + encodeURIComponent(S.albAbierto) + '/editar', { campo: 'confianza', valor: 'alta' });
+      const i = (S.alb || []).findIndex(a => a.id === d.albaran.id); if (i >= 0) S.alb[i] = d.albaran;
+      toast('Marcado como revisado'); pintar(); pintarFichaAlb();
     } catch (e) { toast('No se ha guardado: ' + e.message, true); }
   };
   window.pvSelAlb = (id, si) => { const x = S.albCruce; if (!x) return; if (si) x.sel.add(id); else x.sel.delete(id); pintarAlbFicha(); };
