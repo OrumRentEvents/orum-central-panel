@@ -1,0 +1,69 @@
+/* Ayuda: la misma pantalla en el panel y en /ayuda (public/pantallas.js).
+   Los colores usan las variables del panel (--s-*) y, si no las hay, los de siempre. */
+.mod-ayuda, .mod-ayuda * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+.mod-ayuda { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); min-height: 100vh }
+.mod-ayuda button, .mod-ayuda input, .mod-ayuda textarea { font-family: inherit }
+.mod-ayuda .oculto { display: none !important }
+.mod-ayuda .cab { background: var(--s-fuerte, #1a1a18); color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; position: sticky; top: 0; z-index: 10 }
+.mod-ayuda .cab-top { display: flex; align-items: center; gap: 10px }
+.mod-ayuda .cab h1 { font-size: 16px; font-weight: 600; flex: 1 }
+.mod-ayuda .cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.85); font-size: 12.5px; padding: 6px 10px; border-radius: 6px; cursor: pointer }
+.mod-ayuda .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-top: 8px }
+.mod-ayuda .tabs::-webkit-scrollbar { display: none }
+.mod-ayuda .tabs button { border: none; background: transparent; color: rgba(255,255,255,.65); font-size: 13.5px; padding: 7px 12px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; cursor: pointer }
+.mod-ayuda .tabs button.on { background: rgba(255,255,255,.15); color: #fff; font-weight: 600 }
+.mod-ayuda .cuerpo { max-width: 860px; margin: 0 auto; padding: 14px 16px 40px }
+.mod-ayuda .cargando, .mod-ayuda .vacio { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #9a988f); font-size: 14px }
+/* Chat */
+.mod-ayuda .chat { background: var(--s-papel, #fff); border: 0.5px solid #e0cba6; border-radius: 14px; padding: 14px; margin-bottom: 16px }
+.mod-ayuda .chat h2 { font-size: 15px; margin-bottom: 4px }
+.mod-ayuda .chat .sub { font-size: 12.5px; color: var(--s-suave, #6b6a64); margin-bottom: 10px }
+.mod-ayuda .chat-msgs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; max-height: 50vh; overflow-y: auto }
+.mod-ayuda .chat-msgs:empty { display: none }
+.mod-ayuda .msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere }
+.mod-ayuda .msg.yo { align-self: flex-end; background: #DCF3E8; border-radius: 12px 12px 4px 12px }
+.mod-ayuda .msg.orum { align-self: flex-start; background: var(--s-cabeza, #f7f6f2); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px 12px 12px 4px }
+.mod-ayuda .msg.orum.no { border-color: #e7c9a0; background: #fdf8ef }
+.mod-ayuda .msg .val { display: flex; gap: 6px; margin-top: 6px }
+.mod-ayuda .msg .val button { border: 0.5px solid var(--s-linea, #e2e2de); background: var(--s-papel, #fff); border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 13px }
+.mod-ayuda .msg .val button.on { background: var(--s-fuerte, #1a1a18); color: #fff; border-color: var(--s-fuerte, #1a1a18) }
+.mod-ayuda .chat-form { display: flex; gap: 8px }
+.mod-ayuda .chat-form textarea { flex: 1; resize: none; min-height: 42px; max-height: 120px; padding: 10px 12px; font-size: 14px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 10px; background: var(--s-papel, #fff) }
+.mod-ayuda .chat-form textarea:focus { outline: none; border-color: var(--s-fuerte, #1a1a18) }
+.mod-ayuda .chat-form button { background: var(--s-fuerte, #1a1a18); color: #fff; border: none; border-radius: 10px; padding: 0 16px; font-size: 14px; font-weight: 600; cursor: pointer }
+.mod-ayuda .chat-form button:disabled { opacity: .5 }
+/* Manual */
+.mod-ayuda .buscar { width: 100%; padding: 10px 12px; font-size: 14px; border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; background: var(--s-papel, #fff); margin-bottom: 12px }
+.mod-ayuda .buscar:focus { outline: none; border-color: var(--s-fuerte, #1a1a18) }
+.mod-ayuda .indice { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 13.5px }
+.mod-ayuda .indice b { display: block; font-size: 12px; color: var(--s-suave, #9a988f); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px }
+.mod-ayuda .indice a { display: inline-block; color: #8a6d1e; text-decoration: none; margin: 2px 12px 2px 0 }
+.mod-ayuda .manual { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 18px 20px; font-size: 14.5px; line-height: 1.55 }
+.mod-ayuda .manual h1 { font-size: 20px; margin-bottom: 10px }
+.mod-ayuda .manual h2 { font-size: 17px; margin: 26px 0 8px; padding-top: 14px; border-top: 0.5px solid var(--s-linea, #efeee9); scroll-margin-top: 110px }
+.mod-ayuda .manual h3 { font-size: 15px; margin: 18px 0 6px; scroll-margin-top: 110px }
+.mod-ayuda .manual p { margin: 8px 0 }
+.mod-ayuda .manual ul, .mod-ayuda .manual ol { margin: 8px 0 8px 22px }
+.mod-ayuda .manual li { margin: 4px 0 }
+.mod-ayuda .manual li.tarea { list-style: none; margin-left: -20px }
+.mod-ayuda .manual table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13.5px; display: block; overflow-x: auto }
+.mod-ayuda .manual th { text-align: left; background: var(--s-cabeza, #f7f7f5); padding: 7px 8px; border: 0.5px solid var(--s-linea, #e2e2de); white-space: nowrap }
+.mod-ayuda .manual td { padding: 7px 8px; border: 0.5px solid var(--s-linea, #e2e2de); vertical-align: top }
+.mod-ayuda .manual code { background: var(--s-cabeza, #f3f2ee); padding: 1px 5px; border-radius: 4px; font-size: 13px }
+.mod-ayuda .manual a { color: #8a6d1e }
+.mod-ayuda mark { background: #fbe7a1; padding: 0 1px }
+.mod-ayuda .resultado { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; font-size: 13.5px }
+.mod-ayuda .resultado b { display: block; margin-bottom: 2px }
+.mod-ayuda .resultado span { color: var(--s-suave, #6b6a64) }
+/* Preguntas (Sergio) */
+.mod-ayuda .filtros { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap }
+.mod-ayuda .filtros button { border: 0.5px solid var(--s-linea, #e2e2de); background: var(--s-papel, #fff); border-radius: 16px; padding: 5px 12px; font-size: 13px; cursor: pointer }
+.mod-ayuda .filtros button.on { background: var(--s-fuerte, #1a1a18); color: #fff; border-color: var(--s-fuerte, #1a1a18) }
+.mod-ayuda .pregunta { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 13.5px }
+.mod-ayuda .pregunta .meta { color: var(--s-suave, #9a988f); font-size: 12px; margin-bottom: 4px }
+.mod-ayuda .pregunta .p { font-weight: 600; margin-bottom: 4px }
+.mod-ayuda .pregunta .r { color: #3d3c38; white-space: pre-wrap }
+.mod-ayuda .etq { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; margin-left: 6px }
+.mod-ayuda .etq.no { background: #FCEBEB; color: #A32D2D }
+.mod-ayuda .etq.mal { background: #fff1e6; color: #b45309 }
+.mod-ayuda .etq.bien { background: #EAF3DE; color: #3B6D11 }

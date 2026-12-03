@@ -239,8 +239,23 @@
 <script src="glass.js?v=19"></script>
 <link rel="stylesheet" href="apariencia.css?v=3">
 <script src="configuracion.js?v=3"></script>
-<link rel="stylesheet" href="sistema.css?v=2">
+<link rel="stylesheet" href="sistema.css?v=5">
 <script src="actividad-modulo.js?v=2"></script>
+<script src="pantallas.js?v=1"></script>
+<script src="incidencia-boton.js?v=2"></script>
+<script src="avisos-banda.js?v=2"></script>
+<link rel="stylesheet" href="pantallas/solicitudes.css?v=1">
+<script src="pantallas/solicitudes.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/fichajes.css?v=1">
+<script src="pantallas/fichajes.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/recuperacion.css?v=1">
+<script src="pantallas/recuperacion.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/mantenimiento.css?v=1">
+<script src="pantallas/mantenimiento.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/ayuda.css?v=1">
+<script src="pantallas/ayuda.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/perfil.css?v=1">
+<script src="pantallas/perfil.js?v=1"></script>
 </head>
 <body>
 <div id="login-screen">
@@ -2321,14 +2336,25 @@ function selectTrabajadorUsuario(id, valor) {
 function pintarUsuarios() {
   const body = document.getElementById('content-body');
   const esSergio = u => String(u.usuario).toLowerCase() === 'sergio';
-  const filas = usuariosGlobal.data.map((u, i) => `
-    <div class="usr-fila${usuariosGlobal.sel === i ? ' sel' : ''}" data-i="${i}" data-rol="${escU(u.rol)}" data-pin="${u.tiene_pin ? 1 : 0}" data-ficha="${u.trabajador_clave ? 1 : 0}" onclick="abrirFichaUsuario(${i})">
-      <div class="usr-inicial">${escU(inicialesNombre(u.nombre || u.usuario).toUpperCase())}</div>
-      <div style="min-width:0;"><div class="usr-nombre">${escU(u.nombre || u.usuario)}${u.activo === false ? ' <span class="usr-ic no">Desactivado</span>' : ''}</div><div class="usr-login">${escU(u.usuario)}${u.comercial_filtro ? ' · ve los proyectos de ' + escU(u.comercial_filtro) : ''}</div></div>
-      <div class="usr-c-rol" style="min-width:0;"><span class="usr-rol">${escU(ETIQUETA_ROL[u.rol] || u.rol)}</span></div>
-      <div class="usr-iconos"><span class="usr-ic ${u.tiene_pin ? 'si' : ''}" title="${u.tiene_pin ? 'Tiene PIN para el móvil' : 'Sin PIN: no puede entrar desde el móvil'}">${u.tiene_pin ? 'PIN ✓' : 'Sin PIN'}</span><span class="usr-ic ${u.trabajador_clave ? 'si' : ''}" title="${u.trabajador_clave ? 'Enlazado con su ficha de trabajador' : 'Sin ficha de trabajador'}">${u.trabajador_clave ? 'Ficha ✓' : 'Sin ficha'}</span></div>
-      <div class="usr-editar">${esSergio(u) ? 'Ver' : 'Editar'} ›</div>
-    </div>`).join('');
+  // Tarjetas agrupadas por rol, con un color para cada rol (dic 2026)
+  const ORDEN_ROLES = ['Direccion', 'Contabilidad', 'Comercial', 'Logistica', 'Trabajador', 'Mantenimiento', 'Lavanderia', 'Office', 'Fichaje'];
+  const rolesPresentes = [...new Set(usuariosGlobal.data.map(u => u.rol))].sort((x, y) => (ORDEN_ROLES.indexOf(x) + 1 || 99) - (ORDEN_ROLES.indexOf(y) + 1 || 99));
+  const tarjeta = (u, i) => `
+    <button type="button" class="usr-fila${usuariosGlobal.sel === i ? ' sel' : ''}${u.activo === false ? ' apagado' : ''}" data-i="${i}" data-rol="${escU(u.rol)}" data-pin="${u.tiene_pin ? 1 : 0}" data-ficha="${u.trabajador_clave ? 1 : 0}" onclick="abrirFichaUsuario(${i})">
+      <span class="usr-inicial" data-rol="${escU(u.rol)}">${escU(inicialesNombre(u.nombre || u.usuario).toUpperCase())}</span>
+      <span class="usr-texto"><span class="usr-nombre">${escU(u.nombre || u.usuario)}</span><span class="usr-login">@${escU(u.usuario)}</span></span>
+      <span class="usr-iconos">
+        ${u.activo === false ? '<span class="usr-ic no">Desactivado</span>' : ''}
+        <span class="usr-ic ${u.tiene_pin ? 'si' : 'falta'}" title="${u.tiene_pin ? 'Tiene PIN para el móvil' : 'Sin PIN: no puede entrar desde el móvil'}">${u.tiene_pin ? 'PIN' : 'Sin PIN'}</span>
+        ${u.trabajador_clave ? '<span class="usr-ic si" title="Enlazado con su ficha de trabajador">Ficha</span>' : ''}
+        ${u.rol === 'Comercial' && u.comercial_filtro ? '<span class="usr-ic" title="Solo ve los proyectos de ' + escU(u.comercial_filtro) + '">Sus proyectos</span>' : ''}
+      </span>
+    </button>`;
+  const filas = rolesPresentes.map(r => {
+    const del = usuariosGlobal.data.map((u, i) => [u, i]).filter(([u]) => u.rol === r);
+    return `<section class="usr-grupo" data-rol="${escU(r)}"><h3><span class="usr-punto" data-rol="${escU(r)}"></span>${escU(ETIQUETA_ROL[r] || r)}<span class="usr-grupo-n">${del.length}</span></h3>
+      <div class="usr-rejilla">${del.map(([u, i]) => tarjeta(u, i)).join('')}</div></section>`;
+  }).join('');
   body.innerHTML = `
     <div class="usr">
       <div class="usr-intro">
@@ -2352,7 +2378,8 @@ function pintarUsuarios() {
     </div>`;
   if (usuariosGlobal.data.length) window.CfgFiltros.barra({
     clave: 'usuarios', antes: document.getElementById('usr-lista'),
-    filas: () => document.querySelectorAll('#usr-lista > .usr-fila'),
+    filas: () => document.querySelectorAll('#usr-lista .usr-fila'),
+    alFiltrar: () => document.querySelectorAll('#usr-lista .usr-grupo').forEach(g => { g.hidden = ![...g.querySelectorAll('.usr-fila')].some(f => f.style.display !== 'none'); }),
     placeholder: 'Buscar nombre o usuario…',
     chips: [
       { k: 'sin-pin', label: 'Sin PIN', test: f => f.dataset.pin === '0' },
@@ -2366,7 +2393,7 @@ function pintarUsuarios() {
 }
 function abrirFichaUsuario(i) {
   usuariosGlobal.sel = i;
-  document.querySelectorAll('#usr-lista > .usr-fila').forEach(f => f.classList.toggle('sel', String(f.dataset.i) === String(i)));
+  document.querySelectorAll('#usr-lista .usr-fila').forEach(f => f.classList.toggle('sel', String(f.dataset.i) === String(i)));
   document.querySelector('.usr-zona').classList.add('con-ficha');
   document.getElementById('usr-ficha').hidden = false;
   pintarFichaUsuario();
@@ -2377,7 +2404,7 @@ function abrirFichaUsuario(i) {
 }
 function cerrarFichaUsuario() {
   usuariosGlobal.sel = null;
-  document.querySelectorAll('#usr-lista > .usr-fila.sel').forEach(f => f.classList.remove('sel'));
+  document.querySelectorAll('#usr-lista .usr-fila.sel').forEach(f => f.classList.remove('sel'));
   document.querySelector('.usr-zona').classList.remove('con-ficha');
   const ficha = document.getElementById('usr-ficha');
   ficha.hidden = true; ficha.innerHTML = '';
@@ -2397,7 +2424,7 @@ function pintarFichaUsuario() {
   document.getElementById('usr-ficha').innerHTML = `
     <div class="usr-ficha">
       <div class="usr-ficha-cab">
-        <div class="usr-inicial">${nuevo ? '+' : escU(inicialesNombre(u.nombre || u.usuario).toUpperCase())}</div>
+        <div class="usr-inicial" data-rol="${escU(u.rol)}">${nuevo ? '+' : escU(inicialesNombre(u.nombre || u.usuario).toUpperCase())}</div>
         <h3>${nuevo ? 'Nuevo usuario' : escU(u.nombre || u.usuario)}</h3>
         <button type="button" class="usr-cerrar" onclick="cerrarFichaUsuario()" title="Cerrar" aria-label="Cerrar">×</button>
       </div>
@@ -5810,11 +5837,17 @@ function renderTablaFianzas(listaOriginal) {
 // Oct 2026: el panel muestra la misma pantalla que la app (public/mantenimiento.html):
 // por día y por material, chill out y las dos casillas (Mantenimiento y
 // Responsables). La versión anterior (cargarMantenimientoAntiguo) queda sin uso.
+// Pantallas compartidas con el móvil (public/pantallas.js, public/pantallas/*.js), sin iframes
+function ponerPantalla(nombre, params) {
+  const body = document.getElementById('content-body');
+  body.innerHTML = '<div id="pantalla-panel"></div>';
+  ORUMPantallas.montar(nombre, document.getElementById('pantalla-panel'), { panel: true, params: params || {} });
+  const ind = document.getElementById('last-update-indicator'); if (ind) ind.classList.add('cfg-sin-fecha');
+}
 function cargarRecuperacion() {
   document.getElementById('content-title').textContent = 'Material recuperado';
   marcarMenuActivo('menu-item-recuperacion');
-  document.getElementById('content-body').innerHTML = `<iframe src="/recuperacion?embebido=1" title="Material recuperado"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  ponerPantalla('recuperacion');
 }
 // Contador en el menú: Logística ve lo que tiene que confirmar; Contabilidad,
 // los cargos por quitar; Dirección, las dos cosas.
@@ -5858,8 +5891,7 @@ function cargarAyuda() {
   const desde = document.getElementById('content-title').textContent;
   document.getElementById('content-title').textContent = 'Ayuda';
   marcarMenuActivo('menu-item-ayuda');
-  document.getElementById('content-body').innerHTML = `<iframe src="/ayuda?embebido=1&pantalla=${encodeURIComponent(desde === 'Ayuda' ? '' : desde)}" title="Ayuda"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  ponerPantalla('ayuda', { pantalla: desde === 'Ayuda' ? '' : desde });
 }
 // Control de accesos e histórico de actividad (solo Sergio) — public/actividad-modulo.js, lib/actividad.js.
 // Se pinta aquí mismo, sin página incrustada; /actividad sigue existiendo suelta.
@@ -5905,20 +5937,17 @@ async function actualizarContadorIncidencias() {
 function cargarMiPerfil() {
   document.getElementById('content-title').textContent = 'Mi perfil';
   marcarMenuActivo('menu-item-mi-perfil');
-  document.getElementById('content-body').innerHTML = `<iframe src="/perfil?embebido=1" title="Mi perfil"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  ponerPantalla('perfil');
 }
 function cargarSolicitudes() {
   document.getElementById('content-title').textContent = 'Personal · Solicitudes';
   marcarMenuActivo('menu-item-per-solicitudes');
-  document.getElementById('content-body').innerHTML = `<iframe src="/solicitudes?embebido=1" title="Solicitudes"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  ponerPantalla('solicitudes');
 }
 function cargarFichajes(id) {
   document.getElementById('content-title').textContent = (id === 'log-fichajes' ? 'Logística' : 'Personal') + ' · Fichajes';
   marcarMenuActivo('menu-item-' + id);
-  document.getElementById('content-body').innerHTML = `<iframe src="/fichajes?embebido=1" title="Fichajes"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  ponerPantalla('fichajes');
 }
 // Correcciones de fichaje por revisar (Sergio y Leo)
 async function actualizarContadorFichajes() {
@@ -6052,8 +6081,7 @@ function cerrarChatFlotante() {
 function cargarMantenimiento() {
   document.getElementById('content-title').textContent = 'Mantenimiento';
   marcarMenuActivo('menu-item-mantenimiento');
-  document.getElementById('content-body').innerHTML = `<iframe src="/mantenimiento?embebido=1" title="Mantenimiento"
-    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+  ponerPantalla('mantenimiento');
 }
 async function cargarMantenimientoAntiguo() {
   document.getElementById('content-title').textContent = 'Mantenimiento · Especial cuidado (próximos 14 días)';

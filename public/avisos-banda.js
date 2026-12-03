@@ -91,8 +91,9 @@
       }).catch(function () {});
     }
     cargar();
-    try { new EventSource('/api/avisos/eventos').onmessage = cargar; } catch (e) {}
-    setInterval(function () { if (!document.hidden) cargar(); }, 60000);
+    try { var fuente = new EventSource('/api/avisos/eventos'); fuente.onmessage = function () { if (!cont.isConnected) return fuente.close(); cargar(); }; } catch (e) {}
+    // Se para sola si la pantalla ya no está (en el panel se cambia de pantalla sin recargar)
+    var reloj = setInterval(function () { if (!cont.isConnected) { clearInterval(reloj); if (fuente) fuente.close(); return; } if (!document.hidden) cargar(); }, 60000);
   }
 
   window.ponerBandaAvisos = ponerBandaAvisos;

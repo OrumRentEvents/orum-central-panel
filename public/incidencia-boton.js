@@ -21,8 +21,10 @@
     o = o || {};
     var proyecto = String(o.proyecto || '').replace(/[^0-9]/g, '');
     var panel = null;
-    try { panel = new URLSearchParams(location.search).get('embebido') === '1' && window.parent !== window && window.parent.cargarIncidencias; } catch (e) {}
-    if (panel) { window.parent.cargarIncidencias({ nueva: true, proyecto: proyecto, vehiculo: o.vehiculo, origen: o.origen }); return; }
+    // Dentro del panel (pantalla propia, o la página incrustada de antes): Incidencias del propio panel
+    if (typeof window.cargarIncidencias === 'function') panel = window.cargarIncidencias;
+    try { if (!panel && new URLSearchParams(location.search).get('embebido') === '1' && window.parent !== window && window.parent.cargarIncidencias) panel = window.parent.cargarIncidencias.bind(window.parent); } catch (e) {}
+    if (panel) { panel({ nueva: true, proyecto: proyecto, vehiculo: o.vehiculo, origen: o.origen }); return; }
     var p = new URLSearchParams({ nueva: '1', origen: o.origen || 'app', volver: location.pathname + location.search });
     if (proyecto) p.set('proyecto', proyecto);
     if (o.vehiculo) p.set('vehiculo', o.vehiculo);

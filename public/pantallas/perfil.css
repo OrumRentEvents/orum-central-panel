@@ -1,0 +1,99 @@
+/* Mi perfil: la misma pantalla en el panel y en /perfil (public/pantallas.js).
+   Los colores usan las variables del panel (--s-*) y, si no las hay, los de siempre. */
+.mod-perfil, .mod-perfil * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+.mod-perfil { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); min-height: 100vh }
+.mod-perfil button, .mod-perfil input, .mod-perfil select, .mod-perfil textarea { font-family: inherit }
+.mod-perfil :root { --vacaciones: #D9822B; --descanso: #8E5BD0; --permiso: #B0528C }
+.mod-perfil .cab { background: var(--s-fuerte, #1a1a18); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px }
+.mod-perfil .cab h1 { font-size: 16px; font-weight: 500; flex: 1 }
+.mod-perfil .cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.85); font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer }
+.mod-perfil .cuerpo { padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); max-width: 680px; margin: 0 auto }
+.mod-perfil .cargando { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #6b6a64); font-size: 14px }
+.mod-perfil .nombre { font-size: 18px; font-weight: 600 }
+.mod-perfil .area { font-size: 13px; color: var(--s-suave, #6b6a64); margin-bottom: 14px }
+.mod-perfil .saldos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.mod-perfil .saldo { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 12px 8px; text-align: center }
+.mod-perfil .saldo b { display: block; font-size: 22px; line-height: 1.3 }
+.mod-perfil .saldo span { font-size: 12px; color: var(--s-suave, #6b6a64); line-height: 1.3; display: block }
+.mod-perfil .pri { width: 100%; padding: 15px; border: none; border-radius: 12px; background: var(--s-fuerte, #1a1a18); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 12px }
+.mod-perfil .pri:disabled { opacity: .5 }
+.mod-perfil .sec { width: 100%; padding: 12px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 12px; background: var(--s-papel, #fff); font-size: 15px; cursor: pointer; margin-top: 8px }
+.mod-perfil h2 { font-size: 13px; font-weight: 600; color: var(--s-suave, #6b6a64); margin: 24px 0 8px }
+.mod-perfil .caja { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 14px; padding: 12px }
+.mod-perfil .mes { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 15px; font-weight: 600 }
+.mod-perfil .mes button { border: 0.5px solid var(--s-linea, #d8d4c8); background: var(--s-papel, #fff); border-radius: 8px; width: 40px; height: 36px; font-size: 18px; cursor: pointer }
+.mod-perfil .rejilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px }
+.mod-perfil .rejilla .dn { font-size: 11px; color: var(--s-suave, #9a988f); text-align: center; padding: 2px 0 }
+.mod-perfil .d { min-height: 44px; border: none; border-radius: 8px; background: var(--s-cabeza, #f7f6f2); font-size: 14px; color: var(--s-tinta, #1a1a18); padding: 4px 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px }
+.mod-perfil .d.fuera { visibility: hidden }
+.mod-perfil .d.hoy { box-shadow: inset 0 0 0 1.5px #1a1a18 }
+.mod-perfil .d small { font-size: 9.5px; line-height: 1.1; color: var(--s-suave, #6b6a64) }
+.mod-perfil .d.vacaciones { background: var(--vacaciones); color: #fff }
+.mod-perfil .d.descanso { background: var(--descanso); color: #fff }
+.mod-perfil .d.permiso { background: var(--permiso); color: #fff }
+.mod-perfil .d.vacaciones small, .mod-perfil .d.descanso small, .mod-perfil .d.permiso small { color: #fff }
+.mod-perfil .d.pend { box-shadow: inset 0 0 0 2px #D9A441 }
+.mod-perfil .leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 12px; color: var(--s-suave, #6b6a64) }
+.mod-perfil .leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px }
+.mod-perfil .detalle { font-size: 13.5px; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--s-linea, #efeee9) }
+.mod-perfil .sol { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; font-size: 13.5px }
+.mod-perfil .sol .arriba { display: flex; justify-content: space-between; gap: 8px; align-items: center }
+.mod-perfil .sol p { color: var(--s-suave, #6b6a64); font-size: 13px; margin-top: 4px; line-height: 1.4; overflow-wrap: anywhere }
+.mod-perfil .sol button { background: none; border: none; color: #A32D2D; font-size: 13px; padding: 8px 0 0; cursor: pointer }
+.mod-perfil .est { font-size: 11.5px; padding: 2px 9px; border-radius: 10px; background: var(--s-cabeza, #f0efe9); color: var(--s-suave, #6b6a64); white-space: nowrap }
+.mod-perfil .est.pendiente { background: #FAEEDA; color: #854F0B }
+.mod-perfil .est.aprobada { background: #E1F5EE; color: #0F6E56 }
+.mod-perfil .est.rechazada { background: #FCEBEB; color: #A32D2D }
+.mod-perfil .mov { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 0.5px solid var(--s-linea, #efeee9); font-size: 13.5px }
+.mod-perfil .mov:first-child { border-top: none }
+.mod-perfil .mov small { color: var(--s-suave, #6b6a64); display: block; font-size: 12px }
+.mod-perfil .vacio { font-size: 13.5px; color: var(--s-suave, #6b6a64) }
+.mod-perfil .seg { display: flex; gap: 6px; margin-bottom: 12px }
+.mod-perfil .seg button { flex: 1; padding: 12px 6px; border-radius: 10px; border: 0.5px solid var(--s-linea, #d8d4c8); background: var(--s-papel, #fff); font-size: 14px; cursor: pointer }
+.mod-perfil .seg button.on { background: var(--s-fuerte, #1a1a18); color: #fff; border-color: var(--s-fuerte, #1a1a18) }
+.mod-perfil .campo { margin-bottom: 12px }
+.mod-perfil .campo label { display: block; font-size: 13px; color: var(--s-suave, #6b6a64); margin-bottom: 4px }
+.mod-perfil .campo input:not([type=checkbox]), .mod-perfil .campo textarea { width: 100%; padding: 11px 12px; font-size: 16px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 10px; background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18) }
+.mod-perfil .campo textarea { min-height: 72px; resize: vertical }
+.mod-perfil .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.mod-perfil .check { display: flex; gap: 8px; align-items: center; font-size: 15px }
+.mod-perfil .check input { width: 20px; height: 20px; accent-color: #1a1a18 }
+.mod-perfil .nota { font-size: 12.5px; color: var(--s-suave, #6b6a64); line-height: 1.45 }
+.mod-perfil .error { color: #A32D2D; font-size: 13.5px; min-height: 18px; margin-top: 8px }
+.mod-perfil .oculto { display: none !important }
+.mod-perfil #toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--s-fuerte, #1a1a18); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 20px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; max-width: 90%; text-align: center }
+.mod-perfil #toast.show { opacity: 1 }
+/* Fichaje (dic 2026) */
+.mod-perfil .fichar { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 14px; padding: 14px; margin-bottom: 14px }
+.mod-perfil .fichar .estado { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600 }
+.mod-perfil .fichar .estado i { width: 10px; height: 10px; border-radius: 50%; background: #b9b7ae; flex: none }
+.mod-perfil .fichar .estado i.dentro { background: #1D9E75 }
+.mod-perfil .fichar .estado i.pausa { background: #D9A441 }
+.mod-perfil .fichar .sub { font-size: 13px; color: var(--s-suave, #6b6a64); margin-top: 3px }
+.mod-perfil .fichar .botones { display: flex; gap: 8px; margin-top: 12px }
+.mod-perfil .fichar .botones button { flex: 1; padding: 15px 8px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; color: #fff; background: var(--s-fuerte, #1a1a18) }
+.mod-perfil .fichar .botones button.entrada { background: #0F6E56 }
+.mod-perfil .fichar .botones button.salida { background: #A32D2D }
+.mod-perfil .fichar .botones button.pausa, .mod-perfil .fichar .botones button.vuelta { background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18); border: 0.5px solid var(--s-linea, #d8d4c8) }
+.mod-perfil .fichar .botones button:disabled { opacity: .5 }
+.mod-perfil .jor { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 0.5px solid var(--s-linea, #efeee9); font-size: 13.5px }
+.mod-perfil .jor:first-child { border-top: none }
+.mod-perfil .jor small { color: var(--s-suave, #6b6a64); display: block; font-size: 12px }
+.mod-perfil .jor .aviso { color: #A32D2D }
+.mod-perfil .jor button { background: none; border: none; color: #185FA5; font-size: 12.5px; cursor: pointer; padding: 4px 0 0 }
+.mod-perfil .ev { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 0.5px solid var(--s-linea, #efeee9); font-size: 14px }
+.mod-perfil .ev:first-child { border-top: none }
+.mod-perfil .ev.quitado span { text-decoration: line-through; color: var(--s-suave, #9a988f) }
+.mod-perfil .fila-anadir { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px }
+.mod-perfil .fila-anadir select, .mod-perfil .fila-anadir input[type=time] { width: 100%; padding: 10px; font-size: 15px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 10px; background: var(--s-papel, #fff) }
+.mod-perfil .fila-anadir button { border: none; background: none; color: #A32D2D; font-size: 20px; cursor: pointer; padding: 0 6px }
+.mod-perfil .enlace { background: none; border: none; color: #185FA5; font-size: 13.5px; cursor: pointer; padding: 6px 0 }
+/* PC: calendario a la derecha y lo demás a la izquierda */
+@media (min-width: 900px) {
+.mod-perfil .cuerpo { max-width: 1080px; padding-top: 24px }
+.mod-perfil .cuerpo.ancho { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 28px; align-items: start }
+.mod-perfil .ancho #c-mes { grid-column: 2; grid-row: 1 / span 2 }
+.mod-perfil .ancho #c-mes h2 { margin-top: 0 }
+.mod-perfil .ancho .d { min-height: 58px }
+.mod-perfil .cuerpo.form { max-width: 560px }
+}

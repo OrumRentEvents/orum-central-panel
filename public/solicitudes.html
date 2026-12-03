@@ -6,103 +6,17 @@
 <title>ORUM Solicitudes</title>
 <link rel="manifest" href="/movil.webmanifest?v=2">
 <meta name="theme-color" content="#1a1a18">
+<link rel="stylesheet" href="/pantallas/solicitudes.css?v=1">
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f7f6f2; color: #1a1a18; min-height: 100vh; }
-button, textarea { font-family: inherit; }
-.cab { background: #1a1a18; color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px; }
-.cab h1 { font-size: 16px; font-weight: 500; flex: 1; }
-.cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.85); font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
-.cuerpo { padding: 16px 16px 40px; max-width: 760px; margin: 0 auto; }
-.cargando { text-align: center; padding: 3rem 1rem; color: #6b6a64; font-size: 14px; }
-h2 { font-size: 13px; font-weight: 600; color: #6b6a64; margin: 20px 0 8px; }
-h2:first-child { margin-top: 0; }
-.sol { background: #fff; border: 0.5px solid #e2e2de; border-radius: 12px; padding: 13px 14px; margin-bottom: 10px; font-size: 14px; }
-.arriba { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-.arriba b { font-size: 15px; } .arriba small { display: block; color: #6b6a64; font-size: 12.5px; }
-.sol p { margin-top: 6px; line-height: 1.4; overflow-wrap: anywhere; }
-.sol p.gris { color: #6b6a64; font-size: 13px; }
-.sol p.ojo { background: #FAEEDA; color: #854F0B; border-radius: 8px; padding: 7px 10px; font-size: 13px; }
-.sol textarea { width: 100%; margin-top: 10px; min-height: 44px; padding: 9px 10px; font-size: 16px; border: 0.5px solid #d8d4c8; border-radius: 8px; resize: vertical; }
-.acc { display: flex; gap: 8px; margin-top: 10px; }
-.acc button { flex: 1; padding: 11px; border-radius: 10px; font-size: 14.5px; font-weight: 600; cursor: pointer; border: 0.5px solid #d8d4c8; background: #fff; color: #A32D2D; }
-.acc .si { background: #1a1a18; color: #fff; border-color: #1a1a18; }
-.acc button:disabled { opacity: .5; }
-.anular { background: none; border: none; color: #A32D2D; font-size: 13px; padding: 8px 0 0; cursor: pointer; }
-.est { font-size: 11.5px; padding: 2px 9px; border-radius: 10px; background: #f0efe9; color: #6b6a64; white-space: nowrap; }
-.est.aprobada { background: #E1F5EE; color: #0F6E56; } .est.rechazada { background: #FCEBEB; color: #A32D2D; } .est.pendiente { background: #FAEEDA; color: #854F0B; }
-.vacio { font-size: 14px; color: #6b6a64; }
-.error { color: #A32D2D; font-size: 13px; margin-top: 6px; }
-.oculto { display: none !important; }
+/* Solo la página suelta; la pantalla va en /pantallas/solicitudes.css */
+body { margin: 0; }
 </style>
 </head>
 <body>
-<div class="cab" id="cab"><button id="btn-volver">&lsaquo; Inicio</button><h1>Solicitudes del personal</h1><button onclick="cargar()">Actualizar</button></div>
-<div class="cuerpo" id="cuerpo"><div class="cargando">Cargando…</div></div>
-<script>
-// Solicitudes del personal (dic 2026): solo Sergio. Misma pantalla en la app
-// (/solicitudes) y en el panel (?embebido=1). API en lib/trabajador.js.
-var EMBEBIDO = new URLSearchParams(location.search).get('embebido') === '1';
-var D = null;
-var TIPOS = { vacaciones: 'Vacaciones', descanso: 'Descanso', permiso: 'Permiso' };
-var ESTADOS = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada', cancelada: 'Cancelada', anulada: 'Anulada' };
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function num(n) { return Number(n).toLocaleString('es-ES', { maximumFractionDigits: 2 }); }
-function fecha(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); }
-function nombreBonito(n) { return String(n || '').toLowerCase().replace(/\s+,/g, ',').replace(/(^|[\s,.-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }); }
-function resumen(s) { return '<b>' + TIPOS[s.tipo] + '</b> · ' + (s.fecha_inicio === s.fecha_fin ? fecha(s.fecha_inicio) : fecha(s.fecha_inicio) + ' al ' + fecha(s.fecha_fin)) + ' · ' + (s.dias === 0.5 ? 'medio día' : num(s.dias) + (s.dias === 1 ? ' día' : ' días')); }
-function pedir(url, cuerpo) {
-  return fetch(url, cuerpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : {})
-    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok || d.error) throw new Error(d.error || ('Error ' + r.status)); return d; }); });
-}
-function entrar() {
-  if (EMBEBIDO) document.getElementById('cab').classList.add('oculto');
-  document.getElementById('btn-volver').onclick = function () { location.href = '/movil'; };
-  fetch('/api/sesion').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) {
-    if (d && d.usuario) return cargar();
-    var llave = ''; try { llave = localStorage.getItem('orum_movil_dispositivo') || ''; } catch (e) {}
-    if (!llave) return location.replace(EMBEBIDO ? '/' : '/movil');
-    fetch('/api/movil/dispositivo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dispositivo: llave }) })
-      .then(function (r) { return r.json(); }).then(function (r) { if (r.ok) cargar(); else location.replace('/movil'); })
-      .catch(function () { location.replace('/movil'); });
-  });
-}
-function cargar() {
-  return pedir('/api/trabajador/solicitudes').then(function (d) { D = d; pintar(); })
-    .catch(function (e) { document.getElementById('cuerpo').innerHTML = '<div class="cargando">' + esc(e.message) + '</div>'; });
-}
-function pintar() {
-  document.getElementById('cuerpo').innerHTML =
-    '<h2>Por revisar</h2>' + (D.pendientes.map(pendiente).join('') || '<p class="vacio">No hay nada por revisar.</p>') +
-    '<h2>Revisadas</h2>' + (D.revisadas.map(revisada).join('') || '<p class="vacio">Todavía no hay ninguna.</p>');
-  try { if (EMBEBIDO && window.parent.actualizarContadorSolicitudes) window.parent.actualizarContadorSolicitudes(); } catch (e) {}
-}
-function cabecera(s, pie) { return '<div class="arriba"><div><b>' + esc(nombreBonito(s.nombre)) + '</b>' + (s.area ? '<small>' + esc(s.area) + '</small>' : '') + '</div>' + (pie || '') + '</div><p>' + resumen(s) + '</p>' + (s.nota ? '<p class="gris">' + esc(s.nota) + '</p>' : ''); }
-function pendiente(s) {
-  var queda = s.saldos && (s.tipo === 'vacaciones' ? s.saldos.vac_pendientes : s.tipo === 'descanso' ? s.saldos.descanso : null);
-  var h = '<div class="sol" id="s-' + s.id + '">' + cabecera(s);
-  if (queda != null) h += queda < s.dias ? '<p class="ojo">Le quedan ' + num(queda) + ': con esto pasaría a ' + num(queda - s.dias) + '. Comprueba que su saldo está al día en la Bolsa.</p>' : '<p class="gris">Le quedan ' + num(queda) + '; con esto, ' + num(queda - s.dias) + '.</p>';
-  if (s.ausentes.length) h += '<p class="ojo">También faltan esos días: ' + s.ausentes.map(function (n) { return esc(nombreBonito(n)); }).join('; ') + '</p>';
-  return h + '<textarea id="r-' + s.id + '" maxlength="500" placeholder="Respuesta (obligatoria si rechazas)" aria-label="Respuesta"></textarea><div class="error" id="e-' + s.id + '"></div>' +
-    '<div class="acc"><button class="si" onclick="accion(' + s.id + ',\'aprobar\')">Aprobar</button><button onclick="accion(' + s.id + ',\'rechazar\')">Rechazar</button></div></div>';
-}
-function revisada(s) {
-  return '<div class="sol">' + cabecera(s, '<span class="est ' + s.estado + '">' + ESTADOS[s.estado] + '</span>') +
-    '<p class="gris">' + (s.revisado_por ? esc(s.revisado_por) + (s.revisado_en ? ' · ' + new Date(s.revisado_en).toLocaleDateString('es-ES') : '') : '') + (s.respuesta ? ' · «' + esc(s.respuesta) + '»' : '') + '</p>' +
-    (s.estado === 'aprobada' ? '<button class="anular" onclick="anular(' + s.id + ')">Anular</button>' : '') + '</div>';
-}
-function accion(id, que) {
-  var caja = document.getElementById('s-' + id), botones = caja.querySelectorAll('button');
-  [].forEach.call(botones, function (b) { b.disabled = true; });
-  pedir('/api/trabajador/solicitudes/' + id + '/' + que, { respuesta: document.getElementById('r-' + id).value }).then(cargar)
-    .catch(function (e) { [].forEach.call(botones, function (b) { b.disabled = false; }); document.getElementById('e-' + id).textContent = e.message; });
-}
-function anular(id) {
-  if (!confirm('¿Anular esta solicitud aprobada? Los días vuelven a su saldo y deja de salir en el Calendario y en Rutas.')) return;
-  pedir('/api/trabajador/solicitudes/' + id + '/anular', {}).then(cargar).catch(function (e) { alert(e.message); });
-}
-entrar();
-</script>
+<div id="pantalla"></div>
+<script src="/pantallas.js?v=1"></script>
+<script src="/pantallas/solicitudes.js?v=1"></script>
+<script>ORUMPantallas.montar("solicitudes", document.getElementById('pantalla'));</script>
 <script src="/actividad-registro.js" data-pantalla="Solicitudes del personal"></script>
 </body>
 </html>

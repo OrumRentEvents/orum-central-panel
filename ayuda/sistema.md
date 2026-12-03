@@ -6,7 +6,7 @@ Esta parte solo la ve Sergio. Explica cómo se gestionan los usuarios, los acces
 
 Aquí se da de alta a cada persona y se le pone su rol, su contraseña y su PIN.
 
-La pantalla es una lista con todas las personas: nombre, usuario, rol y si tiene PIN y ficha de trabajador. Arriba hay un buscador y filtros por rol, «Sin PIN», «Con ficha» y «Sin ficha». Pulsa una persona para abrir su ficha a la derecha, con tres bloques: Datos, Ficha de trabajador y Acceso. «¿Cómo funciona?» explica cada campo.
+Las personas salen en tarjetas, agrupadas por rol y con un color para cada rol. Cada tarjeta muestra el nombre, el usuario y si tiene PIN y ficha de trabajador. Si falta el PIN, sale «Sin PIN» en naranja. Arriba hay un buscador y filtros por rol, «Sin PIN», «Con ficha» y «Sin ficha». Pulsa una persona para abrir su ficha a la derecha, con tres bloques: Datos, Ficha de trabajador y Acceso. «¿Cómo funciona?» explica cada campo.
 
 ### Dar de alta a alguien
 

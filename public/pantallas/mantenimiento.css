@@ -1,0 +1,61 @@
+/* Mantenimiento: la misma pantalla en el panel y en /mantenimiento (public/pantallas.js).
+   Los colores usan las variables del panel (--s-*) y, si no las hay, los de siempre. */
+.mod-mantenimiento, .mod-mantenimiento * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+.mod-mantenimiento { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); min-height: 100vh }
+.mod-mantenimiento button { font-family: inherit }
+.mod-mantenimiento .cab { background: var(--s-fuerte, #1a1a18); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 10px; position: sticky; top: 0; z-index: 10 }
+.mod-mantenimiento .cab-top { display: flex; align-items: center; gap: 10px; margin-bottom: 4px }
+.mod-mantenimiento .cab h1 { font-size: 15px; font-weight: 500; flex: 1 }
+.mod-mantenimiento .cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.85); font-size: 12px; padding: 5px 10px; border-radius: 6px; cursor: pointer }
+.mod-mantenimiento .act { font-size: 11px; color: rgba(255,255,255,.5); margin-bottom: 8px }
+.mod-mantenimiento .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none }
+.mod-mantenimiento .tabs::-webkit-scrollbar { display: none }
+.mod-mantenimiento .tabs button { border: none; background: transparent; color: rgba(255,255,255,.6); font-size: 13px; padding: 6px 11px; border-radius: 6px; white-space: nowrap; flex-shrink: 0 }
+.mod-mantenimiento .tabs button.on { background: rgba(255,255,255,.15); color: #fff; font-weight: 500 }
+.mod-mantenimiento .cuerpo { padding: 12px 16px 24px; max-width: 1000px; margin: 0 auto }
+.mod-mantenimiento .cargando { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #6b6a64); font-size: 14px }
+.mod-mantenimiento .buscar { width: 100%; padding: 9px 12px; font-size: 15px; border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 8px; background: var(--s-papel, #fff); margin-bottom: 12px }
+.mod-mantenimiento .resumen { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12px }
+.mod-mantenimiento .resumen > span { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 3px 10px; color: var(--s-suave, #6b6a64) }
+.mod-mantenimiento .resumen .pend { color: #854F0B; font-weight: 600 }
+.mod-mantenimiento .resumen .ok { color: #0F6E56; font-weight: 600 }
+.mod-mantenimiento .dia-barra { display: flex; align-items: center; gap: 8px; margin-bottom: 10px }
+.mod-mantenimiento .dia-barra button { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 8px; width: 40px; height: 40px; font-size: 18px; cursor: pointer }
+.mod-mantenimiento .dia-barra input { flex: 1; padding: 9px 10px; font-size: 15px; border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 8px; background: var(--s-papel, #fff) }
+.mod-mantenimiento .rapidos { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap }
+.mod-mantenimiento .rapidos button { font-size: 12px; padding: 5px 10px; border-radius: 14px; border: 0.5px solid var(--s-linea, #e2e2de); background: var(--s-papel, #fff); cursor: pointer }
+.mod-mantenimiento .rapidos button.on { background: var(--s-fuerte, #1a1a18); color: #fff; border-color: var(--s-fuerte, #1a1a18) }
+.mod-mantenimiento .dia-tit { font-size: 13px; color: var(--s-suave, #6b6a64); margin-bottom: 10px }
+.mod-mantenimiento .grupo { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; margin-bottom: 10px; overflow: hidden }
+.mod-mantenimiento .grupo-cab { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--s-cabeza, #f7f6f2); border-bottom: 0.5px solid var(--s-linea, #e2e2de); cursor: pointer; user-select: none }
+.mod-mantenimiento .grupo-cab b { font-size: 14px }
+.mod-mantenimiento .grupo-cab span { font-size: 12px; color: var(--s-suave, #6b6a64) }
+.mod-mantenimiento .grupo-cab .pend { color: #854F0B; font-weight: 600 }
+.mod-mantenimiento .grupo-cab .ok { color: #0F6E56; font-weight: 600 }
+.mod-mantenimiento .grupo-cuerpo.cerrado { display: none }
+.mod-mantenimiento .art-tit { padding: 10px 14px 4px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between }
+.mod-mantenimiento .fila { display: flex; gap: 10px; align-items: center; padding: 9px 14px; border-top: 0.5px solid #f0efe9; font-size: 13px }
+.mod-mantenimiento .fila.todo { background: #f4fcf9 }
+.mod-mantenimiento .fila .info { flex: 1; min-width: 0 }
+.mod-mantenimiento .fila .info .t { font-weight: 500 }
+.mod-mantenimiento .fila .info .s { font-size: 11px; color: var(--s-suave, #6b6a64); margin-top: 2px }
+.mod-mantenimiento .fila .cant { font-weight: 600; font-size: 14px; white-space: nowrap }
+.mod-mantenimiento .checks { display: flex; gap: 6px; flex-shrink: 0 }
+.mod-mantenimiento .chk { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; padding: 0; cursor: pointer; width: 58px }
+.mod-mantenimiento .chk .caja { width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid #c9c6bb; background: var(--s-papel, #fff); display: flex; align-items: center; justify-content: center }
+.mod-mantenimiento .chk .caja svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0 }
+.mod-mantenimiento .chk.on .caja { background: #1D9E75; border-color: #1D9E75 }
+.mod-mantenimiento .chk.on .caja svg { opacity: 1 }
+.mod-mantenimiento .chk .et { font-size: 9px; color: var(--s-suave, #6b6a64); text-transform: uppercase; letter-spacing: .3px }
+.mod-mantenimiento .chk .quien { font-size: 9px; color: #0F6E56; max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mod-mantenimiento .chk.solo-ver { cursor: default }
+.mod-mantenimiento .chk.solo-ver .caja { border-style: dashed }
+.mod-mantenimiento .chk.guardando { opacity: .5 }
+.mod-mantenimiento .vacio { padding: 16px; font-size: 13px; color: var(--s-suave, #9a988f) }
+.mod-mantenimiento .inc-btn { flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px; border: 0.5px solid #F0997B; background: #FAECE7; color: #993C1D; font-size: 15px; cursor: pointer }
+.mod-mantenimiento #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--s-fuerte, #1a1a18); color: #fff; font-size: 13px; padding: 8px 16px; border-radius: 20px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30 }
+.mod-mantenimiento #toast.show { opacity: 1 }
+@media (min-width: 700px) {
+.mod-mantenimiento .chk { width: 72px }
+.mod-mantenimiento .chk .quien { max-width: 72px }
+}

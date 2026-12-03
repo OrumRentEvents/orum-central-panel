@@ -22,7 +22,7 @@
     var filtro = { usuario: op.usuario || '', tipo: '', desde: '', hasta: '' };
     var diasResumen = 30, ultimaLinea = [], buscado = '';
 
-    raiz.classList.add('act');
+    raiz.classList.add('actv');
     raiz.innerHTML = '<div class="act-pestanas" role="tablist">' + PESTANAS.map(function (p) {
       return '<button type="button" data-p="' + p[0] + '">' + p[1] + (p[0] === 'alertas' ? ' <span class="act-n-alertas"></span>' : '') + '</button>';
     }).join('') + '</div><div class="act-cuerpo"></div>';

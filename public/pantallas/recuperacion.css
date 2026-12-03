@@ -1,0 +1,54 @@
+/* Material recuperado: la misma pantalla en el panel y en /recuperacion (public/pantallas.js).
+   Los colores usan las variables del panel (--s-*) y, si no las hay, los de siempre. */
+.mod-recuperacion, .mod-recuperacion * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+.mod-recuperacion { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); min-height: 100vh }
+.mod-recuperacion button, .mod-recuperacion input, .mod-recuperacion select { font-family: inherit }
+.mod-recuperacion .oculto { display: none !important }
+.mod-recuperacion .cab { background: var(--s-fuerte, #1a1a18); color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; position: sticky; top: 0; z-index: 10 }
+.mod-recuperacion .cab-top { display: flex; align-items: center; gap: 10px }
+.mod-recuperacion .cab h1 { font-size: 16px; font-weight: 600; flex: 1 }
+.mod-recuperacion .cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.85); font-size: 12.5px; padding: 6px 10px; border-radius: 6px; cursor: pointer }
+.mod-recuperacion .act { font-size: 11px; color: rgba(255,255,255,.5); margin: 4px 0 8px }
+.mod-recuperacion .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none }
+.mod-recuperacion .tabs::-webkit-scrollbar { display: none }
+.mod-recuperacion .tabs button { border: none; background: transparent; color: rgba(255,255,255,.65); font-size: 13.5px; padding: 7px 12px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; display: inline-flex; gap: 6px; align-items: center }
+.mod-recuperacion .tabs button.on { background: rgba(255,255,255,.15); color: #fff; font-weight: 600 }
+.mod-recuperacion .badge { background: #D93025; color: #fff; font-size: 11px; font-weight: 700; min-width: 19px; height: 19px; border-radius: 10px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center }
+.mod-recuperacion .cuerpo { padding: 12px 16px 32px; max-width: 900px; margin: 0 auto }
+.mod-recuperacion .cargando { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #6b6a64); font-size: 14px }
+.mod-recuperacion .nota { font-size: 12.5px; color: var(--s-suave, #6b6a64); line-height: 1.45; margin-bottom: 12px }
+.mod-recuperacion .buscar { display: flex; gap: 8px; margin-bottom: 14px }
+.mod-recuperacion .buscar input { flex: 1; min-width: 0; padding: 11px 12px; font-size: 16px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 10px; background: var(--s-papel, #fff) }
+.mod-recuperacion .buscar button { border: none; background: var(--s-fuerte, #1a1a18); color: #fff; border-radius: 10px; padding: 0 16px; font-size: 14px; font-weight: 600; cursor: pointer }
+.mod-recuperacion .tarjeta { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px }
+.mod-recuperacion .tarjeta.proy { border: 1.5px solid var(--s-fuerte, #1a1a18) }
+.mod-recuperacion .t-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start }
+.mod-recuperacion .t-art { font-size: 15px; font-weight: 600; line-height: 1.3 }
+.mod-recuperacion .t-cant { font-size: 15px; font-weight: 700; white-space: nowrap }
+.mod-recuperacion .t-sub { font-size: 12.5px; color: var(--s-suave, #6b6a64); margin-top: 3px; line-height: 1.4 }
+.mod-recuperacion .t-proy { margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--s-linea, #efeee9); font-size: 13.5px }
+.mod-recuperacion .t-proy b { font-weight: 600 }
+.mod-recuperacion .etq { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-left: 4px }
+.mod-recuperacion .etq.fact { background: #FCEBEB; color: #A32D2D }
+.mod-recuperacion .etq.ok { background: #E1F5EE; color: #0F6E56 }
+.mod-recuperacion .etq.pend { background: #FAEEDA; color: #854F0B }
+.mod-recuperacion .acciones { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center }
+.mod-recuperacion .acciones select, .mod-recuperacion .acciones input { flex: 1; min-width: 140px; padding: 9px 10px; font-size: 15px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px; background: var(--s-papel, #fff) }
+.mod-recuperacion .btn { border: none; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer }
+.mod-recuperacion .btn.pri { background: #1D9E75; color: #fff }
+.mod-recuperacion .btn.sec { background: var(--s-cabeza, #f0efe9); color: var(--s-tinta, #1a1a18) }
+.mod-recuperacion .btn.peli { background: none; color: #A32D2D; padding: 10px 6px; font-weight: 500 }
+.mod-recuperacion .btn:disabled { opacity: .5 }
+.mod-recuperacion .fila-sel { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 0.5px solid var(--s-linea, #efeee9); font-size: 14px }
+.mod-recuperacion .fila-sel:first-child { border-top: none }
+.mod-recuperacion .fila-sel input { width: 22px; height: 22px; accent-color: #1D9E75; flex-shrink: 0 }
+.mod-recuperacion .fila-sel .x { flex: 1; min-width: 0 }
+.mod-recuperacion .fila-sel small { display: block; font-size: 12px; color: var(--s-suave, #6b6a64) }
+.mod-recuperacion .estado { font-size: 13px; text-align: center; min-height: 18px; margin-top: 6px }
+.mod-recuperacion .estado.ok { color: #0F6E56 }
+.mod-recuperacion .estado.mal { color: #A32D2D }
+.mod-recuperacion .vacio { text-align: center; color: var(--s-suave, #9a988f); font-size: 14px; padding: 2.5rem 1rem }
+.mod-recuperacion .cargos-proy { font-size: 13px; color: var(--s-suave, #6b6a64); margin-top: 8px }
+.mod-recuperacion .cargos-proy div { padding: 3px 0 }
+.mod-recuperacion #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--s-fuerte, #1a1a18); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 20px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; max-width: 90%; text-align: center }
+.mod-recuperacion #toast.show { opacity: 1 }

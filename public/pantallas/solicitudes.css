@@ -1,0 +1,32 @@
+/* Solicitudes del personal: la misma pantalla en el panel y en /solicitudes (public/pantallas.js).
+   Los colores usan las variables del panel (--s-*) y, si no las hay, los de siempre. */
+.mod-solicitudes, .mod-solicitudes * { box-sizing: border-box; margin: 0; padding: 0 }
+.mod-solicitudes { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); min-height: 100vh }
+.mod-solicitudes button, .mod-solicitudes textarea { font-family: inherit }
+.mod-solicitudes .cab { background: var(--s-fuerte, #1a1a18); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px }
+.mod-solicitudes .cab h1 { font-size: 16px; font-weight: 500; flex: 1 }
+.mod-solicitudes .cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.85); font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer }
+.mod-solicitudes .cuerpo { padding: 16px 16px 40px; max-width: 760px; margin: 0 auto }
+.mod-solicitudes .cargando { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #6b6a64); font-size: 14px }
+.mod-solicitudes h2 { font-size: 13px; font-weight: 600; color: var(--s-suave, #6b6a64); margin: 20px 0 8px }
+.mod-solicitudes h2:first-child { margin-top: 0 }
+.mod-solicitudes .sol { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 13px 14px; margin-bottom: 10px; font-size: 14px }
+.mod-solicitudes .arriba { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start }
+.mod-solicitudes .arriba b { font-size: 15px }
+.mod-solicitudes .arriba small { display: block; color: var(--s-suave, #6b6a64); font-size: 12.5px }
+.mod-solicitudes .sol p { margin-top: 6px; line-height: 1.4; overflow-wrap: anywhere }
+.mod-solicitudes .sol p.gris { color: var(--s-suave, #6b6a64); font-size: 13px }
+.mod-solicitudes .sol p.ojo { background: #FAEEDA; color: #854F0B; border-radius: 8px; padding: 7px 10px; font-size: 13px }
+.mod-solicitudes .sol textarea { width: 100%; margin-top: 10px; min-height: 44px; padding: 9px 10px; font-size: 16px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px; resize: vertical }
+.mod-solicitudes .acc { display: flex; gap: 8px; margin-top: 10px }
+.mod-solicitudes .acc button { flex: 1; padding: 11px; border-radius: 10px; font-size: 14.5px; font-weight: 600; cursor: pointer; border: 0.5px solid var(--s-linea, #d8d4c8); background: var(--s-papel, #fff); color: #A32D2D }
+.mod-solicitudes .acc .si { background: var(--s-fuerte, #1a1a18); color: #fff; border-color: var(--s-fuerte, #1a1a18) }
+.mod-solicitudes .acc button:disabled { opacity: .5 }
+.mod-solicitudes .anular { background: none; border: none; color: #A32D2D; font-size: 13px; padding: 8px 0 0; cursor: pointer }
+.mod-solicitudes .est { font-size: 11.5px; padding: 2px 9px; border-radius: 10px; background: var(--s-cabeza, #f0efe9); color: var(--s-suave, #6b6a64); white-space: nowrap }
+.mod-solicitudes .est.aprobada { background: #E1F5EE; color: #0F6E56 }
+.mod-solicitudes .est.rechazada { background: #FCEBEB; color: #A32D2D }
+.mod-solicitudes .est.pendiente { background: #FAEEDA; color: #854F0B }
+.mod-solicitudes .vacio { font-size: 14px; color: var(--s-suave, #6b6a64) }
+.mod-solicitudes .error { color: #A32D2D; font-size: 13px; margin-top: 6px }
+.mod-solicitudes .oculto { display: none !important }
