@@ -112,7 +112,7 @@ Solo para Sergio: en las pantallas de datos que tienen ajustes propios sale arri
 
 ## Chat
 
-Puedes eliminar cualquier mensaje del chat con el enlace «Eliminar» que sale junto a la hora: desaparece para todos al momento, con su foto. Nadie más ve esa opción.
+Puedes eliminar cualquier mensaje del chat con el botón 🗑 (pasando el ratón por el mensaje en el ordenador, o manteniéndolo pulsado en el móvil): desaparece para todos al momento, con su foto. Si alguien lo había citado, en su respuesta sale «Mensaje eliminado». Nadie más ve esa opción.
 
 ## Calendario: conexión con Google
 

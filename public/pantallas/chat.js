@@ -1,11 +1,12 @@
 // Chat: la misma pantalla en el panel (sin iframe) y en la página suelta /chat.
 // Es el código de siempre de la página; public/pantallas.js le da un «document»
 // limitado a su contenedor y liga los onclick="…" a estas funciones.
-ORUMPantallas.definir("chat", "<div class=\"cab\">\n  <div class=\"cab-top\">\n    <button class=\"volver oculto\" id=\"btn-volver\">&lsaquo; Volver</button>\n    <h1 id=\"titulo\">Chat</h1>\n    <button class=\"avisos oculto\" id=\"btn-avisos\"></button>\n  </div>\n  <div class=\"panel-avisos oculto\" id=\"panel-avisos\"></div>\n  <div class=\"canales oculto\" id=\"canales\"></div>\n</div>\n<div class=\"lista\" id=\"lista\"><div class=\"cargando\">Cargando…</div></div>\n<div class=\"escribir oculto\" id=\"escribir\">\n  <div class=\"previa oculto\" id=\"previa\"></div>\n  <div class=\"fila\">\n    <button class=\"btn-red btn-foto\" id=\"btn-foto\" aria-label=\"Mandar foto\"><svg viewBox=\"0 0 24 24\"><path d=\"M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/></svg></button>\n    <textarea id=\"texto\" rows=\"1\" placeholder=\"Escribe un mensaje…\"></textarea>\n    <button class=\"btn-red btn-enviar\" id=\"btn-enviar\" aria-label=\"Enviar\"><svg viewBox=\"0 0 24 24\"><path d=\"M22 2 11 13\"/><path d=\"M22 2 15 22l-4-9-9-4 20-7z\"/></svg></button>\n  </div>\n  <div class=\"error\" id=\"error\"></div>\n</div>\n<input type=\"file\" id=\"in-foto\" accept=\"image/*\" class=\"oculto\">", function (raiz, document, setInterval, PARAMS_PANTALLA, OPCIONES, CAPA) {
+ORUMPantallas.definir("chat", "<div class=\"cab\">\n  <div class=\"cab-top\">\n    <button class=\"volver oculto\" id=\"btn-volver\">&lsaquo; Volver</button>\n    <h1 id=\"titulo\">Chat</h1>\n    <button class=\"avisos oculto\" id=\"btn-avisos\"></button>\n  </div>\n  <div class=\"panel-avisos oculto\" id=\"panel-avisos\"></div>\n  <div class=\"canales oculto\" id=\"canales\"></div>\n</div>\n<div class=\"lista\" id=\"lista\"><div class=\"cargando\">Cargando…</div></div>\n<div class=\"escribir oculto\" id=\"escribir\">\n  <div class=\"respondiendo oculto\" id=\"respondiendo\"></div>\n  <div class=\"previa oculto\" id=\"previa\"></div>\n  <div class=\"fila\">\n    <button class=\"btn-red btn-foto\" id=\"btn-foto\" aria-label=\"Mandar foto\"><svg viewBox=\"0 0 24 24\"><path d=\"M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/></svg></button>\n    <textarea id=\"texto\" rows=\"1\" placeholder=\"Escribe un mensaje…\"></textarea>\n    <button class=\"btn-red btn-enviar\" id=\"btn-enviar\" aria-label=\"Enviar\"><svg viewBox=\"0 0 24 24\"><path d=\"M22 2 11 13\"/><path d=\"M22 2 15 22l-4-9-9-4 20-7z\"/></svg></button>\n  </div>\n  <div class=\"error\" id=\"error\"></div>\n</div>\n<input type=\"file\" id=\"in-foto\" accept=\"image/*\" class=\"oculto\">\n<div class=\"hilo-panel oculto\" id=\"hilo-panel\">\n  <div class=\"hilo-cab\"><button class=\"hilo-cerrar\" id=\"hilo-cerrar\" aria-label=\"Cerrar el hilo\">&lsaquo;</button><div><b>Hilo</b><span id=\"hilo-sub\"></span></div></div>\n  <div class=\"lista\" id=\"hilo-lista\"></div>\n  <div class=\"escribir\">\n    <div class=\"respondiendo oculto\" id=\"hilo-respondiendo\"></div>\n    <div class=\"fila\"><textarea id=\"hilo-texto\" rows=\"1\" placeholder=\"Responder en el hilo…\"></textarea><button class=\"btn-red btn-enviar\" id=\"hilo-enviar\" aria-label=\"Enviar\"><svg viewBox=\"0 0 24 24\"><path d=\"M22 2 11 13\"/><path d=\"M22 2 15 22l-4-9-9-4 20-7z\"/></svg></button></div>\n    <div class=\"error\" id=\"hilo-error\"></div>\n  </div>\n</div>", function (raiz, document, setInterval, PARAMS_PANTALLA, OPCIONES, CAPA) {
 // Chat por departamento (oct 2026): Office, Lavandería, Mantenimiento y Comercial (nov 2026).
 // Misma pantalla en la app (/chat), en las tablets (botón Chat de
 // Preparación y Mantenimiento) y en el panel (?embebido=1). API en
-// lib/chat.js. Los mensajes no se borran ni se editan.
+// lib/chat.js. Los mensajes no se editan; solo Sergio los borra. Dic 2026: aspecto
+// de WhatsApp, 👍 «entendido» con quién lo ha dado, responder citando y hilos.
 var PARAMS = PARAMS_PANTALLA;
 var EMBEBIDO = PARAMS.get('embebido') === '1';
 var USUARIO = null, CANALES = [], canal = null, MENSAJES = [], hayMas = false, foto = null, enviando = false;
@@ -70,7 +71,7 @@ document.getElementById('canales').addEventListener('click', function (e) {
 
 // ── Mensajes ──
 function abrirCanal(id) {
-  canal = id; MENSAJES = []; quitarFoto();
+  canal = id; MENSAJES = []; quitarFoto(); RESP = null; pintarRespondiendo(false); cerrarHilo();
   CANALES.forEach(function (c) { if (c.id === id) c.sin_leer = 0; });
   pintarCanales();
   document.getElementById('escribir').classList.remove('oculto');
@@ -93,47 +94,196 @@ function cargarAnteriores() {
     lista.scrollTop = lista.scrollHeight - alto;
   });
 }
-function htmlMensaje(m, anterior) {
+// Burbujas como WhatsApp (dic 2026): lo mío a la derecha en verde, lo de los demás
+// a la izquierda con el nombre; la hora dentro de la burbuja. Debajo, los 👍 y
+// «💬 N respuestas» si el mensaje tiene hilo. Arriba, el mensaje que cita.
+function htmlMensaje(m, anterior, enHilo) {
   var mio = USUARIO && m.usuario === USUARIO.usuario;
   var seguido = anterior && anterior.usuario === m.usuario && diaDe(anterior.creado_en) === diaDe(m.creado_en) && (new Date(m.creado_en) - new Date(anterior.creado_en)) < 5 * 60000;
-  return '<div class="msg' + (mio ? ' mio' : '') + (seguido ? ' seguido' : '') + '">' +
-    '<div class="quien">' + esc(m.nombre) + '</div>' +
-    (m.foto ? '<img src="/api/chat/foto/' + m.id + '" alt="Foto" loading="lazy" data-foto="' + m.id + '">' : '') +
-    (m.texto ? '<div class="txt">' + esc(m.texto) + '</div>' : '') +
-    '<div class="pie-msg">' + htmlVistos(m, mio) +
-    '<div class="hora">' + (puedeBorrar() ? '<button class="borrar" data-borrar="' + m.id + '" title="Eliminar este mensaje">Eliminar</button>' : '') + hora(m.creado_en) + '</div></div></div>';
-}
-// «✓ Visto» (nov 2026): en los mensajes de otros, un botón para dejar claro que lo
-// has recibido; debajo de cada mensaje, quién lo ha marcado (también en los míos)
-function htmlVistos(m, mio) {
   var v = m.vistos || [], yo = USUARIO && v.some(function (x) { return x.usuario === USUARIO.usuario; });
-  var otros = v.filter(function (x) { return !USUARIO || x.usuario !== USUARIO.usuario; }).map(function (x) { return esc(String(x.nombre || x.usuario).split(' ')[0]); });
-  var h = '';
-  if (!mio) h += '<button class="b-visto' + (yo ? ' on' : '') + '" data-visto="' + m.id + '" title="' + (yo ? 'Quitar mi visto' : 'Marcar como visto') + '">✓ Visto</button>';
-  if (otros.length) h += '<span class="vistos">' + (mio || !yo ? '✓ ' : 'y ') + otros.join(', ') + '</span>';
-  return h;
+  var h = '<div class="msg' + (mio ? ' mio' : '') + (seguido ? ' seguido' : '') + '" data-msg="' + m.id + '">' +
+    '<div class="burbuja">' +
+    (mio || seguido ? '' : '<div class="quien">' + esc(m.nombre) + '</div>') +
+    (enHilo && HILO && m.responde_a === HILO.raiz.id ? '' : htmlCita(m)) + // en el hilo no se repite la cita del primer mensaje
+    (m.foto ? '<img src="/api/chat/foto/' + m.id + '" alt="Foto" loading="lazy" data-foto="' + m.id + '">' : '') +
+    '<div class="txt">' + (m.texto ? esc(m.texto) : '') + '<span class="hora">' + hora(m.creado_en) + '</span></div>' +
+    '</div>' +
+    // En el ordenador, al pasar el ratón; en el móvil, manteniendo pulsado el mensaje
+    '<div class="acciones">' +
+      (mio ? '' : '<button data-ok="' + m.id + '" class="' + (yo ? 'on' : '') + '" title="' + (yo ? 'Quitar mi 👍' : 'Entendido 👍') + '">👍</button>') +
+      '<button data-resp="' + m.id + '" title="Responder">↩</button>' +
+      (puedeBorrar() ? '<button data-borrar="' + m.id + '" title="Eliminar este mensaje">🗑</button>' : '') +
+    '</div>';
+  var bajo = '';
+  if (v.length) bajo += '<button class="reac' + (yo ? ' on' : '') + '" data-quienes="' + m.id + '" title="Quién lo ha dado por entendido">👍 ' + (v.length <= 2 ? v.map(function (x) { return esc(primerNombre(x)); }).join(', ') : v.length) + '</button>';
+  if (!enHilo && m.respuestas) bajo += '<button class="b-hilo" data-hilo="' + m.id + '">💬 ' + m.respuestas + (m.respuestas === 1 ? ' respuesta' : ' respuestas') + '</button>';
+  if (bajo) h += '<div class="bajo">' + bajo + '</div>';
+  if (v.length) h += '<div class="quienes oculto" id="quienes-' + (enHilo ? 'h' : '') + m.id + '">' + v.map(function (x) { return '<span>👍 ' + esc(x.nombre || x.usuario) + (x.creado_en ? ' · ' + hora(x.creado_en) : '') + '</span>'; }).join('') + '</div>';
+  return h + '</div>';
 }
+function primerNombre(x) { return String(x.nombre || x.usuario).split(' ')[0]; }
+function htmlCita(m) {
+  if (!m.responde_a) return '';
+  var c = m.cita;
+  if (!c) return '<div class="cita borrada">Mensaje eliminado</div>';
+  var de = USUARIO && c.usuario === USUARIO.usuario ? 'Tú' : c.nombre;
+  return '<button class="cita" data-ir="' + c.id + '"><b>' + esc(de) + '</b><span>' + (c.texto ? esc(c.texto) : c.foto ? '📷 Foto' : '') + '</span></button>';
+}
+// Cambia los 👍 de un mensaje (en la lista y en el hilo abierto)
 function ponerVistos(id, vistos) {
   var cambiado = false;
   MENSAJES.forEach(function (x) { if (x.id === id) { x.vistos = vistos; cambiado = true; } });
   if (cambiado) { var abajo = cercaDelFinal(); pintarMensajes(false); if (abajo) bajarAlFinal(); }
+  if (HILO && [HILO.raiz].concat(HILO.mensajes).some(function (x) { if (x.id === id) { x.vistos = vistos; return true; } })) pintarHilo(false);
 }
-document.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-visto]');
-  if (!b) return;
-  b.disabled = true;
-  var id = Number(b.getAttribute('data-visto'));
+function darOk(id, b) {
+  if (b) b.disabled = true;
+  cerrarMenu();
   fetch('/api/chat/mensajes/' + id + '/visto', { method: 'POST' }).then(function (r) { return r.json(); }).then(function (d) {
     if (d.error) throw new Error(d.error);
     ponerVistos(id, d.vistos || []);
-  }).catch(function () { b.disabled = false; });
+  }).catch(function () { if (b) b.disabled = false; });
+}
+function buscarMensaje(id) {
+  return MENSAJES.concat(HILO ? [HILO.raiz].concat(HILO.mensajes) : []).filter(function (x) { return x.id === id; })[0];
+}
+// Clics en los mensajes (lista y hilo)
+document.addEventListener('click', function (e) {
+  var b;
+  if ((b = e.target.closest('[data-ok]'))) return darOk(Number(b.getAttribute('data-ok')), b);
+  if ((b = e.target.closest('[data-resp]'))) { cerrarMenu(); return responderA(buscarMensaje(Number(b.getAttribute('data-resp'))), !!e.target.closest('#hilo-panel')); }
+  if ((b = e.target.closest('[data-hilo]'))) { cerrarMenu(); return abrirHilo(Number(b.getAttribute('data-hilo'))); }
+  if ((b = e.target.closest('[data-quienes]'))) {
+    var q = b.closest('.msg').querySelector('.quienes');
+    if (q) q.classList.toggle('oculto');
+    return;
+  }
+  if ((b = e.target.closest('[data-ir]'))) return irAMensaje(Number(b.getAttribute('data-ir')), !!e.target.closest('#hilo-panel'));
 });
+// Al tocar una cita: se va al mensaje citado y se resalta; si no está cargado, se abre su hilo
+function irAMensaje(id, enHilo) {
+  var cont = document.getElementById(enHilo ? 'hilo-lista' : 'lista');
+  var el = cont.querySelector('[data-msg="' + id + '"]');
+  if (!el) return abrirHilo(id);
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('resaltado'); void el.offsetWidth; el.classList.add('resaltado');
+}
+
+// ── Menú de un mensaje en el móvil: mantener pulsado ──
+var pulsando = null;
+document.addEventListener('touchstart', function (e) {
+  var msg = e.target.closest('.msg');
+  if (!msg || e.target.closest('button, img')) return;
+  var x = e.touches[0].clientX, y = e.touches[0].clientY;
+  pulsando = { t: setTimeout(function () { pulsando = null; abrirMenu(Number(msg.getAttribute('data-msg')), !!msg.closest('#hilo-panel')); }, 450), x: x, y: y };
+}, { passive: true });
+function soltar() { if (pulsando) { clearTimeout(pulsando.t); pulsando = null; } }
+document.addEventListener('touchend', soltar);
+document.addEventListener('touchmove', function (e) { if (pulsando && (Math.abs(e.touches[0].clientX - pulsando.x) > 10 || Math.abs(e.touches[0].clientY - pulsando.y) > 10)) soltar(); }, { passive: true });
+function abrirMenu(id, enHilo) {
+  var m = buscarMensaje(id);
+  if (!m) return;
+  cerrarMenu();
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+  var mio = USUARIO && m.usuario === USUARIO.usuario;
+  var yo = USUARIO && (m.vistos || []).some(function (x) { return x.usuario === USUARIO.usuario; });
+  var hoja = document.createElement('div');
+  hoja.className = 'hoja-fondo'; hoja.id = 'hoja-menu';
+  hoja.innerHTML = '<div class="hoja">' +
+    '<div class="hoja-msg"><b>' + esc(mio ? 'Tú' : m.nombre) + '</b>' + esc((m.texto || (m.foto ? '📷 Foto' : '')).slice(0, 120)) + '</div>' +
+    (mio ? '' : '<button data-ok="' + m.id + '">👍 ' + (yo ? 'Quitar mi «entendido»' : 'Entendido') + '</button>') +
+    '<button data-resp="' + m.id + '"' + (enHilo ? ' data-en-hilo="1"' : '') + '>↩ Responder</button>' +
+    (!enHilo && (m.respuestas || m.hilo_id) ? '<button data-hilo="' + m.id + '">💬 Ver el hilo</button>' : '') +
+    (puedeBorrar() ? '<button class="peligro" data-borrar="' + m.id + '">🗑 Eliminar</button>' : '') +
+    '<button class="cancelar">Cancelar</button></div>';
+  hoja.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (e.target === hoja || (b && b.classList.contains('cancelar'))) return cerrarMenu();
+    if (!b) return;
+    if (b.hasAttribute('data-ok')) return darOk(m.id, b);
+    if (b.hasAttribute('data-resp')) { cerrarMenu(); return responderA(m, enHilo); }
+    if (b.hasAttribute('data-hilo')) { cerrarMenu(); return abrirHilo(m.id); }
+    if (b.hasAttribute('data-borrar')) { cerrarMenu(); return borrarMensaje(m.id); }
+  });
+  document.body.appendChild(hoja);
+}
+function cerrarMenu() { var h = document.getElementById('hoja-menu'); if (h) h.remove(); }
+
+// ── Responder ──
+var RESP = null, RESP_HILO = null;
+function responderA(m, enHilo) {
+  if (!m) return;
+  var cita = { id: m.id, nombre: USUARIO && m.usuario === USUARIO.usuario ? 'Tú' : m.nombre, texto: m.texto || (m.foto ? '📷 Foto' : '') };
+  if (enHilo) RESP_HILO = cita; else RESP = cita;
+  pintarRespondiendo(enHilo);
+  var t = document.getElementById(enHilo ? 'hilo-texto' : 'texto');
+  t.focus();
+}
+function pintarRespondiendo(enHilo) {
+  var c = enHilo ? RESP_HILO : RESP, el = document.getElementById(enHilo ? 'hilo-respondiendo' : 'respondiendo');
+  el.classList.toggle('oculto', !c);
+  el.innerHTML = c ? '<div><b>Respondiendo a ' + esc(c.nombre) + '</b><span>' + esc(String(c.texto).slice(0, 140)) + '</span></div><button data-quitar-resp="' + (enHilo ? 'h' : '') + '" aria-label="No responder">✕</button>' : '';
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-quitar-resp]');
+  if (!b) return;
+  if (b.getAttribute('data-quitar-resp') === 'h') RESP_HILO = null; else RESP = null;
+  pintarRespondiendo(b.getAttribute('data-quitar-resp') === 'h');
+});
+
+// ── Hilo: el mensaje y todas sus respuestas, en un panel encima del chat ──
+var HILO = null;
+function abrirHilo(id) {
+  var p = document.getElementById('hilo-panel');
+  p.classList.remove('oculto');
+  document.getElementById('hilo-lista').innerHTML = '<div class="cargando">Cargando…</div>';
+  document.getElementById('hilo-sub').textContent = '';
+  RESP_HILO = null; pintarRespondiendo(true);
+  fetch('/api/chat/hilo/' + id).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.error) throw new Error(d.error);
+    HILO = { raiz: d.raiz, mensajes: d.mensajes || [] };
+    pintarHilo(true);
+  }).catch(function (e) { document.getElementById('hilo-lista').innerHTML = '<div class="vacio">No se ha podido cargar: ' + esc(e.message) + '</div>'; });
+}
+function cerrarHilo() { HILO = null; RESP_HILO = null; document.getElementById('hilo-panel').classList.add('oculto'); }
+document.getElementById('hilo-cerrar').onclick = cerrarHilo;
+function pintarHilo(alFinal) {
+  if (!HILO) return;
+  var n = HILO.mensajes.length;
+  document.getElementById('hilo-sub').textContent = n ? n + (n === 1 ? ' respuesta' : ' respuestas') : 'Sin respuestas todavía';
+  var h = '<div class="hilo-raiz">' + htmlMensaje(HILO.raiz, null, true) + '</div>';
+  h += n ? '<div class="dia">' + n + (n === 1 ? ' respuesta' : ' respuestas') + '</div>' : '<div class="vacio">Escribe la primera respuesta.</div>';
+  HILO.mensajes.forEach(function (m, i) { h += htmlMensaje(m, HILO.mensajes[i - 1] || null, true); });
+  var l = document.getElementById('hilo-lista');
+  l.innerHTML = h;
+  if (alFinal) l.scrollTop = l.scrollHeight;
+}
+var hiloTexto = document.getElementById('hilo-texto');
+hiloTexto.addEventListener('input', function () { hiloTexto.style.height = 'auto'; hiloTexto.style.height = Math.min(hiloTexto.scrollHeight, 120) + 'px'; });
+hiloTexto.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); enviarHilo(); } });
+document.getElementById('hilo-enviar').onclick = enviarHilo;
+var enviandoHilo = false;
+function enviarHilo() {
+  var t = hiloTexto.value.trim();
+  if (enviandoHilo || !t || !HILO) return;
+  enviandoHilo = true; document.getElementById('hilo-error').textContent = '';
+  var fd = new FormData();
+  fd.append('texto', t);
+  fd.append('responde_a', (RESP_HILO || HILO.raiz).id);
+  fetch('/api/chat/' + HILO.raiz.canal + '/mensajes', { method: 'POST', body: fd }).then(function (r) { return r.json(); }).then(function (d) {
+    enviandoHilo = false;
+    if (!d.ok) { document.getElementById('hilo-error').textContent = d.error || 'No se ha podido enviar'; return; }
+    hiloTexto.value = ''; hiloTexto.style.height = 'auto'; RESP_HILO = null; pintarRespondiendo(true);
+    recibir(d.mensaje);
+  }).catch(function () { enviandoHilo = false; document.getElementById('hilo-error').textContent = 'Sin conexión: no se ha enviado'; });
+}
 // Solo Sergio puede borrar mensajes (lib/chat.js)
 function puedeBorrar() { return !!USUARIO && String(USUARIO.usuario || '').toLowerCase() === 'sergio'; }
 function quitarMensaje(id) {
   var antes = MENSAJES.length;
   MENSAJES = MENSAJES.filter(function (x) { return x.id !== id; });
   if (MENSAJES.length !== antes) pintarMensajes(false);
+  if (HILO) { if (HILO.raiz.id === id) cerrarHilo(); else { HILO.mensajes = HILO.mensajes.filter(function (x) { return x.id !== id; }); pintarHilo(false); } }
 }
 function pintarMensajes(alFinal) {
   var lista = document.getElementById('lista');
@@ -159,8 +309,15 @@ function marcarLeido() {
   fetch('/api/chat/' + canal + '/leido', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ultimo_id: MENSAJES[MENSAJES.length - 1].id }) }).catch(function () {});
 }
 function recibir(m) {
+  // Respuesta de un hilo: entra en el hilo abierto y sube el contador del primer mensaje
+  if (m.hilo_id && HILO && HILO.raiz.id === m.hilo_id && !HILO.mensajes.some(function (x) { return x.id === m.id; })) {
+    var l = document.getElementById('hilo-lista'), abajoH = l.scrollHeight - l.scrollTop - l.clientHeight < 150;
+    HILO.mensajes.push(m); HILO.raiz.respuestas = HILO.mensajes.length; pintarHilo(false);
+    if (abajoH || (USUARIO && m.usuario === USUARIO.usuario)) l.scrollTop = l.scrollHeight;
+  }
   if (m.canal === canal) {
     if (MENSAJES.some(function (x) { return x.id === m.id; })) return;
+    if (m.hilo_id) MENSAJES.forEach(function (x) { if (x.id === m.hilo_id) x.respuestas = (x.respuestas || 0) + 1; });
     var abajo = cercaDelFinal();
     MENSAJES.push(m);
     pintarMensajes(false);
@@ -188,7 +345,11 @@ document.addEventListener('visibilitychange', function () {
     // Los «Visto» que se marcaron mientras tanto
     var vistosDe = {}; d.mensajes.forEach(function (m) { vistosDe[m.id] = m.vistos || []; });
     var cambio = false;
-    MENSAJES.forEach(function (x) { if (vistosDe[x.id] && JSON.stringify(vistosDe[x.id]) !== JSON.stringify(x.vistos || [])) { x.vistos = vistosDe[x.id]; cambio = true; } });
+    var respDe = {}; d.mensajes.forEach(function (m) { respDe[m.id] = m.respuestas || 0; });
+    MENSAJES.forEach(function (x) {
+      if (vistosDe[x.id] && JSON.stringify(vistosDe[x.id]) !== JSON.stringify(x.vistos || [])) { x.vistos = vistosDe[x.id]; cambio = true; }
+      if (x.id in respDe && respDe[x.id] !== (x.respuestas || 0)) { x.respuestas = respDe[x.id]; cambio = true; }
+    });
     if (cambio) pintarMensajes(false);
     d.mensajes.filter(function (m) { return m.id > ultimo; }).forEach(recibir);
     marcarLeido();
@@ -248,10 +409,11 @@ function enviar() {
   var fd = new FormData();
   fd.append('texto', t);
   if (foto) fd.append('foto', foto, 'foto.jpg');
+  if (RESP) fd.append('responde_a', RESP.id);
   fetch('/api/chat/' + canal + '/mensajes', { method: 'POST', body: fd }).then(function (r) { return r.json(); }).then(function (d) {
     enviando = false; btn.disabled = false;
     if (!d.ok) { error(d.error || 'No se ha podido enviar'); return; }
-    texto.value = ''; texto.style.height = 'auto'; quitarFoto();
+    texto.value = ''; texto.style.height = 'auto'; quitarFoto(); RESP = null; pintarRespondiendo(false);
     recibir(d.mensaje);
     bajarAlFinal();
   }).catch(function () { enviando = false; btn.disabled = false; error('Sin conexión: no se ha enviado'); });
@@ -373,17 +535,26 @@ function desactivarAvisos() {
   });
 }
 
-// Foto a pantalla completa
+function borrarMensaje(id) {
+  if (!confirm('¿Eliminar este mensaje? Desaparece para todos y no se puede recuperar.')) return;
+  fetch('/api/chat/mensajes/' + id, { method: 'DELETE' }).then(function (r) { return r.json(); })
+    .then(function (d) { if (d.ok) quitarMensaje(id); else alert(d.error || 'No se ha podido eliminar'); })
+    .catch(function () { alert('Error de conexión'); });
+}
+// Foto a pantalla completa (en la lista y en el hilo)
+document.getElementById('hilo-lista').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-borrar]');
+  if (b) return borrarMensaje(+b.getAttribute('data-borrar'));
+  var img = e.target.closest('[data-foto]');
+  if (!img) return;
+  var v = document.createElement('div'); v.className = 'visor';
+  v.innerHTML = '<img src="' + img.src + '" alt="">';
+  v.onclick = function () { v.remove(); };
+  document.body.appendChild(v);
+});
 document.getElementById('lista').addEventListener('click', function (e) {
   var borrar = e.target.closest('[data-borrar]');
-  if (borrar) {
-    if (!confirm('¿Eliminar este mensaje? Desaparece para todos y no se puede recuperar.')) return;
-    var id = +borrar.getAttribute('data-borrar');
-    fetch('/api/chat/mensajes/' + id, { method: 'DELETE' }).then(function (r) { return r.json(); })
-      .then(function (d) { if (d.ok) quitarMensaje(id); else alert(d.error || 'No se ha podido eliminar'); })
-      .catch(function () { alert('Error de conexión'); });
-    return;
-  }
+  if (borrar) return borrarMensaje(+borrar.getAttribute('data-borrar'));
   var img = e.target.closest('[data-foto]');
   if (!img) return;
   var v = document.createElement('div'); v.className = 'visor';

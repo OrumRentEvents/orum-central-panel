@@ -59,6 +59,7 @@ Cuando en Rentman se confirma un proyecto para hoy o mañana, o cambia el materi
 
 - Sirve para hablar con Logística sin usar WhatsApp personal: texto y fotos.
 - Los mensajes no se pueden editar.
+- Mantén pulsado un mensaje para darle **👍** (entendido, sin tener que escribir «ok») o para **responderlo**. Los mensajes con respuestas muestran «💬 respuestas»: púlsalo para ver esa conversación aparte.
 - «Activar avisos» hace que la tablet avise cuando llega un mensaje (también los avisos de proyectos), aunque la app esté cerrada.
 - El botón de chat de Preparación y Mantenimiento muestra cuántos mensajes hay sin leer.
 

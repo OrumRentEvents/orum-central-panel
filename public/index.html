@@ -239,7 +239,7 @@
 <script src="glass.js?v=19"></script>
 <link rel="stylesheet" href="apariencia.css?v=3">
 <script src="configuracion.js?v=3"></script>
-<link rel="stylesheet" href="sistema.css?v=7">
+<link rel="stylesheet" href="sistema.css?v=8">
 <script src="actividad-modulo.js?v=2"></script>
 <script src="pantallas.js?v=2"></script>
 <script src="incidencia-boton.js?v=2"></script>
@@ -260,8 +260,8 @@
 <script src="pantallas/incidencias.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/calendario.css?v=1">
 <script src="pantallas/calendario.js?v=1"></script>
-<link rel="stylesheet" href="pantallas/chat.css?v=1">
-<script src="pantallas/chat.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/chat.css?v=2">
+<script src="pantallas/chat.js?v=2"></script>
 <link rel="stylesheet" href="pantallas/preparacion.css?v=1">
 <script src="pantallas/preparacion.js?v=1"></script>
 </head>
@@ -6021,11 +6021,13 @@ async function iniciarGloboChat() {
     #chat-globo:hover { background:#178a65; }
     #chat-globo svg { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
     #chat-globo .chat-globo-badge { position:absolute; top:-3px; right:-3px; background:#D93025; color:#fff; font-size:11px; font-weight:700; min-width:20px; height:20px; border-radius:10px; padding:0 5px; display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
-    #chat-flotante { position:fixed; right:22px; bottom:88px; z-index:901; width:380px; max-width:calc(100vw - 32px); height:min(600px, calc(100vh - 120px)); background:#f7f6f2; border-radius:12px; box-shadow:0 10px 34px rgba(0,0,0,.28); overflow:hidden; display:none; flex-direction:column; }
-    #chat-flotante.abierto { display:flex; }
-    #chat-flotante .chat-flotante-cab { display:flex; justify-content:flex-end; gap:4px; background:#1a1a18; padding:6px 8px 0; }
-    #chat-flotante .chat-flotante-cab button { background:transparent; border:none; color:rgba(255,255,255,.75); font-size:12px; cursor:pointer; padding:4px 8px; border-radius:4px; }
-    #chat-flotante .chat-flotante-cab button:hover { color:#fff; background:rgba(255,255,255,.1); }
+    #chat-flotante { position:fixed; right:22px; bottom:90px; z-index:901; width:400px; max-width:calc(100vw - 32px); height:min(620px, calc(100vh - 120px)); background:#fff; border-radius:18px; border:1px solid rgba(0,0,0,.06); box-shadow:0 18px 50px rgba(0,0,0,.2), 0 2px 6px rgba(0,0,0,.06); overflow:hidden; display:none; flex-direction:column; }
+    #chat-flotante.abierto { display:flex; animation: chat-flotante-entra .18s ease; }
+    @keyframes chat-flotante-entra { from { transform: translateY(12px) scale(.98); opacity: 0; } }
+    #chat-flotante .chat-flotante-cab { position:absolute; top:9px; right:10px; z-index:25; display:flex; gap:2px; }
+    #chat-flotante .chat-flotante-cab button { width:32px; height:32px; border-radius:16px; background:transparent; border:none; color:#54656f; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+    #chat-flotante .chat-flotante-cab button:hover { background:#f0f2f5; color:#111b21; }
+    #chat-flotante .chat-flotante-cab svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
     #chat-flotante .chat-flotante-cuerpo { flex:1; min-height:0; display:flex; flex-direction:column; }`;
   document.head.appendChild(st);
   const globo = document.createElement('button');
@@ -6035,7 +6037,7 @@ async function iniciarGloboChat() {
   document.body.appendChild(globo);
   const ventana = document.createElement('div');
   ventana.id = 'chat-flotante';
-  ventana.innerHTML = '<div class="chat-flotante-cab"><button data-chat="grande" title="Abrir el chat en la pantalla principal">Abrir en grande ↗</button><button data-chat="cerrar" title="Cerrar">✕</button></div>';
+  ventana.innerHTML = '<div class="chat-flotante-cab"><button data-chat="grande" title="Abrir el chat en grande"><svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button><button data-chat="cerrar" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button></div>';
   ventana.querySelector('[data-chat="grande"]').onclick = () => { cargarChat(); };
   ventana.querySelector('[data-chat="cerrar"]').onclick = cerrarChatFlotante;
   document.body.appendChild(ventana);

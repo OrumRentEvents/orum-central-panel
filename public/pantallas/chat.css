@@ -2,7 +2,7 @@
    Los colores usan las variables del panel (--s-*) y, si no las hay, los de siempre. */
 .mod-chat, .mod-chat * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
 .mod-chat { height: 100% }
-.mod-chat { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden }
+.mod-chat { position: relative; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--s-cabeza, #f7f6f2); color: var(--s-tinta, #1a1a18); display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden }
 html.android, html.android .mod-chat { overflow: hidden }
 html.android .mod-chat { position: fixed; top: 0; left: 0; right: 0; height: var(--alto-chat, 100dvh) }
 .mod-chat button { font-family: inherit }
@@ -16,26 +16,8 @@ html.android .mod-chat { position: fixed; top: 0; left: 0; right: 0; height: var
 .mod-chat .canales button { border: none; background: rgba(255,255,255,.1); color: rgba(255,255,255,.7); font-size: 14px; padding: 8px 14px; border-radius: 18px; white-space: nowrap; cursor: pointer; display: flex; align-items: center; gap: 6px; flex-shrink: 0 }
 .mod-chat .canales button.on { background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18); font-weight: 600 }
 .mod-chat .badge { background: #D93025; color: #fff; font-size: 11px; font-weight: 700; min-width: 19px; height: 19px; border-radius: 10px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center }
-.mod-chat .lista { flex: 1; overflow-y: auto; padding: 12px 12px 6px; display: flex; flex-direction: column; gap: 4px; -webkit-overflow-scrolling: touch }
 .mod-chat .cargando { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #6b6a64); font-size: 14px }
 .mod-chat .mas { align-self: center; background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 14px; padding: 6px 14px; font-size: 12px; color: var(--s-suave, #6b6a64); cursor: pointer; margin-bottom: 8px }
-.mod-chat .dia { align-self: center; font-size: 11.5px; color: var(--s-suave, #6b6a64); background: #ebe9e2; border-radius: 10px; padding: 3px 10px; margin: 10px 0 6px }
-.mod-chat .msg { max-width: 82%; align-self: flex-start; background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 14px 14px 14px 4px; padding: 7px 11px 5px; font-size: 15px; line-height: 1.35; word-wrap: break-word; overflow-wrap: anywhere }
-.mod-chat .msg.mio { align-self: flex-end; background: #DCF3E8; border-color: #bfe6d2; border-radius: 14px 14px 4px 14px }
-.mod-chat .msg .quien { font-size: 12px; font-weight: 700; color: #8a6d1e; margin-bottom: 2px }
-.mod-chat .msg.mio .quien { display: none }
-.mod-chat .msg .txt { white-space: pre-wrap }
-.mod-chat .msg .hora { font-size: 10.5px; color: var(--s-suave, #9a988f); text-align: right; margin-top: 2px }
-.mod-chat .msg .borrar { background: none; border: none; color: #b91c1c; font-size: 10.5px; padding: 0 8px 0 0; cursor: pointer; text-decoration: underline }
-.mod-chat .msg img { display: block; max-width: 100%; max-height: 320px; border-radius: 10px; margin: 2px 0 4px; cursor: zoom-in; background: var(--s-cabeza, #f0efe9); min-width: 120px; min-height: 80px; object-fit: cover }
-.mod-chat .msg.seguido { margin-top: -1px }
-.mod-chat .msg .pie-msg { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; flex-wrap: wrap }
-.mod-chat .msg .pie-msg .hora { margin-top: 0; margin-left: auto }
-.mod-chat .msg .vistos { font-size: 11.5px; color: #0F6E56 }
-.mod-chat .msg .b-visto { background: var(--s-cabeza, #f0efe9); border: 0.5px solid var(--s-linea, #d8d4c8); color: var(--s-tinta, #1a1a18); border-radius: 12px; font-size: 12px; padding: 3px 10px; cursor: pointer; font-family: inherit }
-.mod-chat .msg .b-visto.on { background: #1D9E75; border-color: #1D9E75; color: #fff; font-weight: 600 }
-.mod-chat .msg.seguido .quien { display: none }
-.mod-chat .vacio { text-align: center; color: var(--s-suave, #9a988f); font-size: 14px; margin: auto; padding: 2rem }
 .mod-chat .escribir { flex-shrink: 0; background: var(--s-papel, #fff); border-top: 0.5px solid var(--s-linea, #e2e2de); padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) }
 .mod-chat .previa { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--s-suave, #6b6a64) }
 .mod-chat .previa img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px }
@@ -63,7 +45,68 @@ html.android .mod-chat { position: fixed; top: 0; left: 0; right: 0; height: var
 .mod-chat .panel-avisos .err { color: #F5A3A3; margin-top: 8px }
 .mod-chat .visor { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 50; display: flex; align-items: center; justify-content: center; cursor: zoom-out }
 .mod-chat .visor img { max-width: 100%; max-height: 100% }
+
+/* ── Mensajes como WhatsApp (dic 2026) ── */
+.mod-chat .lista { scrollbar-width: thin; scrollbar-color: rgba(11,20,26,.2) transparent; flex: 1; overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 2px; -webkit-overflow-scrolling: touch; background: #efeae2 }
+.mod-chat .vacio { text-align: center; color: var(--s-suave, #8a877e); font-size: 14px; margin: auto; padding: 2rem }
+.mod-chat .dia { align-self: center; font-size: 11.5px; font-weight: 600; color: #6b6a64; background: rgba(255,255,255,.85); border-radius: 8px; padding: 4px 10px; margin: 12px 0 8px; box-shadow: 0 1px 1px rgba(0,0,0,.06) }
+.mod-chat .msg { position: relative; display: flex; flex-direction: column; align-items: flex-start; max-width: 80%; align-self: flex-start; margin-top: 8px }
+.mod-chat .msg.seguido { margin-top: 2px }
+.mod-chat .msg.mio { align-self: flex-end; align-items: flex-end }
+.mod-chat .burbuja { background: #fff; border-radius: 10px; padding: 6px 9px 5px; font-size: 14.5px; line-height: 1.38; color: #111b21; box-shadow: 0 1px 1px rgba(11,20,26,.12); word-wrap: break-word; overflow-wrap: anywhere; max-width: 100%; min-width: 64px }
+.mod-chat .msg:not(.seguido) .burbuja { border-top-left-radius: 2px }
+.mod-chat .msg.mio .burbuja { background: #d9fdd3; border-top-left-radius: 10px }
+.mod-chat .msg.mio:not(.seguido) .burbuja { border-top-right-radius: 2px }
+.mod-chat .quien { font-size: 12.5px; font-weight: 600; color: #a0712c; margin-bottom: 1px }
+.mod-chat .txt { white-space: pre-wrap }
+.mod-chat .hora { float: right; font-size: 10.5px; color: #667781; margin: 6px 0 -3px 10px; line-height: 1; white-space: nowrap }
+.mod-chat .burbuja img { display: block; max-width: 100%; max-height: 300px; border-radius: 7px; margin: 2px 0 4px; cursor: zoom-in; background: #f0efe9; min-width: 140px; min-height: 90px; object-fit: cover }
+.mod-chat .cita { display: block; width: 100%; text-align: left; border: none; cursor: pointer; background: rgba(11,20,26,.05); border-left: 3px solid #1D9E75; border-radius: 6px; padding: 5px 8px; margin: 2px 0 5px; font: inherit; color: inherit }
+.mod-chat .msg.mio .cita { background: rgba(11,20,26,.06) }
+.mod-chat .cita b { display: block; font-size: 12.5px; color: #1D9E75 }
+.mod-chat .cita span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; color: #54656f }
+.mod-chat .cita.borrada { font-size: 12.5px; font-style: italic; color: #8696a0; cursor: default }
+.mod-chat .bajo { display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px; padding: 0 6px; position: relative; z-index: 1 }
+.mod-chat .bajo button { border: 1px solid #e3e1da; background: #fff; border-radius: 12px; font: inherit; font-size: 12px; padding: 2px 8px; cursor: pointer; color: #3b4a54; box-shadow: 0 1px 1px rgba(11,20,26,.08) }
+.mod-chat .bajo .reac.on { border-color: #1D9E75; background: #e7f6ef }
+.mod-chat .bajo .b-hilo { color: #0f7a5a; font-weight: 600 }
+.mod-chat .quienes { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: #54656f; background: rgba(255,255,255,.9); border-radius: 8px; padding: 5px 9px; margin-top: 4px }
+.mod-chat .msg.resaltado .burbuja { animation: chat-resalte 1.6s ease }
+@keyframes chat-resalte { 0%, 40% { box-shadow: 0 0 0 3px rgba(29,158,117,.55) } 100% { box-shadow: 0 1px 1px rgba(11,20,26,.12) } }
+/* Acciones del mensaje: en el ordenador al pasar el ratón; en el móvil se mantiene pulsado */
+.mod-chat .acciones { display: none; position: absolute; top: -6px; left: calc(100% + 4px); gap: 2px; background: #fff; border-radius: 16px; padding: 2px; box-shadow: 0 2px 8px rgba(11,20,26,.16); z-index: 2; white-space: nowrap }
+.mod-chat .msg.mio .acciones { left: auto; right: calc(100% + 4px) }
+.mod-chat .acciones button { border: none; background: none; font-size: 15px; width: 30px; height: 28px; border-radius: 14px; cursor: pointer; color: #54656f }
+.mod-chat .acciones button:hover { background: #f0f2f5 }
+.mod-chat .acciones button.on { background: #e7f6ef }
+@media (hover: hover) { .mod-chat .msg:hover .acciones { display: flex } }
+.mod-chat .msg .burbuja { -webkit-user-select: text; user-select: text }
+/* Menú del móvil (mantener pulsado) */
+.mod-chat .hoja-fondo { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 60; display: flex; align-items: flex-end; justify-content: center }
+.mod-chat .hoja { background: #fff; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; animation: chat-sube .18s ease }
+@keyframes chat-sube { from { transform: translateY(30px); opacity: .5 } }
+.mod-chat .hoja-msg { font-size: 13px; color: #54656f; padding: 8px 12px 10px; border-bottom: 1px solid #eee; margin-bottom: 4px }
+.mod-chat .hoja-msg b { display: block; color: #111b21; margin-bottom: 2px }
+.mod-chat .hoja button { border: none; background: none; text-align: left; font: inherit; font-size: 16px; padding: 13px 12px; border-radius: 10px; cursor: pointer; color: #111b21 }
+.mod-chat .hoja button:active { background: #f0f2f5 }
+.mod-chat .hoja button.peligro { color: #b91c1c }
+.mod-chat .hoja button.cancelar { text-align: center; color: #667781; margin-top: 4px; border-top: 1px solid #eee; border-radius: 0 }
+/* Responder: el mensaje citado encima de la caja de escribir */
+.mod-chat .respondiendo { display: flex; align-items: center; gap: 8px; background: #f0f2f5; border-left: 3px solid #1D9E75; border-radius: 8px; padding: 6px 6px 6px 10px; margin-bottom: 8px }
+.mod-chat .respondiendo > div { flex: 1; min-width: 0 }
+.mod-chat .respondiendo b { display: block; font-size: 12.5px; color: #1D9E75 }
+.mod-chat .respondiendo span { display: block; font-size: 13px; color: #54656f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mod-chat .respondiendo button { border: none; background: none; font-size: 16px; color: #667781; width: 30px; height: 30px; border-radius: 15px; cursor: pointer }
+/* Hilo: panel encima del chat */
+.mod-chat .hilo-panel { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background: #efeae2; animation: chat-entra .18s ease }
+@keyframes chat-entra { from { transform: translateX(24px); opacity: .4 } }
+.mod-chat .hilo-cab { display: flex; align-items: center; gap: 10px; background: var(--s-papel, #fff); border-bottom: 1px solid var(--s-linea, #e2e2de); padding: calc(8px + env(safe-area-inset-top)) 12px 8px; flex-shrink: 0 }
+.mod-chat .hilo-cab b { display: block; font-size: 15px }
+.mod-chat .hilo-cab span { display: block; font-size: 12px; color: var(--s-suave, #6b6a64) }
+.mod-chat .hilo-cerrar { border: none; background: #f0f2f5; width: 34px; height: 34px; border-radius: 17px; font-size: 22px; line-height: 1; cursor: pointer; color: #3b4a54 }
+.mod-chat .hilo-raiz { padding-bottom: 4px }
+.mod-chat .hilo-raiz .msg { max-width: 92% }
 @media (min-width: 700px) {
-.mod-chat .lista, .mod-chat .escribir { padding-left: max(12px, calc(50% - 380px)); padding-right: max(12px, calc(50% - 380px)) }
-.mod-chat .msg { max-width: 70% }
+.mod-chat .lista, .mod-chat .escribir { padding-left: max(14px, calc(50% - 400px)); padding-right: max(14px, calc(50% - 400px)) }
+.mod-chat .msg { max-width: 65% }
 }

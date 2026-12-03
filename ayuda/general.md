@@ -44,11 +44,14 @@ El botón «Volver a la apariencia de siempre» lo deja todo como estaba. El mod
 
 Hay cuatro chats fijos: **Office**, **Lavandería**, **Mantenimiento** y **Comercial**. Cada tablet ve el suyo; los comerciales, el Comercial; Logística y Dirección ven los cuatro.
 
-- Se puede escribir texto y mandar fotos.
+- Funciona como WhatsApp: tus mensajes salen a la derecha en verde y los de los demás a la izquierda, con su nombre. Se puede escribir texto y mandar fotos.
 - Los mensajes no se pueden editar.
-- **«✓ Visto»:** debajo de cada mensaje de otra persona hay un botón «✓ Visto». Púlsalo para dejar claro que lo has recibido (se quita pulsándolo otra vez). Debajo del mensaje se ve quién lo ha marcado, también en los tuyos: así sabes quién se ha enterado sin tener que contestar «ok».
+- **Opciones de un mensaje:** en el móvil o la tablet, **mantén pulsado** el mensaje; en el ordenador, pasa el ratón por encima y salen los botones 👍 y ↩.
+- **👍 Entendido:** sirve para dejar claro que lo has recibido, sin tener que contestar «ok». Debajo del mensaje sale «👍» con quién lo ha dado; si son más de dos, el número, y al tocarlo se ve la lista con la hora. Se quita dándolo otra vez. En tus propios mensajes no se puede dar.
+- **↩ Responder:** encima de la caja de escribir sale el mensaje al que respondes (la ✕ lo quita). Tu respuesta se envía con ese mensaje citado arriba; al tocar la cita, el chat te lleva al mensaje original.
+- **Hilos:** el mensaje que tiene respuestas muestra «💬 2 respuestas». Al pulsarlo se abre el hilo: ese mensaje y solo sus respuestas, para seguir la conversación sin que se mezcle con lo demás. Desde el hilo también se contesta; la flecha ‹ lo cierra.
 - «Activar avisos» (en la pantalla del chat) hace que el móvil o la tablet avise de los mensajes nuevos aunque la app esté cerrada. Cada uno elige de qué chats quiere aviso.
-- En el panel, quien tiene chat (Logística, Dirección y comerciales) ve un globo de chat abajo a la derecha en cualquier pantalla.
+- En el panel, quien tiene chat (Logística, Dirección y comerciales) ve un globo de chat abajo a la derecha en cualquier pantalla. Abre una ventanita con el chat; el botón ⤢ de arriba lo abre en grande y ✕ lo cierra.
 
 ## Calendario
 

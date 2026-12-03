@@ -130,6 +130,16 @@ html.ap-clasica.oscuro .usr-inicial, html.ap-clasica.oscuro .usr-punto { filter:
 /* Chat en el panel: ocupa el alto de la zona de contenido; en la ventanita del globo, toda la ventanita */
 .pantalla.modp.mod-chat { height: calc(100vh - 150px); min-height: 480px; border: 1px solid var(--s-linea); border-radius: 14px; overflow: hidden; background: var(--s-papel); }
 #chat-flotante .pantalla.modp.mod-chat { height: auto; min-height: 0; border: none; border-radius: 0; }
+/* Chat (dic 2026): cabecera clara, con el título y los canales; sin el botón de avisos en la ventanita */
+.pantalla.modp.mod-chat .cab { max-width: none; background: var(--s-papel, #fff); border-bottom: 1px solid var(--s-linea); padding: 10px 14px; margin: 0; }
+.pantalla.modp.mod-chat .cab .canales { margin: 0; gap: 6px; }
+.pantalla.modp.mod-chat .cab .canales button { padding: 6px 13px; font-size: 13px; }
+.pantalla.modp.mod-chat .cab .canales button.on { background: #1D9E75; border-color: #1D9E75; color: #fff; font-weight: 600; }
+#chat-flotante .pantalla.modp.mod-chat .cab { padding: 12px 90px 10px 16px; min-height: 52px; }
+#chat-flotante .pantalla.modp.mod-chat .cab h1 { display: block; font-size: 16px; font-weight: 600; color: #111b21; }
+#chat-flotante .pantalla.modp.mod-chat .cab-top { order: 0; width: 100%; }
+#chat-flotante .pantalla.modp.mod-chat .cab .avisos, #chat-flotante .pantalla.modp.mod-chat .panel-avisos { display: none !important; }
+#chat-flotante .pantalla.modp.mod-chat .escribir { padding: 8px 10px 10px; }
 .pantalla.modp h2 { color: var(--s-tinta); }
 /* Capa de ventanas y avisos de cada pantalla: no ocupa sitio en la página (si no, sale un hueco blanco y otra barra) */
 .pantalla-capa { position: fixed !important; top: 0; left: 0; width: 0 !important; height: 0 !important; min-height: 0 !important; overflow: visible !important; border: 0 !important; background: none !important; z-index: 1000; padding: 0 !important; margin: 0 !important; }
