@@ -22,6 +22,7 @@
     '.av-chip.no{background:#FCEBEB;color:#A32D2D;}' +
     '.av-visto{margin-left:auto;background:#1a1a18;color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer;}' +
     '.av-visto:disabled{opacity:.5;}' +
+    '.av-visto~.av-visto{margin-left:0;}' +
     '.av-todos{display:block;text-align:right;font-size:12.5px;color:#8a6d1e;text-decoration:none;margin:-2px 2px 10px;}' +
     '.av-urg{display:inline-block;background:#A32D2D;color:#fff;font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 6px;border-radius:4px;margin-right:6px;vertical-align:1px;}';
   // Con «html body» delante ganan a los estilos generales de la pantalla donde se pone
