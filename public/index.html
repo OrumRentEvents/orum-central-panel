@@ -2955,6 +2955,9 @@ async function pintarPersonalConfig() {
   // Dic 2026: con CfgFiltros (public/configuracion.js) cada apartado va en su pestaña y el
   // botón Guardar en la barra del buscador, que guarda el apartado que se está viendo.
   const conFiltros = !!window.CfgFiltros;
+  // Dic 2026: los fijos discontinuos fuera de temporada, aparte de los que ya no están (Inactivos)
+  const discontinuos = inactivos.filter(p => p.estado === 'discontinuo');
+  const inactivosSinDisc = inactivos.filter(p => p.estado !== 'discontinuo');
   const cabeceraSeccion = (titulo, idEstado, onGuardar) => conFiltros ? `<p style="font-size:15px; font-weight:600; margin:0 0 8px;">${titulo}</p>` : `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:1rem;">
       <p style="font-size:15px; font-weight:600; margin:0;">${titulo}</p>
@@ -2964,10 +2967,14 @@ async function pintarPersonalConfig() {
     ${cabeceraSeccion('Personal en activo (' + activos.length + ')', 'estado-guardar-depto-personal', 'guardarConfigPersonal()')}
     <p style="font-size:12px; color:#6b6a64; margin:0 0 10px;">Con nómina en el último mes subido (${textoYM(reg.ultimoMesNomina)}). El departamento se aplica a la persona entera (también a su histórico fusionado) y es el que usa Cierre Mensual. Marca <strong>Baja</strong> a quien ya no está en la empresa aunque tenga nómina este mes: pasa a baja y sale de la lista de Bolsa de horas; vuelve solo en cuanto se suba una nómina suya de un mes posterior. Pulsa un nombre para ver su ficha.</p>
     ${tablaPersonas(activos, false, 'Sube una nómina primero.')}
+    </div><div class="pcfg-sec" data-sec="discontinuos">
+    ${cabeceraSeccion('Fijos discontinuos fuera de temporada (' + discontinuos.length + ')', null, null)}
+    <p style="font-size:12px; color:#6b6a64; margin:0 0 10px;">Fijos discontinuos sin nómina en ${textoYM(reg.ultimoMesNomina)}: están suspendidos y volverán en la próxima campaña. En cuanto se suba una nómina suya vuelven a «En activo» solos. Si alguno ya no va a volver (despido, baja voluntaria…), desmarca <strong>Fijo discontinuo</strong> y marca <strong>Baja</strong>: pasará a Inactivos.</p>
+    ${tablaPersonas(discontinuos, true, 'Ningún fijo discontinuo fuera de temporada.')}
     </div><div class="pcfg-sec" data-sec="bajas">
-    ${cabeceraSeccion('Personal en baja / inactivo (' + inactivos.length + ')', null, null)}
-    <p style="font-size:12px; color:#6b6a64; margin:0 0 10px;">Tuvieron nómina pero no en ${textoYM(reg.ultimoMesNomina)}, o están marcados como <strong>Baja</strong> (desmárcala para que vuelvan antes de su próxima nómina). Marca <strong>Fijo discontinuo</strong> a quien volverá en la próxima campaña: sale como tal (no como baja) en el Histórico e Informe, y en cuanto se suba una nómina suya vuelve a "activo" solo. Se guarda con el mismo botón de arriba.</p>
-    ${tablaPersonas(inactivos, true, 'Nadie de baja.')}
+    ${cabeceraSeccion('Inactivos (' + inactivosSinDisc.length + ')', null, null)}
+    <p style="font-size:12px; color:#6b6a64; margin:0 0 10px;">Ya no trabajan en la empresa, por el motivo que sea (despido, fin de contrato, baja voluntaria, eventuales…): tuvieron nómina pero no en ${textoYM(reg.ultimoMesNomina)}, o están marcados como <strong>Baja</strong> (desmárcala para que vuelvan antes de su próxima nómina). No incluye las bajas médicas: quien está de baja médica sigue cobrando nómina y sale en activo. Si alguien volverá en la próxima campaña, marca <strong>Fijo discontinuo</strong>.</p>
+    ${tablaPersonas(inactivosSinDisc, true, 'Nadie inactivo.')}
     </div>
     ${legacy.length ? `<div class="pcfg-sec" data-sec="fusion">
       ${cabeceraSeccion('Fusionar formato antiguo con la ficha actual', 'estado-guardar-fusion', 'guardarFusionEmpleados()')}
@@ -2992,18 +2999,19 @@ async function pintarPersonalConfig() {
     </div>
     </div>
   `;
-  if (conFiltros) montarFiltrosPersonalConfig(cont, { activos: activos.length, bajas: inactivos.length, fusion: legacy.length ? pendientesFusion.length : null, extras: pendientesExtras });
+  if (conFiltros) montarFiltrosPersonalConfig(cont, { activos: activos.length, discontinuos: discontinuos.length, bajas: inactivosSinDisc.length, fusion: legacy.length ? pendientesFusion.length : null, extras: pendientesExtras });
 }
-// Pestañas (En activo / En baja / Fusionar / Extras), buscador, filtros y Guardar del apartado visible.
+// Pestañas (En activo / Fijos discontinuos / Inactivos / Fusionar / Extras), buscador, filtros y Guardar del apartado visible.
 function montarFiltrosPersonalConfig(cont, n) {
-  const GUARDAR = { activos: ['guardarConfigPersonal', 'estado-guardar-depto-personal'], bajas: ['guardarConfigPersonal', 'estado-guardar-depto-personal'],
+  const GUARDAR = { activos: ['guardarConfigPersonal', 'estado-guardar-depto-personal'], discontinuos: ['guardarConfigPersonal', 'estado-guardar-depto-personal'], bajas: ['guardarConfigPersonal', 'estado-guardar-depto-personal'],
     fusion: ['guardarFusionEmpleados', 'estado-guardar-fusion'], extras: ['guardarConfigExtras', 'estado-guardar-depto-extras'] };
   const sec = k => cont.querySelector(`.pcfg-sec[data-sec="${k}"]`);
   const primero = cont.firstElementChild;
   let barra = null, actual = 'activos';
   const secciones = [
     { k: 'activos', label: 'En activo (' + n.activos + ')' },
-    { k: 'bajas', label: 'En baja (' + n.bajas + ')' },
+    { k: 'discontinuos', label: 'Fijos discontinuos (' + n.discontinuos + ')' },
+    { k: 'bajas', label: 'Inactivos (' + n.bajas + ')' },
     n.fusion === null ? null : { k: 'fusion', label: 'Fusionar formato antiguo', aviso: n.fusion || '' },
     { k: 'extras', label: 'Nombres de Extras', aviso: n.extras || '' }
   ].filter(Boolean).map(x => Object.assign(x, { elementos: () => [sec(x.k)].filter(Boolean) }));
