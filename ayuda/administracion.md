@@ -58,6 +58,8 @@ Toda factura de gasto entra en ORUM Central subiéndola desde el panel o desde e
 | Configuración → Facturas Proveedores | Reparto del gasto de cada proveedor por departamento (y matrícula en vehículos). Solo sirve para el Cierre Mensual, no para la contabilidad | Gerencia |
 | Configuración → Cuentas de gasto | Plan de cuentas del grupo 6 y, por proveedor, su cuenta habitual, IVA 0 % y retención | Gerencia y Administración |
 
+Las dos pantallas tienen arriba un **buscador** (por nombre, NIF o cuenta, sin importar las tildes) y **filtros** para no recorrer la lista entera. En Facturas Proveedores: Sin departamento, Repartidos, No suman 100 %, Tipo sin confirmar, y desplegables por departamento y por tipo de gasto. En Cuentas de gasto: Sin cuenta, Con cuenta, Sin NIF, e IVA 0 % o retención; el plan de cuentas tiene su propio buscador y filtros (Activas, Inactivas y Falta en Holded). Cada filtro muestra cuántos hay. Filtrar solo oculta filas: «Guardar configuración» guarda todos los proveedores, también los que no se ven. En Facturas Proveedores cada proveedor es una fila: elige su departamento y, para repartirlo entre varios, pulsa «+ Repartir».
+
 Si un proveedor no tiene cuenta habitual, se elige en cada factura; marcando «usar siempre» queda guardada para las siguientes. **Cuenta de gasto nueva:** se añade en Config. Cuentas de gasto (número de 8 cifras del grupo 6 y nombre) y se guarda. ORUM Central la crea sola en Holded con el mismo número; si en ese momento no pudiera, la crea al aceptar la primera factura que la use. No hace falta crearla a mano en Holded.
 
 ## Pagos anuales

@@ -34,7 +34,10 @@
       ['Proveedores', ['fin-fact-listado']], ['Contabilidad', ['fin-cierre-mensual', 'fin-fianzas']], ['Tesorería', ['fin-caja']],
       ['Informes', ['fin-informe-semanal', 'fin-auditoria']], ['Holded', ['fin-holded']]],
     per: [['Gestión', ['per-nominas', 'per-informe']], ['Horas y extras', ['per-bolsa', 'per-extras', 'per-fichajes']],
-      ['Aprobaciones', ['per-aprobar-extras', 'per-solicitudes']], ['Análisis', ['per-analisis', 'per-historico', 'per-comparador']]]
+      ['Aprobaciones', ['per-aprobar-extras', 'per-solicitudes']], ['Análisis', ['per-analisis', 'per-historico', 'per-comparador']]],
+    // Dic 2026: las mismas áreas que la portada de Configuración, sin «Más»
+    config: [['Inicio', ['config-inicio']], ['Apariencia', ['apariencia']], ['Financiero', ['fin-fact-config', 'fin-cuentas-gasto', 'fin-gastos-anuales']],
+      ['Personal', ['per-config', 'bolsa-config']], ['Sistema', ['usuarios', 'actividad', 'sync-status']]]
   };
   const MAX_PESTANAS = 7;
 

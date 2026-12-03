@@ -117,3 +117,40 @@ html.glass.oscuro .cfg-panel header { color: #F1ECE4; border-color: rgba(255,255
 html.cfg-modo-panel .sidebar, html.cfg-modo-panel .main-header, html.cfg-modo-panel #mis-accesos,
 html.cfg-modo-panel #chat-globo, html.cfg-modo-panel #chat-flotante, html.cfg-modo-panel .incidencia-boton { display: none !important; }
 html.cfg-modo-panel .main-content { padding: 1.25rem 1.4rem; }
+
+/* ── Buscador y filtros de las listas de ajustes (CfgFiltros, public/configuracion.js) ── */
+.cfg-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; margin: 0 0 12px; border-radius: 14px; background: var(--g-vidrio-fuerte, #fff); border: 1px solid var(--g-linea, var(--border)); color: var(--g-tinta, var(--text-primary)); }
+.cfg-filtros.fija { position: sticky; top: 0; z-index: 15; box-shadow: 0 6px 18px rgba(60,45,30,.08); }
+.cfg-buscar { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; max-width: 360px; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--g-linea, var(--border)); background: var(--g-campo, #fff); }
+.cfg-buscar svg { width: 15px; height: 15px; flex: 0 0 auto; opacity: .55; }
+.cfg-buscar input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13px; color: inherit; min-width: 0; padding: 0 !important; }
+.cfg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.cfg-chip { font: inherit; font-size: 12.5px; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--g-linea, var(--border)); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+.cfg-chip:hover { border-color: var(--g-champ, var(--accent)); }
+.cfg-chip.activa { background: var(--g-champ, var(--accent)); border-color: var(--g-champ, var(--accent)); color: #fff; font-weight: 600; }
+.cfg-chip-n { opacity: .7; font-weight: 400; }
+.cfg-filtro-sel { font: inherit; font-size: 12.5px; height: 32px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--g-linea, var(--border)); background: var(--g-campo, #fff); color: inherit; }
+.cfg-contador { font-size: 12px; color: var(--g-suave, var(--text-muted)); white-space: nowrap; }
+.cfg-filtros-extra { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.cfg-secciones { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 0 0 12px; border-radius: 14px; background: var(--g-vidrio-fuerte, #fff); border: 1px solid var(--g-linea, var(--border)); width: fit-content; max-width: 100%; }
+.cfg-seccion-boton { font: inherit; font-size: 13px; height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: transparent; color: var(--g-tinta, var(--text-primary)); cursor: pointer; white-space: nowrap; }
+.cfg-seccion-boton:hover { background: var(--g-hover, var(--gray-100)); }
+.cfg-seccion-boton.activa { background: var(--g-sel, var(--accent-light)); box-shadow: inset 0 0 0 1px var(--g-sel-borde, var(--accent)); font-weight: 600; }
+.cfg-aviso-n { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; background: #C0392B; color: #fff; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+
+/* ── Facturas de proveedores: tabla compacta ── */
+.pvc-tabla { width: 100%; border-collapse: collapse; }
+.pvc-tabla th { text-align: left; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--g-suave, var(--text-muted)); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--g-linea, var(--border)); }
+.pvc-tabla td { padding: 6px 10px; border-bottom: 1px solid var(--g-linea, var(--border)); vertical-align: middle; font-size: 13px; }
+.pvc-tabla tr:hover td { background: color-mix(in srgb, var(--g-champ, var(--accent)) 5%, transparent); }
+.pvc-nombre { font-weight: 500; min-width: 180px; }
+.pvc-sel, .pvc-deps select { font: inherit; font-size: 12.5px; height: 30px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--g-linea, var(--border)); background: var(--g-campo, #fff); color: inherit; max-width: 100%; }
+.pvc-deps .fila-dep { display: flex; gap: 6px; align-items: center; margin: 2px 0; }
+.pvc-deps .fila-dep select { flex: 1; min-width: 150px; }
+.pvc-deps .input-porcentaje { width: 58px !important; height: 30px; font: inherit; font-size: 12.5px; padding: 0 6px !important; border-radius: 8px !important; border: 1px solid var(--g-linea, var(--border)) !important; background: var(--g-campo, #fff); color: inherit; }
+.pvc-deps .fila-dep:only-child .input-porcentaje, .pvc-deps .fila-dep:only-child .pvc-pct, .pvc-deps .fila-dep:only-child .pvc-quitar { display: none; }
+.pvc-pct { font-size: 12px; color: var(--g-suave, var(--text-muted)); }
+.pvc-quitar { cursor: pointer; color: var(--g-suave, var(--text-muted)); padding: 0 4px; }
+.pvc-repartir { font: inherit; font-size: 12px; white-space: nowrap; border: 0; background: none; color: var(--g-champ, var(--accent-dark)); cursor: pointer; padding: 4px; }
+.pvc-suma { font-size: 12px; white-space: nowrap; }
+.pvc-caja { background: var(--g-vidrio-fuerte, #fff); border: 1px solid var(--g-linea, var(--border)); border-radius: 14px; overflow: auto; }

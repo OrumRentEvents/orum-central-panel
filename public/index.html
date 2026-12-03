@@ -225,7 +225,7 @@
   }
 </style>
 <!-- Interfaz Liquid Glass (beta): subir ?v= al cambiar glass.css / glass.js para que no tire de caché -->
-<link rel="stylesheet" href="glass.css?v=8">
+<link rel="stylesheet" href="glass.css?v=9">
 <!-- Apariencia por usuario y Configuración (dic 2026): apariencia.js va lo primero para pintar ya con los colores de cada uno -->
 <script src="apariencia.js?v=1"></script>
 <link rel="stylesheet" href="rutas-plan.css?v=8">
@@ -236,9 +236,9 @@
 <script src="rutas-plan.js?v=12"></script>
 <script src="proveedores.js?v=8"></script>
 <script src="holded-glass.js?v=6"></script>
-<script src="glass.js?v=18"></script>
-<link rel="stylesheet" href="apariencia.css?v=1">
-<script src="configuracion.js?v=1"></script>
+<script src="glass.js?v=19"></script>
+<link rel="stylesheet" href="apariencia.css?v=2">
+<script src="configuracion.js?v=2"></script>
 </head>
 <body>
 <div id="login-screen">
@@ -2133,14 +2133,14 @@ function pintarCuentasGasto() {
   const estiloSel = 'font-size:12px; padding:4px; border-radius:4px; border:1px solid #e2e2de; max-width:280px;';
   const sinHolded = d.cuentas.filter(c => c.activa && c.en_holded === false).length;
   const filasCuentas = d.cuentas.map((c, i) => `
-    <tr style="${c.activa ? '' : 'color:#9a988f;'}">
+    <tr data-activa="${c.activa ? 1 : 0}" data-holded="${c.en_holded === false ? 'falta' : 'ok'}" style="${c.activa ? '' : 'color:#9a988f;'}">
       <td style="font-variant-numeric:tabular-nums;">${c.numero}</td>
       <td><input type="text" id="cg-nom-${i}" value="${escHtml(c.nombre)}" onblur="guardarCuentaGasto(${i})" style="width:100%; border:1px solid transparent; padding:4px 6px; border-radius:4px; font-size:13px;" onfocus="this.style.border='1px solid #e2e2de'"></td>
       <td style="text-align:center;"><input type="checkbox" id="cg-act-${i}" ${c.activa ? 'checked' : ''} onchange="guardarCuentaGasto(${i})" title="Si se desactiva deja de salir en los desplegables"></td>
       <td style="text-align:center; font-size:12px;">${c.en_holded === null ? '<span style="color:#9a988f;">?</span>' : (c.en_holded ? '<span style="color:#15803d;">✔</span>' : '<span style="color:#A32D2D;" title="Se crea sola en Holded al guardar la lista o al aceptar la primera factura con esta cuenta">falta</span>')}</td>
     </tr>`).join('');
   const filasProv = d.proveedores.map((p, i) => `
-    <tr>
+    <tr data-especial="${p.iva_cero || p.retencion ? 1 : 0}">
       <td>${escHtml(p.proveedor)}${p.nombre_fiscal ? `<div style="font-size:11px; color:#9a988f;">${escHtml(p.nombre_fiscal)}</div>` : ''}</td>
       <td><input type="text" id="cp-nif-${i}" value="${escHtml(p.nif || '')}" style="width:100px; font-size:12px; padding:4px 6px; border:1px solid #e2e2de; border-radius:4px;"></td>
       <td><input type="text" id="cp-cta-${i}" list="dl-cuentas-gasto" value="${escHtml(etiqueta(p.cuenta_gasto))}" placeholder="Buscar cuenta: nº o nombre…" onfocus="this.select()" style="${estiloSel} width:280px;">${!p.cuenta_gasto ? '<div style="font-size:11px; color:#854F0B;">Sin cuenta: el contable la elige en cada factura</div>' : ''}${(p.sage || []).length ? `<div style="font-size:11px; color:#9a988f; margin-top:2px;">En Sage 2026: ${p.sage.slice(0, 5).map(s => `<span style="cursor:pointer; text-decoration:underline;" title="${s.apuntes} apuntes" onclick="document.getElementById('cp-cta-${i}').value=this.dataset.v" data-v="${escHtml(etiqueta(s.cuenta))}">${s.cuenta} ${escHtml(s.nombre)}</span>`).join(' · ')}${p.sage.length > 1 ? ' — reparte entre varias: se elige en cada factura' : ''}</div>` : ''}</td>
@@ -2152,31 +2152,57 @@ function pintarCuentasGasto() {
     <p style="font-size:13px; color:#6b6a64; margin:0 0 1rem;">Cuenta contable a la que va el gasto de cada proveedor. Se configura una vez: cada factura nueva del proveedor propone esa cuenta y el contable la confirma (o la cambia para esa factura, p. ej. otra matrícula u otro local) al aprobarla en <span style="cursor:pointer; text-decoration:underline;" onclick="window.open('/holded.html', '_blank')">Holded</span>. Nada se vuelca a la contabilidad sin esa aprobación. El departamento al que se imputa el gasto sigue en Config. Facturas Proveedores.</p>
 
     <h3 style="font-size:14px; margin:1.25rem 0 0.5rem;">Proveedores</h3>
-    <div style="background:#fff; border:1px solid #e2e2de; border-radius:8px; overflow:auto;">
+    <div id="cg-prov-caja" style="background:#fff; border:1px solid #e2e2de; border-radius:8px; overflow:auto;">
       <table>
         <thead><tr><th>Proveedor (carpeta de Drive)</th><th>NIF</th><th>Cuenta habitual</th><th>Líneas al 0 % de IVA</th><th>Retención</th><th></th></tr></thead>
-        <tbody>${filasProv || '<tr><td colspan="6" style="padding:1.5rem 4px; color:#9a988f;">Aún no hay proveedores: aparecen solos con la primera factura de cada carpeta.</td></tr>'}</tbody>
+        <tbody id="cg-prov-filas">${filasProv || '<tr><td colspan="6" style="padding:1.5rem 4px; color:#9a988f;">Aún no hay proveedores: aparecen solos con la primera factura de cada carpeta.</td></tr>'}</tbody>
       </table>
     </div>
     <p style="font-size:12px; color:#9a988f; margin:6px 0 0;">"Líneas al 0 %" y "Retención" solo hacen falta si el proveedor factura sin IVA o con retención.</p>
 
     <h3 style="font-size:14px; margin:1.75rem 0 0.5rem;">Plan de cuentas de gasto (grupo 6) · ${activas.length} activas${sinHolded ? ` · <span style="color:#A32D2D;">${sinHolded} sin crear en Holded</span>` : ''}</h3>
     ${d.error_holded ? `<p style="font-size:12px; color:#A32D2D; margin:0 0 6px;">No se pudo comprobar qué cuentas existen en Holded: ${escHtml(d.error_holded)}</p>` : ''}
-    <div style="background:#FBF7EE; border:1px solid #e2e2de; border-radius:8px; padding:0.75rem 1rem; margin-bottom:10px;">
-      <p style="font-size:12px; color:#6b6a64; margin:0 0 6px;">Añadir o actualizar cuentas: pega una por línea, número de 8 dígitos y nombre (se puede copiar tal cual de las dos columnas del Excel de Sage). Si la cuenta ya existe se actualiza el nombre.</p>
+    <details style="background:#FBF7EE; border:1px solid #e2e2de; border-radius:8px; padding:0.75rem 1rem; margin-bottom:10px;"${d.cuentas.length ? '' : ' open'}>
+      <summary style="cursor:pointer; font-size:13px; font-weight:500;">Añadir o actualizar cuentas pegándolas de Sage</summary>
+      <p style="font-size:12px; color:#6b6a64; margin:6px 0 6px;">Añadir o actualizar cuentas: pega una por línea, número de 8 dígitos y nombre (se puede copiar tal cual de las dos columnas del Excel de Sage). Si la cuenta ya existe se actualiza el nombre.</p>
       <textarea id="cg-pegar" rows="5" placeholder="62800003&#9;Electricidad nave Monda&#10;62900014&#9;Combustible 6625MYZ" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:12px; padding:6px 8px; border:1px solid #e2e2de; border-radius:6px;"></textarea>
       <div style="display:flex; gap:10px; align-items:center; margin-top:6px;">
         <button onclick="importarCuentasGasto()" style="font-size:13px; padding:6px 14px; border-radius:8px; border:none; background:#1a1a18; color:#fff; cursor:pointer;">Añadir cuentas</button>
         <span id="cg-estado" style="font-size:12px;"></span>
       </div>
-    </div>
-    <div style="background:#fff; border:1px solid #e2e2de; border-radius:8px; overflow:auto;">
+    </details>
+    <div id="cg-plan-caja" style="background:#fff; border:1px solid #e2e2de; border-radius:8px; overflow:auto;">
       <table>
         <thead><tr><th style="width:110px;">Cuenta</th><th>Nombre</th><th style="text-align:center; width:70px;">Activa</th><th style="text-align:center; width:80px;" title="Si falta, ORUM Central la crea en Holded con el mismo número al guardar">En Holded</th></tr></thead>
-        <tbody>${filasCuentas || '<tr><td colspan="4" style="padding:1.5rem 4px; color:#9a988f;">El plan está vacío: pega arriba las cuentas del grupo 6 de Sage.</td></tr>'}</tbody>
+        <tbody id="cg-plan-filas">${filasCuentas || '<tr><td colspan="4" style="padding:1.5rem 4px; color:#9a988f;">El plan está vacío: pega arriba las cuentas del grupo 6 de Sage.</td></tr>'}</tbody>
       </table>
     </div>
   `;
+  // Dic 2026: buscador y filtros en las dos listas (public/configuracion.js)
+  if (!window.CfgFiltros) return;
+  const cta = f => (f.querySelector('[id^="cp-cta-"]') || {}).value || '';
+  const nif = f => ((f.querySelector('[id^="cp-nif-"]') || {}).value || '').trim();
+  if (d.proveedores.length) window.CfgFiltros.barra({
+    clave: 'cuentas-proveedores', antes: document.getElementById('cg-prov-caja'),
+    filas: () => document.querySelectorAll('#cg-prov-filas > tr'),
+    placeholder: 'Buscar proveedor, NIF o cuenta…',
+    chips: [
+      { k: 'sin-cuenta', label: 'Sin cuenta', test: f => !cta(f).trim() },
+      { k: 'con-cuenta', label: 'Con cuenta', test: f => !!cta(f).trim() },
+      { k: 'sin-nif', label: 'Sin NIF', test: f => !nif(f) },
+      { k: 'especial', label: 'IVA 0 % o retención', test: f => f.dataset.especial === '1' }
+    ]
+  });
+  if (d.cuentas.length) window.CfgFiltros.barra({
+    clave: 'cuentas-plan', antes: document.getElementById('cg-plan-caja'),
+    filas: () => document.querySelectorAll('#cg-plan-filas > tr'),
+    placeholder: 'Buscar número o nombre de cuenta…',
+    chips: [
+      { k: 'activas', label: 'Activas', test: f => f.dataset.activa === '1' },
+      { k: 'inactivas', label: 'Inactivas', test: f => f.dataset.activa !== '1' },
+      { k: 'falta', label: 'Falta en Holded', test: f => f.dataset.activa === '1' && f.dataset.holded === 'falta' }
+    ]
+  });
 }
 async function importarCuentasGasto() {
   const estado = document.getElementById('cg-estado');
@@ -2926,19 +2952,24 @@ async function pintarPersonalConfig() {
   const listaExtras = [...personalGlobal.extrasDepartamentos].sort((a, b) => estadoExtra(a.nombre) - estadoExtra(b.nombre) || (a.nombre || '').localeCompare(b.nombre || ''));
   const pendientesExtras = listaExtras.filter(e => estadoExtra(e.nombre) === 0).length;
 
-  const cabeceraSeccion = (titulo, idEstado, onGuardar) => `
+  // Dic 2026: con CfgFiltros (public/configuracion.js) cada apartado va en su pestaña y el
+  // botón Guardar en la barra del buscador, que guarda el apartado que se está viendo.
+  const conFiltros = !!window.CfgFiltros;
+  const cabeceraSeccion = (titulo, idEstado, onGuardar) => conFiltros ? `<p style="font-size:15px; font-weight:600; margin:0 0 8px;">${titulo}</p>` : `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:1rem;">
       <p style="font-size:15px; font-weight:600; margin:0;">${titulo}</p>
       ${onGuardar ? `<div style="display:flex; gap:10px; align-items:center; flex-shrink:0;"><span id="${idEstado}" style="font-size:12px;"></span><button onclick="${onGuardar}" style="font-size:13px; padding:8px 16px; border-radius:8px; border:none; background:#1a1a18; color:#fff; cursor:pointer;">Guardar</button></div>` : ''}
     </div>`;
-  cont.innerHTML = `
+  cont.innerHTML = `<div class="pcfg-sec" data-sec="activos">
     ${cabeceraSeccion('Personal en activo (' + activos.length + ')', 'estado-guardar-depto-personal', 'guardarConfigPersonal()')}
     <p style="font-size:12px; color:#6b6a64; margin:0 0 10px;">Con nómina en el último mes subido (${textoYM(reg.ultimoMesNomina)}). El departamento se aplica a la persona entera (también a su histórico fusionado) y es el que usa Cierre Mensual. Marca <strong>Baja</strong> a quien ya no está en la empresa aunque tenga nómina este mes: pasa a baja y sale de la lista de Bolsa de horas; vuelve solo en cuanto se suba una nómina suya de un mes posterior. Pulsa un nombre para ver su ficha.</p>
     ${tablaPersonas(activos, false, 'Sube una nómina primero.')}
+    </div><div class="pcfg-sec" data-sec="bajas">
     ${cabeceraSeccion('Personal en baja / inactivo (' + inactivos.length + ')', null, null)}
     <p style="font-size:12px; color:#6b6a64; margin:0 0 10px;">Tuvieron nómina pero no en ${textoYM(reg.ultimoMesNomina)}, o están marcados como <strong>Baja</strong> (desmárcala para que vuelvan antes de su próxima nómina). Marca <strong>Fijo discontinuo</strong> a quien volverá en la próxima campaña: sale como tal (no como baja) en el Histórico e Informe, y en cuanto se suba una nómina suya vuelve a "activo" solo. Se guarda con el mismo botón de arriba.</p>
     ${tablaPersonas(inactivos, true, 'Nadie de baja.')}
-    ${legacy.length ? `
+    </div>
+    ${legacy.length ? `<div class="pcfg-sec" data-sec="fusion">
       ${cabeceraSeccion('Fusionar formato antiguo con la ficha actual', 'estado-guardar-fusion', 'guardarFusionEmpleados()')}
       <p style="font-size:12px; color:#6b6a64; margin:0 0 10px;">Al cambiar de gestoría cambiaron los códigos: vincula a cada trabajador del formato "Resumen Contable" con quién es hoy para que su historia sea una sola ficha. Si ya no trabaja aquí, déjalo en "No fusionar": aparecerá en Personal en baja con su propio histórico. Las sugerencias (solo en lo no revisado) exigen que coincida el nombre completo; revisa antes de guardar.</p>
       <div style="background:#fff; border:1px solid #e2e2de; border-radius:8px; overflow:auto; margin-bottom:${revisadosFusion.length ? '0.5rem' : '1.5rem'};">
@@ -2949,7 +2980,8 @@ async function pintarPersonalConfig() {
         </table>
       </div>
       ${revisadosFusion.length ? `<p style="margin:0 0 1.5rem;"><span onclick="const t=document.getElementById('tabla-personal-fusion-revisados'); t.style.display = t.style.display === 'none' ? '' : 'none';" style="font-size:12px; color:#3D7C9E; cursor:pointer;">Mostrar / ocultar los ${revisadosFusion.length} ya revisados</span></p>` : ''}
-    ` : ''}
+    </div>` : ''}
+    <div class="pcfg-sec" data-sec="extras">
     ${cabeceraSeccion('Extras' + (pendientesExtras ? ' · ' + pendientesExtras + ' por revisar' : ''), 'estado-guardar-depto-extras', 'guardarConfigExtras()')}
     <p style="font-size:12px; color:#6b6a64; margin:0 0 10px;">Vincula cada nombre de Extras a su trabajador —de cualquier época: los que están en baja salen al final del desplegable— para que sus horas y extras aparezcan en su ficha y hereden su departamento. Si no tiene ni tuvo nómina (eventual), déjalo "Sin vincular" y asígnale departamento. Lo guardado se respeta: las sugerencias solo aparecen en lo no revisado.</p>
     <div style="background:#fff; border:1px solid #e2e2de; border-radius:8px; overflow:auto;">
@@ -2958,7 +2990,45 @@ async function pintarPersonalConfig() {
         <tbody id="tabla-personal-config-extras-body">${listaExtras.map(e => filaExtraDeptoHtml(e, aliasPorNombre[e.nombre] || null, ctx, activos, inactivos)).join('') || '<tr><td colspan="3" style="padding:1.5rem 4px; color:#9a988f;">Sincroniza Extras primero (pestaña Extras).</td></tr>'}</tbody>
       </table>
     </div>
+    </div>
   `;
+  if (conFiltros) montarFiltrosPersonalConfig(cont, { activos: activos.length, bajas: inactivos.length, fusion: legacy.length ? pendientesFusion.length : null, extras: pendientesExtras });
+}
+// Pestañas (En activo / En baja / Fusionar / Extras), buscador, filtros y Guardar del apartado visible.
+function montarFiltrosPersonalConfig(cont, n) {
+  const GUARDAR = { activos: ['guardarConfigPersonal', 'estado-guardar-depto-personal'], bajas: ['guardarConfigPersonal', 'estado-guardar-depto-personal'],
+    fusion: ['guardarFusionEmpleados', 'estado-guardar-fusion'], extras: ['guardarConfigExtras', 'estado-guardar-depto-extras'] };
+  const sec = k => cont.querySelector(`.pcfg-sec[data-sec="${k}"]`);
+  const primero = cont.firstElementChild;
+  let barra = null, actual = 'activos';
+  const secciones = [
+    { k: 'activos', label: 'En activo (' + n.activos + ')' },
+    { k: 'bajas', label: 'En baja (' + n.bajas + ')' },
+    n.fusion === null ? null : { k: 'fusion', label: 'Fusionar formato antiguo', aviso: n.fusion || '' },
+    { k: 'extras', label: 'Nombres de Extras', aviso: n.extras || '' }
+  ].filter(Boolean).map(x => Object.assign(x, { elementos: () => [sec(x.k)].filter(Boolean) }));
+  window.CfgFiltros.secciones({ clave: 'personal-config', antes: primero, secciones, alElegir: k => {
+    actual = k;
+    if (!barra) return;
+    Object.values(GUARDAR).forEach(([, id]) => { const e = document.getElementById(id); if (e) e.style.display = id === GUARDAR[k][1] ? '' : 'none'; });
+    barra.aplicar();
+  } });
+  const depto = f => f.querySelector('select.select-depto-persona, select.select-depto-extras');
+  barra = window.CfgFiltros.barra({
+    clave: 'personal-config-filtros', antes: primero, fija: true,
+    filas: () => { const s = sec(actual); return s ? [...s.querySelectorAll('tbody > tr')].filter(tr => !tr.querySelector('td[colspan]')) : []; },
+    placeholder: 'Buscar trabajador…',
+    chips: [
+      { k: 'sin-dep', label: 'Sin departamento', test: f => { const s = depto(f); return !!s && !s.value; } },
+      { k: 'fijo', label: 'Fijo discontinuo', test: f => !!f.querySelector('.check-fijo-discontinuo:checked') },
+      { k: 'baja', label: 'Baja marcada', test: f => !!f.querySelector('.check-baja-manual:checked') }
+    ],
+    selects: [{ k: 'dep', label: 'Departamento', opciones: DEPARTAMENTOS_ORUM.map(d => [d, d]), test: (f, v) => { const s = depto(f); return !!s && s.value === v; } }],
+    extra: Object.values(GUARDAR).filter((g, i, a) => a.findIndex(x => x[1] === g[1]) === i).map(([, id]) => `<span id="${id}" style="font-size:12px;"></span>`).join('')
+      + '<button id="pcfg-guardar" style="font-size:13px; padding:8px 16px; border-radius:10px; border:none; background:#1a1a18; color:#fff; cursor:pointer;">Guardar</button>'
+  });
+  barra.barra.querySelector('#pcfg-guardar').addEventListener('click', () => window[GUARDAR[actual][0]]());
+  Object.values(GUARDAR).forEach(([, id]) => { const e = document.getElementById(id); if (e) e.style.display = id === GUARDAR[actual][1] ? '' : 'none'; });
 }
 // Desplegable de todo el personal con nómina: activos, fijos discontinuos y
 // bajas (al final), en "APELLIDOS, NOMBRE".
@@ -8196,59 +8266,68 @@ async function cargarConfiguracionProveedores() {
     body.innerHTML = '<p class="loading-text">Error de conexión</p>';
   }
 }
+// Dic 2026: tabla compacta (una fila por proveedor) con buscador y filtros (CfgFiltros, public/configuracion.js).
+// Los filtros solo ocultan filas: «Guardar configuración» sigue guardando todos los proveedores.
 function pintarConfiguracionProveedores() {
   const body = document.getElementById('content-body');
   const proveedores = configProveedoresGlobal.proveedores;
   const reparto = configProveedoresGlobal.reparto;
+  const opcionesTipo = configProveedoresGlobal.opcionesTipo || {};
   const filasHtml = proveedores.map(prov => {
     const reglasProveedor = reparto.filter(r => r.proveedor === prov);
     const filasIniciales = reglasProveedor.length > 0 ? reglasProveedor : [{ departamento: '', porcentaje: 100 }];
     const idProv = 'prov-' + prov.replace(/[^a-zA-Z0-9]/g, '');
     const filasDepartamento = filasIniciales.map((r, idx) => filaDepartamentoHtml(idProv, idx, r.departamento, r.porcentaje)).join('');
-    return `
-      <div style="border:0.5px solid #e2e2de; border-radius:8px; padding:1rem; margin-bottom:10px;" id="card-${idProv}">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px;">
-          <p style="font-size:14px; font-weight:500; margin:0; flex:1;">${prov}</p>
-          <label style="font-size:12px; color:#6b6a64;">Tipo de gasto
-            <select class="select-tipo-gasto" data-prov="${escHtml(prov)}" style="font-size:12px; margin-left:4px;">
-              ${Object.entries(configProveedoresGlobal.opcionesTipo || {}).map(([k, v]) => `<option value="${k}" ${k === (configProveedoresGlobal.tipos[prov] || sugerirTipoGastoFront(prov)) ? 'selected' : ''}>${v}${configProveedoresGlobal.tipos[prov] ? '' : (k === sugerirTipoGastoFront(prov) ? ' (sugerido)' : '')}</option>`).join('')}
-            </select>
-          </label>
-          <span id="suma-${idProv}" style="font-size:12px; color:#6b6a64;"></span>
-        </div>
-        <div id="filas-${idProv}">${filasDepartamento}</div>
-        <div style="display:flex; gap:8px; margin-top:8px;">
-          <button onclick="anadirFilaDepartamento('${idProv}')" style="font-size:12px; padding:5px 10px; border-radius:6px; border:0.5px solid #e2e2de; background:#fff; color:#4a4944; cursor:pointer;">+ Añadir departamento</button>
-        </div>
-      </div>
-    `;
+    const tipoGuardado = configProveedoresGlobal.tipos[prov];
+    const tipoSel = tipoGuardado || sugerirTipoGastoFront(prov);
+    return `<tr id="card-${idProv}" data-sugerido="${tipoGuardado ? '0' : '1'}">
+        <td class="pvc-nombre">${escHtml(prov)}</td>
+        <td><select class="select-tipo-gasto pvc-sel" data-prov="${escHtml(prov)}">
+          ${Object.entries(opcionesTipo).map(([k, v]) => `<option value="${k}" ${k === tipoSel ? 'selected' : ''}>${v}${!tipoGuardado && k === tipoSel ? ' (sugerido)' : ''}</option>`).join('')}
+        </select></td>
+        <td class="pvc-deps" id="filas-${idProv}">${filasDepartamento}</td>
+        <td><button type="button" class="pvc-repartir" onclick="anadirFilaDepartamento('${idProv}')" title="Repartir el gasto entre varios departamentos">+ Repartir</button></td>
+        <td><span id="suma-${idProv}" class="pvc-suma"></span></td>
+      </tr>`;
   }).join('');
   body.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-      <p style="font-size:13px; color:#6b6a64; margin:0;">Define para cada proveedor a qué departamento(s) va su gasto (si se reparte entre varios, los porcentajes deben sumar 100%) y su tipo de gasto para el Cierre Mensual.</p>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <span id="estado-guardar-reparto" style="font-size:12px;"></span>
-        <button onclick="guardarConfiguracionProveedores()" style="font-size:13px; padding:8px 16px; border-radius:8px; border:none; background:#1a1a18; color:#fff; cursor:pointer;">Guardar configuración</button>
-      </div>
-    </div>
-    <div>${filasHtml || '<p style="color:#9a988f; font-size:13px;">Aún no hay proveedores registrados. Sincroniza facturas primero desde el Listado.</p>'}</div>
+    <p style="font-size:13px; color:var(--g-suave, #6b6a64); margin:0 0 10px;">A qué departamento va el gasto de cada proveedor y su tipo de gasto para el Cierre Mensual. Si se reparte entre varios, pulsa «+ Repartir»: los porcentajes deben sumar 100 %.</p>
+    <div id="pvc-lista">${proveedores.length ? `<div class="pvc-caja"><table class="pvc-tabla">
+      <thead><tr><th>Proveedor</th><th>Tipo de gasto</th><th>Departamento</th><th></th><th></th></tr></thead>
+      <tbody id="pvc-filas">${filasHtml}</tbody></table></div>` : '<p style="color:#9a988f; font-size:13px;">Aún no hay proveedores registrados. Sincroniza facturas primero desde el Listado.</p>'}</div>
   `;
-  proveedores.forEach(prov => {
-    const idProv = 'prov-' + prov.replace(/[^a-zA-Z0-9]/g, '');
-    actualizarSumaPorcentajes(idProv);
+  proveedores.forEach(prov => actualizarSumaPorcentajes('prov-' + prov.replace(/[^a-zA-Z0-9]/g, '')));
+  if (!window.CfgFiltros || !proveedores.length) return;
+  const deps = fila => [...fila.querySelectorAll('.select-departamento')].map(x => x.value).filter(Boolean);
+  const suma = fila => [...fila.querySelectorAll('.input-porcentaje')].reduce((a, i) => a + (parseFloat(i.value) || 0), 0);
+  window.CfgFiltros.barra({
+    clave: 'proveedores-config', antes: document.getElementById('pvc-lista'), fija: true,
+    filas: () => document.querySelectorAll('#pvc-filas > tr'),
+    placeholder: 'Buscar proveedor…',
+    chips: [
+      { k: 'sin-dep', label: 'Sin departamento', test: f => !deps(f).length },
+      { k: 'varios', label: 'Repartidos', test: f => deps(f).length > 1 },
+      { k: 'mal', label: 'No suman 100 %', test: f => deps(f).length > 0 && suma(f) !== 100 },
+      { k: 'sugerido', label: 'Tipo sin confirmar', test: f => f.dataset.sugerido === '1' }
+    ],
+    selects: [
+      { k: 'dep', label: 'Departamento', opciones: DEPARTAMENTOS_ORUM.map(d => [d, d]), test: (f, v) => deps(f).includes(v) },
+      { k: 'tipo', label: 'Tipo', opciones: Object.entries(opcionesTipo), test: (f, v) => f.querySelector('.select-tipo-gasto').value === v }
+    ],
+    extra: '<span id="estado-guardar-reparto" style="font-size:12px;"></span><button onclick="guardarConfiguracionProveedores()" style="font-size:13px; padding:8px 16px; border-radius:10px; border:none; background:#1a1a18; color:#fff; cursor:pointer; white-space:nowrap;">Guardar configuración</button>'
   });
 }
 function filaDepartamentoHtml(idProv, idx, departamentoActual, porcentajeActual) {
   const opciones = DEPARTAMENTOS_ORUM.map(d => `<option value="${d}" ${d === departamentoActual ? 'selected' : ''}>${d}</option>`).join('');
   return `
-    <div class="fila-dep" data-idx="${idx}" style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
-      <select class="select-departamento" onchange="actualizarSumaPorcentajes('${idProv}')" style="flex:1; font-size:13px;">
-        <option value="">Selecciona departamento...</option>
+    <div class="fila-dep" data-idx="${idx}">
+      <select class="select-departamento" onchange="actualizarSumaPorcentajes('${idProv}')">
+        <option value="">Sin departamento</option>
         ${opciones}
       </select>
-      <input type="number" class="input-porcentaje" value="${porcentajeActual}" min="0" max="100" step="1" oninput="actualizarSumaPorcentajes('${idProv}')" style="width:80px; font-size:13px; padding:6px 8px; border:0.5px solid #e2e2de; border-radius:6px;">
-      <span style="font-size:13px; color:#6b6a64;">%</span>
-      <span onclick="quitarFilaDepartamento('${idProv}', this)" style="cursor:pointer; color:#9a988f; font-size:14px; padding:0 4px;">✕</span>
+      <input type="number" class="input-porcentaje" value="${porcentajeActual}" min="0" max="100" step="1" oninput="actualizarSumaPorcentajes('${idProv}')">
+      <span class="pvc-pct">%</span>
+      <span class="pvc-quitar" onclick="quitarFilaDepartamento('${idProv}', this)" title="Quitar este departamento">✕</span>
     </div>
   `;
 }
@@ -8275,8 +8354,9 @@ function actualizarSumaPorcentajes(idProv) {
   let suma = 0;
   inputs.forEach(i => { suma += parseFloat(i.value) || 0; });
   const span = document.getElementById('suma-' + idProv);
-  span.textContent = suma + '% del total';
-  span.style.color = suma === 100 ? '#27500A' : '#A32D2D';
+  const asignados = [...cont.querySelectorAll('.select-departamento')].filter(x => x.value).length;
+  span.textContent = !asignados ? 'Sin asignar' : suma === 100 ? (inputs.length > 1 ? '✓ 100 %' : '✓') : 'Suma ' + suma + ' %';
+  span.style.color = !asignados ? '#854F0B' : suma === 100 ? '#27500A' : '#A32D2D';
 }
 async function guardarConfiguracionProveedores() {
   const proveedores = configProveedoresGlobal.proveedores;

@@ -255,6 +255,80 @@
     return true;
   }
 
+  // ── Buscador y filtros para las listas largas de ajustes (dic 2026) ──
+  // Barra con buscador, botones de filtro y desplegables encima de una lista.
+  // No toca los datos: solo oculta filas, así «Guardar» sigue guardándolo todo.
+  //   clave: recuerda lo elegido al volver a pintar la pantalla
+  //   antes: elemento delante del que va la barra
+  //   filas(): filas a filtrar (tr o div)
+  //   chips: [{ k, label, test(fila) }]   selects: [{ k, label, opciones: [[valor, texto]], test(fila, valor) }]
+  //   extra: html a la derecha (p. ej. el botón Guardar)
+  const estadosFiltro = {};
+  const sinAcentos = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function textoFila(fila) {
+    const partes = [];
+    const w = document.createTreeWalker(fila, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('select, option, datalist, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    while (w.nextNode()) partes.push(w.currentNode.nodeValue);
+    fila.querySelectorAll('input[type=text], input:not([type])').forEach(i => partes.push(i.value));
+    fila.querySelectorAll('select').forEach(sel => { const o = sel.options[sel.selectedIndex]; if (o && o.value) partes.push(o.text); });
+    return sinAcentos(partes.join(' '));
+  }
+  function barraFiltros(o) {
+    const st = estadosFiltro[o.clave] = estadosFiltro[o.clave] || { texto: '', chip: '', sel: {} };
+    const barra = document.createElement('div');
+    barra.className = 'cfg-filtros' + (o.fija ? ' fija' : '');
+    barra.innerHTML = `<label class="cfg-buscar">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input type="search" placeholder="${esc(o.placeholder || 'Buscar…')}" value="${esc(st.texto)}" aria-label="Buscar"></label>
+      ${(o.chips || []).length ? `<div class="cfg-chips"><button type="button" class="cfg-chip" data-chip="">Todos</button>${o.chips.map(c => `<button type="button" class="cfg-chip" data-chip="${esc(c.k)}">${esc(c.label)}<span class="cfg-chip-n"></span></button>`).join('')}</div>` : ''}
+      ${(o.selects || []).map(sl => `<select class="cfg-filtro-sel" data-sel="${esc(sl.k)}" aria-label="${esc(sl.label)}"><option value="">${esc(sl.label)}: todos</option>${sl.opciones.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`).join('')}
+      <span class="cfg-contador"></span>${o.extra ? `<span class="cfg-filtros-extra">${o.extra}</span>` : ''}`;
+    o.antes.parentNode.insertBefore(barra, o.antes);
+    barra.querySelectorAll('[data-sel]').forEach(el => { el.value = st.sel[el.dataset.sel] || ''; });
+    const aplicar = () => {
+      const filas = [...o.filas()];
+      const q = sinAcentos(st.texto).trim().split(/\s+/).filter(Boolean);
+      const chip = (o.chips || []).find(c => c.k === st.chip);
+      let n = 0;
+      filas.forEach(f => {
+        let ok = (!q.length || (t => q.every(p => t.includes(p)))(textoFila(f)))
+          && (!chip || chip.test(f))
+          && (o.selects || []).every(sl => !st.sel[sl.k] || sl.test(f, st.sel[sl.k]));
+        f.style.display = ok ? '' : 'none';
+        if (ok) n++;
+      });
+      barra.querySelectorAll('[data-chip]').forEach(b => {
+        b.classList.toggle('activa', b.dataset.chip === st.chip);
+        const c = (o.chips || []).find(x => x.k === b.dataset.chip);
+        const ne = b.querySelector('.cfg-chip-n');
+        if (c && ne) ne.textContent = ' ' + filas.filter(c.test).length;
+      });
+      barra.querySelector('.cfg-contador').textContent = n === filas.length ? filas.length + ' en total' : 'Mostrando ' + n + ' de ' + filas.length;
+      if (o.alFiltrar) o.alFiltrar(n);
+    };
+    barra.querySelector('input').addEventListener('input', e => { st.texto = e.target.value; aplicar(); });
+    barra.querySelectorAll('[data-chip]').forEach(b => b.addEventListener('click', () => { st.chip = b.dataset.chip; aplicar(); }));
+    barra.querySelectorAll('[data-sel]').forEach(el => el.addEventListener('change', () => { st.sel[el.dataset.sel] = el.value; aplicar(); }));
+    aplicar();
+    return { barra, aplicar };
+  }
+  // Pestañas de sección dentro de una pantalla (solo muestran/ocultan, no recargan)
+  const seccionElegida = {};
+  function pestanasSeccion(o) {
+    const nav = document.createElement('div');
+    nav.className = 'cfg-secciones';
+    nav.innerHTML = o.secciones.map(sc => `<button type="button" class="cfg-seccion-boton" data-sec="${esc(sc.k)}">${esc(sc.label)}${sc.aviso ? ` <span class="cfg-aviso-n">${esc(sc.aviso)}</span>` : ''}</button>`).join('');
+    o.antes.parentNode.insertBefore(nav, o.antes);
+    const elegir = k => {
+      seccionElegida[o.clave] = k;
+      o.secciones.forEach(sc => sc.elementos().forEach(el => { el.style.display = sc.k === k ? '' : 'none'; }));
+      nav.querySelectorAll('[data-sec]').forEach(b => b.classList.toggle('activa', b.dataset.sec === k));
+      if (o.alElegir) o.alElegir(k);
+    };
+    nav.querySelectorAll('[data-sec]').forEach(b => b.addEventListener('click', () => elegir(b.dataset.sec)));
+    elegir(o.secciones.some(sc => sc.k === seccionElegida[o.clave]) ? seccionElegida[o.clave] : o.secciones[0].k);
+    return { nav, elegir };
+  }
+  window.CfgFiltros = { barra: barraFiltros, secciones: pestanasSeccion, textoFila };
+
   window.ORUMConfig = { DESTINOS, AJUSTES_DE_PANTALLA, abrirDestino, alCambiarPantalla, abrirPanel, modoPanel, pedidoPanel };
   window.cargarPortadaConfiguracion = cargarPortada;
   window.cargarApariencia = cargarApariencia;

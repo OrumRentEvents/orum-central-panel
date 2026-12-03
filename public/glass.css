@@ -128,12 +128,17 @@ html.glass.oscuro .g-marca img { filter: invert(1); }
 
 /* ── Pestañas del módulo ── */
 .g-pestanas { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 18px; align-self: flex-start; max-width: 100%; box-sizing: border-box; }
+/* Dic 2026: los desplegables de las pestañas («Más» y grupos) por encima del contenido y opacos, para que se lean sobre la foto */
+.g-pestanas { position: relative; z-index: 20; }
 .g-pestanas:empty { display: none; }
 .g-pestana { position: relative; height: 38px; padding: 0 16px; border: 0; border-radius: 13px; background: transparent; color: var(--g-tinta); font: inherit; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: background .2s, color .2s; }
 .g-pestana:hover { background: var(--g-hover); }
 .g-pestana.activa { background: var(--g-sel); box-shadow: inset 0 0 0 1px var(--g-sel-borde); font-weight: 600; }
 .g-pestana .g-flecha { font-size: 10px; opacity: .6; }
 .g-sub { position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px; border-radius: 16px; padding: 6px; display: none; z-index: 25; background: var(--g-vidrio-fuerte); }
+html.glass .g-sub { background: #FBF8F3; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 14px 40px rgba(40,30,20,.18); }
+html.glass.oscuro .g-sub { background: #24221F; }
+.g-pestana-grupo:last-child .g-sub, .g-pestana-grupo:nth-last-child(2) .g-sub { left: auto; right: 0; }
 .g-sub.abierto { display: block; animation: g-entra .18s ease both; }
 .g-sub .g-resultado.activo { font-weight: 600; background: var(--g-champ-claro); }
 

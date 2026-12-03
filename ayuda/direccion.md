@@ -64,7 +64,7 @@ Todo el apartado Personal es solo para Dirección y Contabilidad.
 | Aprobar y pagar extras | Aprobación y pago de domingos, festivos, nocturnos y demás extras |
 | Extras | Histórico de extras del año |
 | Análisis, Histórico de personal, Comparador | Evolución del coste, previsión de cierre del año y comparación entre periodos y trabajadores |
-| Configuración → Personal | Departamento de cada trabajador, que decide a qué departamento va su coste |
+| Configuración → Personal | Departamento de cada trabajador, que decide a qué departamento va su coste. Va por pestañas (En activo, En baja, Fusionar formato antiguo y Nombres de Extras), con buscador y filtros (Sin departamento, Fijo discontinuo, Baja marcada y por departamento). «Guardar» guarda la pestaña que estás viendo |
 
 ### Solicitudes del personal (solo Sergio)
 
