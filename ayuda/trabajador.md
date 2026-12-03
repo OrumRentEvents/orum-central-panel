@@ -1,6 +1,6 @@
 # Mi perfil
 
-En el móvil y en el ordenador, **Mi perfil** reúne lo tuyo: tus saldos, tu calendario y tus solicitudes. Solo ves lo tuyo.
+En el móvil y en el ordenador, **Mi perfil** reúne lo tuyo: fichar, tus fichajes, tus saldos, tu calendario y tus solicitudes. Solo ves lo tuyo.
 
 ## Entrar
 
@@ -16,6 +16,44 @@ En el móvil y en el ordenador, **Mi perfil** reúne lo tuyo: tus saldos, tu cal
 - Si solo tienes PIN: abre ORUM Central, pulsa **Entrar con PIN**, tecléalo y pulsa **Mi perfil**. Si el ordenador lo usa más gente, no marques «Recordar en este dispositivo» y, al acabar, pulsa Inicio → **Salir**.
 
 Si pone que tu usuario no está enlazado con tu ficha, díselo a Sergio.
+
+## Fichar
+
+Cada día de trabajo se ficha la entrada, la pausa si la haces y la salida. La pausa no cuenta como tiempo trabajado. La hora la pone ORUM, no el móvil.
+
+**Desde tu móvil:** abre **Mi perfil**. Arriba ves si estás Fuera, Trabajando o En pausa y los botones que tocan ahora:
+
+| Botón | Cuándo |
+| --- | --- |
+| Fichar entrada | Al empezar |
+| Empezar pausa | Al parar (comida, descanso) |
+| Volver de la pausa | Al volver |
+| Fichar salida | Al acabar. Si estabas en pausa, la cierra |
+
+**Desde la tablet de la nave:** toca tu nombre, el botón que toque y teclea tu PIN. Si fallas el PIN 5 veces, espera 15 minutos o ficha desde el móvil.
+
+Si no te sale el recuadro de fichar es que no tienes que fichar. Si crees que es un error, díselo a Sergio.
+
+### Mis fichajes y correcciones
+
+En **Mis fichajes** ves cada día del último mes: entrada, salida, pausa y horas trabajadas. En rojo salen los avisos:
+
+| Aviso | Qué significa |
+| --- | --- |
+| Sin salida | Fichaste la entrada y no la salida |
+| Más de 9 h | Ese día pasaste de 9 horas |
+| Más de 6 h sin pausa | Trabajaste más de 6 horas seguidas sin 15 minutos de pausa |
+| Menos de 12 h de descanso | Entraste menos de 12 horas después de tu última salida |
+
+Si te olvidaste de fichar o fichaste mal:
+
+1. Pulsa **Corregir** en ese día, o **Me falta un fichaje** si no aparece.
+2. Marca los fichajes que estén mal para quitarlos y añade los que falten con su hora. Si era turno de noche y la salida fue de madrugada, marca «Ya era el día siguiente».
+3. Explica el motivo y pulsa **Enviar a revisar**.
+
+La revisa Sergio (o Leo si eres de Logística). Mientras está pendiente la puedes cancelar. Si te la corrigen ellos directamente, te llega un aviso. Nada se borra: el fichaje malo queda anulado con quién lo corrigió y por qué.
+
+**Descargar el mes** te baja tu registro del mes en un archivo que se abre con Excel.
 
 ## Qué ves
 

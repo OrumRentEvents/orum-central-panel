@@ -60,6 +60,7 @@ Todo el apartado Personal es solo para Dirección y Contabilidad.
 | Informe | Coste de personal del año: nóminas más extras, por trabajador, departamento y empresa, comparado con años anteriores |
 | Bolsa de horas | Horas, domingos, festivos, descansos y vacaciones de cada trabajador. Apuntan Leo, Jesús Aguilera, Rafa Pérez y Sergio; Sergio también ve importes, apunta pluses y descuentos, ajusta los saldos en Bolsa de horas: saldos, y añade o quita gente de la plantilla (quien sale conserva sus saldos para cuando vuelva) |
 | Solicitudes | Solo Sergio: aprobar o rechazar las vacaciones, los descansos y los permisos que pide el personal desde la app. Ver «Solicitudes del personal» |
+| Fichajes | Solo Sergio: quién está trabajando, correcciones de fichaje, registro del mes y horas de más. Ver «Fichajes» |
 | Aprobar y pagar extras | Aprobación y pago de domingos, festivos, nocturnos y demás extras |
 | Extras | Histórico de extras del año |
 | Análisis, Histórico de personal, Comparador | Evolución del coste, previsión de cierre del año y comparación entre periodos y trabajadores |
@@ -74,6 +75,23 @@ Todo el apartado Personal es solo para Dirección y Contabilidad.
 5. **Anular** una aprobada devuelve los días y la quita del Calendario y de Rutas.
 
 El saldo solo avisa, no impide aprobar: si no cuadra, revisa antes los saldos en la Bolsa.
+
+### Fichajes (solo Sergio)
+
+Cada trabajador con ficha ficha la entrada, la pausa y la salida desde Mi perfil o desde la tablet de la nave. La pausa no cuenta como trabajo. Entra en Personal → **Fichajes** (o en la app → Fichajes). Leo ve lo mismo para el personal de Logística, en Logística → Fichajes.
+
+| Pestaña | Para qué |
+| --- | --- |
+| Hoy | Quién está trabajando o en pausa, horas de hoy y su turno. «Sin fichar» sale si su turno del Calendario ya empezó y no ha fichado (no cuenta a quien tiene vacaciones o descanso) |
+| Correcciones | Lo que piden corregir. **Aprobar** lo aplica; **Rechazar** pide una respuesta, que verá el trabajador. El número rojo son las pendientes |
+| Registro | Las jornadas del mes de todos o de una persona, con avisos (sin salida, más de 9 h, más de 6 h sin pausa, menos de 12 h de descanso). **Descargar** baja el registro en un archivo para Excel: es el que se enseña a la Inspección de Trabajo si lo pide |
+| Horas de más | Días en que alguien trabajó 15 minutos o más por encima de su turno. **A la Bolsa** las suma a sus horas; **Descartar** las deja fuera. Abajo, lo pasado a la Bolsa en el año, con aviso si alguien pasa de 80 h |
+| Quién ficha | Quita o vuelve a poner a quien no deba fichar |
+
+- **Corregir** (en Hoy o en Registro) cambia los fichajes de un día directamente, con motivo obligatorio. Al trabajador le llega un aviso.
+- Nada se borra: una corrección anula el fichaje malo y deja quién, cuándo y por qué. El registro se guarda 4 años.
+- Las horas de más solo se calculan para quien tiene turno en el Calendario ese día.
+- Leo no puede aprobar ni corregir sus propios fichajes: lo haces tú.
 
 ### Aprobar y pagar extras, paso a paso
 

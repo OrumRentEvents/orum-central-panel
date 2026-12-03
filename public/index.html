@@ -234,7 +234,7 @@
 <script src="rutas-plan.js?v=12"></script>
 <script src="proveedores.js?v=8"></script>
 <script src="holded-glass.js?v=6"></script>
-<script src="glass.js?v=16"></script>
+<script src="glass.js?v=17"></script>
 </head>
 <body>
 <div id="login-screen">
@@ -370,7 +370,7 @@ async function comprobarSesion() {
     }
   } catch (err) {}
 }
-const ETIQUETA_ROL = { Direccion: 'Dirección', Contabilidad: 'Contabilidad', Logistica: 'Logística', Comercial: 'Comercial', Lavanderia: 'Tablet Lavandería', Office: 'Tablet Office', Mantenimiento: 'Mantenimiento (solo app)', Trabajador: 'Trabajador (solo su perfil)' };
+const ETIQUETA_ROL = { Direccion: 'Dirección', Contabilidad: 'Contabilidad', Logistica: 'Logística', Comercial: 'Comercial', Lavanderia: 'Tablet Lavandería', Office: 'Tablet Office', Mantenimiento: 'Mantenimiento (solo app)', Trabajador: 'Trabajador (solo su perfil)', Fichaje: 'Tablet de fichaje' };
 function inicialesNombre(nombre) {
   if (!nombre) return '?';
   const partes = nombre.trim().split(/\s+/);
@@ -393,6 +393,7 @@ async function mostrarApp() {
   if (ROLES_INCIDENCIAS.includes(usuarioActual.rol)) { actualizarContadorIncidencias(); setInterval(actualizarContadorIncidencias, 5 * 60 * 1000); }
   if (usuarioActual.rol !== 'Comercial') cargarVehiculosFacturas();
   if (String(usuarioActual.usuario).toLowerCase() === 'sergio') { actualizarContadorSolicitudes(); setInterval(actualizarContadorSolicitudes, 5 * 60 * 1000); }
+  if (['sergio', 'leo'].includes(String(usuarioActual.usuario).toLowerCase())) { actualizarContadorFichajes(); setInterval(actualizarContadorFichajes, 5 * 60 * 1000); }
   iniciarGloboChat();
   // Desde el push de una alerta de accesos (/?actividad=alertas) se abre Actividad en vez del inicio
   const pestanaActividad = new URLSearchParams(location.search).get('actividad');
@@ -1016,6 +1017,8 @@ const MENU = [
       { id: 'per-aprobar-extras', label: 'Aprobar y pagar extras', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarGestionExtras() },
       { id: 'per-bolsa', label: 'Bolsa de horas', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarBolsaHoras('per-bolsa') },
       { id: 'per-solicitudes', label: 'Solicitudes', soloUsuario: 'sergio', onClick: () => cargarSolicitudes() },
+      // Fichaje (dic 2026): registro de jornada de todos — public/fichajes.html
+      { id: 'per-fichajes', label: 'Fichajes', soloUsuario: 'sergio', onClick: () => cargarFichajes('per-fichajes') },
       { id: 'per-extras', label: 'Extras', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarPersonal('extras') },
       { id: 'per-analisis', label: 'Análisis', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarPersonal('analisis') },
       { id: 'per-historico', label: 'Histórico de personal', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarPersonal('historico') },
@@ -1062,6 +1065,8 @@ const MENU = [
       // extras (public/bolsa.js). Sustituye a Registrar extras, que solo se abre ya
       // para corregir un registro desde Aprobar y pagar. Dirección/Contabilidad: Personal.
       { id: 'log-bolsa', label: 'Bolsa de horas', rolesPermitidos: ['Logistica'], onClick: () => cargarBolsaHoras('log-bolsa') },
+      // Fichaje (dic 2026): Leo ve y corrige al personal de Logística
+      { id: 'log-fichajes', label: 'Fichajes', soloUsuario: 'leo', onClick: () => cargarFichajes('log-fichajes') },
       // Facturas Proveedores para mirar (24 nov 2026, usuario): Logística no las
       // cambia (el servidor lo impide: soloLecturaLogistica). El resto las tiene en Financiero.
       { id: 'log-facturas', label: 'Facturas Proveedores', rolesPermitidos: ['Logistica'], onClick: () => cargarFacturasProveedores() },
@@ -5728,6 +5733,30 @@ function cargarSolicitudes() {
   marcarMenuActivo('menu-item-per-solicitudes');
   document.getElementById('content-body').innerHTML = `<iframe src="/solicitudes?embebido=1" title="Solicitudes"
     style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+}
+function cargarFichajes(id) {
+  document.getElementById('content-title').textContent = (id === 'log-fichajes' ? 'Logística' : 'Personal') + ' · Fichajes';
+  marcarMenuActivo('menu-item-' + id);
+  document.getElementById('content-body').innerHTML = `<iframe src="/fichajes?embebido=1" title="Fichajes"
+    style="width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:8px; background:#f7f6f2;"></iframe>`;
+}
+// Correcciones de fichaje por revisar (Sergio y Leo)
+async function actualizarContadorFichajes() {
+  try {
+    const item = document.getElementById('menu-item-per-fichajes') || document.getElementById('menu-item-log-fichajes');
+    if (!item) return;
+    const n = (await (await fetch('/api/fichajes/contador')).json()).pendientes || 0;
+    let pastilla = item.querySelector('.fich-pastilla');
+    if (!n) { if (pastilla) pastilla.remove(); return; }
+    if (!pastilla) {
+      pastilla = document.createElement('span');
+      pastilla.className = 'fich-pastilla';
+      pastilla.title = 'Correcciones por revisar';
+      pastilla.style.cssText = 'background:var(--red); color:#fff; border-radius:9px; font-size:10.5px; font-weight:600; padding:1px 6px; margin-left:6px;';
+      item.appendChild(pastilla);
+    }
+    pastilla.textContent = n;
+  } catch (e) {}
 }
 async function actualizarContadorSolicitudes() {
   try {

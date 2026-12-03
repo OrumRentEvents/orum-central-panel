@@ -21,6 +21,12 @@ Si no sale en la lista (por ejemplo, alguien de Dirección), añádelo antes en 
 
 Cada ficha solo puede estar en un usuario. Las tablets de departamento no llevan ficha.
 
+### Tablet de fichaje de la nave
+
+1. Crea un usuario (por ejemplo «fichaje») con el rol «Tablet de fichaje» y un PIN de 4 cifras. No hace falta contraseña.
+2. En la tablet, abre la app, teclea ese PIN y marca «Recordar en este dispositivo». Se queda en la pantalla de fichar.
+3. En la tablet solo salen quienes tienen usuario con PIN enlazado a su ficha. Cada uno ficha con su propio PIN.
+
 ### Cambiar algo
 
 - **Contraseña o PIN:** escribe el nuevo y pulsa «Guardar». Al cambiar o quitar un PIN, los móviles que lo tenían recordado tendrán que volver a teclearlo.
@@ -37,6 +43,7 @@ Cada ficha solo puede estar en un usuario. Las tablets de departamento no llevan
 | Tablet Lavandería / Tablet Office | La tablet de cada departamento (solo app) |
 | Mantenimiento | Equipo de mantenimiento (solo app) |
 | Trabajador | Cada trabajador, con su propio PIN: solo ve «Mi perfil» y la Ayuda, en el móvil o en el ordenador |
+| Tablet de fichaje | La tablet de la nave donde se ficha. Solo muestra la pantalla de fichar |
 
 ## Actividad y accesos (Configuración → Actividad y accesos)
 

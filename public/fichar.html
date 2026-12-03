@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ORUM Fichar</title>
+<link rel="manifest" href="/movil.webmanifest?v=2">
+<meta name="theme-color" content="#1a1a18">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon-orum.png?v=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f7f6f2; color: #1a1a18; min-height: 100vh; user-select: none; -webkit-user-select: none; }
+button, input { font-family: inherit; }
+.cab { background: #1a1a18; color: #fff; padding: calc(14px + env(safe-area-inset-top)) 20px 14px; display: flex; align-items: center; gap: 14px; }
+.cab .reloj { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cab .dia { font-size: 14px; color: rgba(255,255,255,.7); flex: 1; }
+.cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.3); color: rgba(255,255,255,.7); font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+.cuerpo { padding: 18px 18px calc(30px + env(safe-area-inset-bottom)); max-width: 980px; margin: 0 auto; }
+.buscar { width: 100%; padding: 14px 16px; font-size: 18px; border: 0.5px solid #d8d4c8; border-radius: 12px; background: #fff; margin-bottom: 14px; }
+.titulo { font-size: 15px; color: #6b6a64; margin-bottom: 10px; }
+.personas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.persona { background: #fff; border: 0.5px solid #e2e2de; border-radius: 14px; padding: 16px 14px; text-align: left; cursor: pointer; font-size: 16px; font-weight: 600; display: flex; flex-direction: column; gap: 4px; min-height: 76px; }
+.persona small { font-size: 12.5px; font-weight: 400; color: #6b6a64; display: flex; align-items: center; gap: 6px; }
+.persona i, .estado i { width: 9px; height: 9px; border-radius: 50%; background: #b9b7ae; display: inline-block; flex: none; }
+i.dentro { background: #1D9E75 !important; } i.pausa { background: #D9A441 !important; }
+.panel { max-width: 460px; margin: 0 auto; text-align: center; }
+.panel .nombre { font-size: 24px; font-weight: 600; margin-top: 8px; }
+.estado { font-size: 15px; color: #6b6a64; margin: 6px 0 20px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+.acciones { display: grid; gap: 10px; }
+.acciones button { padding: 22px; border: none; border-radius: 14px; font-size: 20px; font-weight: 600; cursor: pointer; color: #fff; background: #1a1a18; }
+.acciones button.entrada { background: #0F6E56; } .acciones button.salida { background: #A32D2D; }
+.acciones button.pausa, .acciones button.vuelta { background: #fff; color: #1a1a18; border: 0.5px solid #d8d4c8; }
+.volver { margin-top: 18px; background: none; border: none; color: #6b6a64; font-size: 16px; cursor: pointer; padding: 10px; }
+.puntos { display: flex; justify-content: center; gap: 14px; margin: 10px 0 22px; }
+.puntos span { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #1a1a18; }
+.puntos span.on { background: #1a1a18; }
+.teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 330px; margin: 0 auto; }
+.teclado button { height: 68px; border-radius: 14px; border: 0.5px solid #d8d4c8; background: #fff; font-size: 26px; cursor: pointer; }
+.teclado button.vacio { visibility: hidden; }
+.error { color: #A32D2D; font-size: 15px; min-height: 22px; margin-top: 4px; }
+.hecho { padding: 50px 10px; }
+.hecho .ok { width: 84px; height: 84px; border-radius: 50%; background: #0F6E56; color: #fff; font-size: 46px; line-height: 84px; margin: 0 auto 18px; }
+.hecho .ok.salida { background: #A32D2D; } .hecho .ok.pausa, .hecho .ok.vuelta { background: #D9A441; }
+.hecho h2 { font-size: 26px; } .hecho p { font-size: 17px; color: #6b6a64; margin-top: 8px; }
+.cargando { text-align: center; padding: 3rem 1rem; color: #6b6a64; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="cab"><div class="reloj" id="reloj"></div><div class="dia" id="dia"></div><button id="btn-salir">Salir</button></div>
+<div class="cuerpo" id="cuerpo"><div class="cargando">Cargando…</div></div>
+<script>
+// Tablet de fichaje de la nave (dic 2026). Usuario con rol «Fichaje»: cada uno toca
+// su nombre, elige qué ficha y teclea su PIN. La hora la pone el servidor (lib/fichaje.js).
+var PERSONAS = [], ELEGIDA = null, TIPO = null, PIN = '', filtro = '', inactivo = null;
+var BOTON = { entrada: 'Fichar entrada', salida: 'Fichar salida', pausa: 'Empezar pausa', vuelta: 'Volver de la pausa' };
+var HECHO = { entrada: 'Entrada', salida: 'Salida', pausa: 'Pausa', vuelta: 'Vuelta de la pausa' };
+var ESTADO = { fuera: 'Fuera', dentro: 'Trabajando', pausa: 'En pausa' };
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function nombreBonito(n) { return String(n || '').toLowerCase().replace(/\s+,/g, ',').replace(/(^|[\s,.-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }); }
+// «APELLIDOS, NOMBRE» → «Nombre Apellidos»
+function nombreCorto(n) { var p = String(n || '').split(','); return nombreBonito(p.length > 1 ? p[1].trim() + ' ' + p[0].trim() : n); }
+function pedir(url, cuerpo) {
+  return fetch(url, cuerpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : {})
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { entrar(); throw new Error('Reconectando…'); } if (!r.ok || d.error) throw new Error(d.error || ('Error ' + r.status)); return d; }); });
+}
+function reloj() {
+  var a = new Date();
+  el('reloj').textContent = a.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+  var d = a.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
+  el('dia').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+}
+setInterval(reloj, 1000); reloj();
+
+// Entrada: la sesión o la llave guardada en la tablet al entrar con «Recordar»
+function entrar() {
+  fetch('/api/sesion').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) {
+    if (d && d.usuario) return arrancar(d.usuario);
+    var llave = ''; try { llave = localStorage.getItem('orum_movil_dispositivo') || ''; } catch (e) {}
+    if (!llave) return location.replace('/movil');
+    fetch('/api/movil/dispositivo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dispositivo: llave }) })
+      .then(function (r) { return r.json(); }).then(function (r) { if (r.ok) arrancar(r.usuario); else location.replace('/movil'); })
+      .catch(function () { setTimeout(entrar, 10000); });
+  });
+}
+function arrancar(u) {
+  if (u.rol !== 'Fichaje') { el('cuerpo').innerHTML = '<div class="cargando">Esta pantalla es para la tablet de fichaje. Cada uno ficha desde <a href="/perfil">Mi perfil</a>.</div>'; return; }
+  cargar();
+}
+el('btn-salir').onclick = function () {
+  if (!confirm('¿Cerrar la sesión de la tablet? Para volver hará falta el PIN de la tablet.')) return;
+  var llave = ''; try { llave = localStorage.getItem('orum_movil_dispositivo') || ''; localStorage.removeItem('orum_movil_dispositivo'); } catch (e) {}
+  fetch('/api/movil/salir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dispositivo: llave }) }).catch(function () {}).then(function () { location.href = '/movil'; });
+};
+function cargar() {
+  return pedir('/api/fichaje-tablet/personas').then(function (d) { PERSONAS = d.personas; if (!ELEGIDA) lista(); })
+    .catch(function (e) { if (!ELEGIDA) el('cuerpo').innerHTML = '<div class="cargando">' + esc(e.message) + '</div>'; });
+}
+setInterval(function () { if (!ELEGIDA) cargar(); }, 60000);
+
+function lista() {
+  ELEGIDA = null; TIPO = null; PIN = '';
+  clearTimeout(inactivo);
+  el('cuerpo').innerHTML = (PERSONAS.length > 12 ? '<input class="buscar" id="buscar" placeholder="Busca tu nombre" value="' + esc(filtro) + '" oninput="filtro=this.value;pintarPersonas()">' : '') +
+    '<div class="titulo">Toca tu nombre</div><div class="personas" id="personas"></div>';
+  pintarPersonas();
+  if (!PERSONAS.length) el('personas').outerHTML = '<p class="cargando">No hay nadie con PIN para fichar. Sergio lo configura en Sistema → Usuarios.</p>';
+}
+function pintarPersonas() {
+  var visibles = PERSONAS.filter(function (p) { return !filtro || p.nombre.toLowerCase().indexOf(filtro.toLowerCase()) !== -1; });
+  el('personas').innerHTML = visibles.map(function (p) {
+    return '<button class="persona" onclick="elegir(\'' + esc(p.clave).replace(/'/g, '&#39;') + '\')">' + esc(nombreCorto(p.nombre)) + '<small><i class="' + p.estado + '"></i>' + ESTADO[p.estado] + '</small></button>';
+  }).join('') || '<p class="cargando">Nadie con ese nombre.</p>';
+}
+function esperar() { clearTimeout(inactivo); inactivo = setTimeout(lista, 30000); }
+function elegir(clave) {
+  ELEGIDA = PERSONAS.find(function (p) { return p.clave === clave; });
+  if (!ELEGIDA) return;
+  esperar();
+  el('cuerpo').innerHTML = '<div class="panel"><div class="nombre">' + esc(nombreCorto(ELEGIDA.nombre)) + '</div><div class="estado"><i class="' + ELEGIDA.estado + '"></i>' + ESTADO[ELEGIDA.estado] + '</div>' +
+    '<div class="acciones">' + ELEGIDA.acciones.map(function (a) { return '<button class="' + a + '" onclick="pedirPin(\'' + a + '\')">' + BOTON[a] + '</button>'; }).join('') + '</div>' +
+    '<button class="volver" onclick="lista()">No soy yo</button></div>';
+}
+function pedirPin(tipo) {
+  TIPO = tipo; PIN = '';
+  esperar();
+  var teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
+  el('cuerpo').innerHTML = '<div class="panel"><div class="nombre">' + esc(nombreCorto(ELEGIDA.nombre)) + '</div><div class="estado">' + BOTON[tipo] + ' · teclea tu PIN</div>' +
+    '<div class="puntos" id="puntos"></div><div class="teclado">' + teclas.map(function (t) {
+      return '<button class="' + (t ? '' : 'vacio') + '" onclick="tecla(\'' + t + '\')">' + t + '</button>';
+    }).join('') + '</div><div class="error" id="err"></div><button class="volver" onclick="lista()">Cancelar</button></div>';
+  puntos();
+}
+function puntos() { el('puntos').innerHTML = [0, 1, 2, 3].map(function (i) { return '<span class="' + (i < PIN.length ? 'on' : '') + '"></span>'; }).join(''); }
+function tecla(t) {
+  esperar();
+  if (t === '⌫') PIN = PIN.slice(0, -1); else if (PIN.length < 4) PIN += t;
+  puntos();
+  if (PIN.length === 4) enviar();
+}
+function enviar() {
+  var pin = PIN; PIN = '';
+  pedir('/api/fichaje-tablet/fichar', { clave: ELEGIDA.clave, tipo: TIPO, pin: pin }).then(function (r) {
+    clearTimeout(inactivo);
+    el('cuerpo').innerHTML = '<div class="panel hecho"><div class="ok ' + TIPO + '">✓</div><h2>' + HECHO[TIPO] + ' a las ' + esc(r.fichaje.hora) + '</h2><p>' + esc(nombreCorto(r.nombre)) + '</p></div>';
+    ELEGIDA = { fin: true };
+    setTimeout(function () { ELEGIDA = null; cargar(); }, 3500);
+  }).catch(function (e) {
+    if (!el('err')) return;
+    el('err').textContent = e.message; puntos();
+  });
+}
+entrar();
+</script>
+<script src="/actividad-registro.js" data-pantalla="Tablet de fichaje"></script>
+</body>
+</html>

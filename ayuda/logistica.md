@@ -188,6 +188,17 @@ Apuntan Leo, Jesús Aguilera, Rafa Pérez y Sergio. Se ven los saldos de días y
 - **Historial y ajustes:** muestra cada apunte y quién lo hizo. Las horas, los descansos y las vacaciones se corrigen con «Anular»: dejan de contar, pero quedan en el historial. Los extras se pueden borrar mientras están por aprobar.
 - **Plantilla:** sale de Personal. Solo Sergio puede añadir o quitar a alguien; quien no está en la plantilla no aparece, y si vuelve conserva sus saldos.
 
+## Fichajes
+
+Leo ve y corrige los fichajes del personal de Logística en Logística → **Fichajes** (o en la app → Fichajes):
+
+- **Hoy:** quién está trabajando o en pausa, y quién no ha fichado aunque su turno ya empezó.
+- **Correcciones:** las que pide tu equipo desde Mi perfil. **Aprobar** las aplica; **Rechazar** pide una respuesta, que verá el trabajador.
+- **Registro:** las jornadas del mes con sus avisos y **Corregir** para arreglar un día directamente (motivo obligatorio).
+- **Horas de más:** las que se proponen frente a su turno. Las pasa a la Bolsa Sergio.
+
+Tus propios fichajes y correcciones los revisa Sergio. Para que «Sin fichar» y las horas de más funcionen, cada persona tiene que tener su turno en el Calendario.
+
 ## Turnos
 
 El horario de cada trabajador se ve en el **Calendario**. Lo cambian Leo, Jesús Aguilera, Rafa Pérez y Sergio.

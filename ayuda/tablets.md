@@ -1,4 +1,4 @@
-# Manual de las tablets: Lavandería, Office y Mantenimiento
+# Manual de las tablets: Lavandería, Office, Mantenimiento y fichaje
 
 Cada departamento tiene una tablet con la app de ORUM Central. En ella ve solo lo suyo: el material que tiene que preparar o revisar, su chat con Logística y los avisos de cambios en los proyectos.
 
@@ -7,6 +7,7 @@ Cada departamento tiene una tablet con la app de ORUM Central. En ella ve solo l
 | Lavandería | Preparación con la mantelería, chat de Lavandería y avisos |
 | Office | Preparación con cubertería, cristalería, buffet, vajilla y catering, chat de Office y avisos |
 | Mantenimiento | La lista de Mantenimiento (material de especial cuidado), chat de Mantenimiento y avisos |
+| Fichaje (nave) | Solo la pantalla para fichar: cada uno toca su nombre y teclea su PIN |
 
 ## Entrar
 
@@ -60,6 +61,17 @@ Cuando en Rentman se confirma un proyecto para hoy o mañana, o cambia el materi
 - Los mensajes no se pueden editar.
 - «Activar avisos» hace que la tablet avise cuando llega un mensaje (también los avisos de proyectos), aunque la app esté cerrada.
 - El botón de chat de Preparación y Mantenimiento muestra cuántos mensajes hay sin leer.
+
+## Tablet de fichaje
+
+1. Toca tu nombre. Debajo ves si estás Fuera, Trabajando o En pausa.
+2. Pulsa lo que toque: **Fichar entrada**, **Empezar pausa**, **Volver de la pausa** o **Fichar salida**.
+3. Teclea tu PIN, el mismo de la app. Sale la hora a la que has fichado.
+
+- Si tocas un nombre que no es el tuyo, pulsa **No soy yo**. A los 30 segundos sin tocar nada vuelve sola a la lista.
+- Cada uno ficha solo con su PIN. Fichar por otro no está permitido.
+- Si fallas el PIN 5 veces, espera 15 minutos o ficha desde tu móvil.
+- Si te olvidaste de fichar, pide la corrección desde Mi perfil.
 
 ## Si algo no cuadra
 
