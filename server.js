@@ -3190,12 +3190,18 @@ function parsearNominaXLS(buffer) {
     else if (n === 'TOTALSS') col.total_ss = idx;
     else if (n.startsWith('COSTETOT')) col.coste_total = idx;
   });
-  ['nombre', 'numero', 'bruto', 'coste_total'].forEach(k => {
-    if (col[k] === undefined) throw new Error('No se reconoce el formato del archivo: falta la columna "' + k + '".');
+  // 3 dic 2026: la gestoría también manda una versión reducida (mismo
+  // encabezado y misma numeración de trabajadores, pero solo "COSTE TOT." y
+  // "Ret. Espec"). Se acepta: el reparto por departamento solo necesita el
+  // coste total; bruto/neto/IRPF/SS quedan a 0 ese mes.
+  ['nombre', 'numero', 'coste_total'].forEach(k => {
+    if (col[k] === undefined) throw new Error('No se reconoce el formato del archivo: falta la columna "' + (k === 'coste_total' ? 'COSTE TOT.' : k) + '".');
   });
 
   const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : Math.round(n * 100) / 100; };
+  const CAMPOS_IMPORTE = ['bruto', 'dcto_irpf', 'otros_desc', 'total_desctos', 'neto', 'bonificacion', 'prestac_it', 'ss_empresa', 'total_ss', 'coste_total'];
   const empleados = [];
+  const porNumero = {};
   for (let i = filaCabecera + 1; i < filas.length; i++) {
     const fila = filas[i] || [];
     const numero = fila[col.numero];
@@ -3203,13 +3209,20 @@ function parsearNominaXLS(buffer) {
     if (numero == null || nombre == null || String(nombre).trim() === '') continue;
     const numeroInt = parseInt(numero);
     if (isNaN(numeroInt)) continue;
-    empleados.push({
+    const e = {
       num_empleado: numeroInt, nombre: String(nombre).trim(),
       bruto: num(fila[col.bruto]), dcto_irpf: num(fila[col.dcto_irpf]), otros_desc: num(fila[col.otros_desc]),
       total_desctos: num(fila[col.total_desctos]), neto: num(fila[col.neto]), bonificacion: num(fila[col.bonificacion]),
       prestac_it: num(fila[col.prestac_it]), ss_empresa: num(fila[col.ss_empresa]), total_ss: num(fila[col.total_ss]),
       coste_total: num(fila[col.coste_total])
-    });
+    };
+    // Un trabajador puede venir en varias filas el mismo mes (dos recibos:
+    // atrasos, paga, cambio de contrato...): se suman en una sola, porque la
+    // tabla guarda una fila por trabajador y mes.
+    const previo = porNumero[numeroInt];
+    if (previo) { CAMPOS_IMPORTE.forEach(k => { previo[k] = Math.round((previo[k] + e[k]) * 100) / 100; }); continue; }
+    porNumero[numeroInt] = e;
+    empleados.push(e);
   }
   if (empleados.length === 0) throw new Error('No se encontró ninguna fila de trabajador con datos en el archivo.');
 
