@@ -408,6 +408,8 @@ function vehFormDatos(v) {
       ${campo('matricula', 'Matrícula', v.matricula)}
       ${campo('marca', 'Marca', v.marca)}
       ${campo('modelo', 'Modelo', v.modelo)}
+      ${campo('bastidor', 'Nº de bastidor', v.bastidor)}
+      ${campo('seguro_compania', 'Compañía del seguro', v.seguro_compania)}
       <div><label>Tipo</label><select id="vf-tipo">${vehOpts(VEH_TIPOS, v.tipo)}</select></div>
       <div><label>Propiedad</label><select id="vf-propiedad">${vehOpts(VEH_PROPIEDAD, v.propiedad)}</select></div>
       ${campo('nombre_rutas', 'Nombre en Rutas', v.nombre_rutas)}
@@ -430,7 +432,7 @@ function vehFormDatos(v) {
 async function guardarDatosVehiculo() {
   const val = id => document.getElementById('vf-' + id).value.trim();
   const datos = {};
-  ['matricula', 'marca', 'modelo', 'tipo', 'propiedad', 'nombre_rutas', 'nombre_localizador', 'conductor_habitual', 'fecha_alta', 'km_base', 'km_base_fecha', 'notas'].forEach(c => { datos[c] = val(c); });
+  ['matricula', 'marca', 'modelo', 'bastidor', 'seguro_compania', 'tipo', 'propiedad', 'nombre_rutas', 'nombre_localizador', 'conductor_habitual', 'fecha_alta', 'km_base', 'km_base_fecha', 'notas'].forEach(c => { datos[c] = val(c); });
   datos.repostaje = document.getElementById('vf-repostaje').checked;
   vehError('vf-error', '');
   try {
