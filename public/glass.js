@@ -629,6 +629,7 @@
 
   // Textos sueltos que quedan directamente sobre la foto de fondo (las explicaciones
   // de arriba de muchas pantallas): se les pone un fondo de vidrio para que se lean.
+  const PASTEL = /background(-color)?:\s*#(fcebeb|fdf3e0|eaf3de|faeeda|f3ead9|e8f0f6|fff4de|fdecea|fceeee|fff7e0|fff4e5|fff0d4|fdf6f6|fbe9cf|faece7|eef7f0|eef1f6|dff0e4|dce9f5)\b/i;
   function marcarTextosSobreFoto() {
     const cb = $('content-body');
     if (!cb) return;
@@ -639,6 +640,11 @@
       t = null;
       cb.querySelectorAll('p:not(.g-sobre-foto):not(.loading-text)').forEach(p => {
         if ((p.textContent || '').trim().length > 40 && transparente(p) && sobreFoto(p)) p.classList.add('g-sobre-foto');
+      });
+      // Cajas de color pastel (avisos, estados): en modo oscuro siguen claras y su
+      // texto no se aclara (glass.css, «Repaso del modo oscuro»).
+      cb.querySelectorAll('[style*="background"]:not(.g-isla)').forEach(el => {
+        if (PASTEL.test(el.getAttribute('style') || '')) el.classList.add('g-isla');
       });
     };
     new MutationObserver(() => { if (!t) t = setTimeout(revisar, 120); }).observe(cb, { childList: true, subtree: true });

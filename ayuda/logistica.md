@@ -43,6 +43,7 @@ Aquí se apunta cada servicio que ORUM presta a VMS Horeca, Isabella Mobiliario,
 1. Elige la empresa y el tipo de servicio: transporte con vehículo, solo personal (montaje, lavandería…) o combustible (repostaje).
 2. Rellena lo que pide: vehículo, kilómetros, número de personas, horas por persona, litros, número de pedido o referencia y descripción. La pestaña «Calculadora» calcula el importe antes de registrarlo.
 3. Pulsa «Añadir al registro». Un servicio repetido se copia con «Duplicar».
+4. Para corregir uno ya apuntado, pulsa «Editar» en su fila: los datos vuelven al formulario; cambia lo que haga falta y pulsa «Guardar cambios» (o «Cancelar»). Pueden corregir Leo, Dirección y Contabilidad, y cada uno los que registró. Si cambian los kilómetros, horas, personas, litros o el tipo, el importe se recalcula; en la tabla queda quién lo corrigió.
 
 Logística registra; los importes, costes y beneficio solo los ven Dirección y Contabilidad. También se puede registrar desde la app móvil.
 

@@ -24,9 +24,11 @@ html.glass {
   --g-tabla: rgba(255,255,255,.74);
   --g-th: rgba(250,246,240,.92);
   --g-rojo: #C0392B;
+  --g-contra: #fff; /* texto sobre un fondo de color --g-tinta (botones principales) */
 }
 html.glass.oscuro {
   --g-fondo: #141311;
+  --g-contra: #1A1816;
   --g-velo: rgba(12,11,10,.62);
   --g-vidrio: rgba(32,30,28,.62);
   --g-vidrio-fuerte: rgba(36,34,31,.92);
@@ -636,3 +638,57 @@ html.glass.oscuro .pt-estado.listo { background: rgba(111,174,63,.2); color: #b6
 .pt-aviso.info { background: #fbf3e2; border-color: #eedbb3; color: #6f4c0e; }
 html.glass.oscuro .pt-aviso.info { background: rgba(217,154,43,.14); border-color: rgba(217,154,43,.32); color: #f0d39c; }
 @media (max-width: 1200px) { .g-estrella { display: none; } }
+
+/* ════════════════════════════════════════════════════════════════
+   Repaso del modo oscuro (4 dic 2026). Las pantallas antiguas tienen
+   colores puestos a mano pensados para fondo claro:
+   1) cajas grises claras → grafito;
+   2) cajas de color pastel (avisos, estados) → siguen claras y por dentro
+      se ven como en modo claro (glass.js les pone la clase .g-isla);
+   3) textos grises/oscuros/de color fuera de esas cajas → tonos claros.
+   ════════════════════════════════════════════════════════════════ */
+html.glass.oscuro #content-body :is([style*="background:#f7f6f2" i], [style*="background: #f7f6f2" i], [style*="background:#f7f6f3" i], [style*="background: #f7f6f3" i], [style*="background:#fafaf7" i], [style*="background: #fafaf7" i], [style*="background:#f3f2ee" i], [style*="background: #f3f2ee" i], [style*="background:#f0efea" i], [style*="background: #f0efea" i], [style*="background:#f0eee8" i], [style*="background: #f0eee8" i], [style*="background:#efeee9" i], [style*="background: #efeee9" i], [style*="background:#f0f2f5" i], [style*="background: #f0f2f5" i], [style*="background:#fbf7ee" i], [style*="background: #fbf7ee" i], [style*="background:#fffaf0" i], [style*="background: #fffaf0" i], [style*="background:#faf8f2" i], [style*="background: #faf8f2" i], [style*="background:#f7f7f5" i], [style*="background: #f7f7f5" i]) { background: rgba(255,255,255,.05) !important; color: var(--g-tinta); }
+html.glass.oscuro #content-body :is([style*="background:#fcebeb" i], [style*="background: #fcebeb" i], [style*="background:#fdf3e0" i], [style*="background: #fdf3e0" i], [style*="background:#eaf3de" i], [style*="background: #eaf3de" i], [style*="background:#faeeda" i], [style*="background: #faeeda" i], [style*="background:#f3ead9" i], [style*="background: #f3ead9" i], [style*="background:#e8f0f6" i], [style*="background: #e8f0f6" i], [style*="background:#fff4de" i], [style*="background: #fff4de" i], [style*="background:#fdecea" i], [style*="background: #fdecea" i], [style*="background:#fceeee" i], [style*="background: #fceeee" i], [style*="background:#fff7e0" i], [style*="background: #fff7e0" i], [style*="background:#fff4e5" i], [style*="background: #fff4e5" i], [style*="background:#fff0d4" i], [style*="background: #fff0d4" i], [style*="background:#fdf6f6" i], [style*="background: #fdf6f6" i], [style*="background:#fbe9cf" i], [style*="background: #fbe9cf" i], [style*="background:#faece7" i], [style*="background: #faece7" i], [style*="background:#eef7f0" i], [style*="background: #eef7f0" i], [style*="background:#eef1f6" i], [style*="background: #eef1f6" i], [style*="background:#dff0e4" i], [style*="background: #dff0e4" i], [style*="background:#dce9f5" i], [style*="background: #dce9f5" i]), html.glass.oscuro .g-isla {
+  color: #22201D; --g-tinta: #22201D; --g-suave: #6A645C; --g-linea: rgba(34,32,29,.08); --g-campo: rgba(255,255,255,.72); --g-contra: #fff;
+  --black: #1a1a1a; --gray-400: #999794; --gray-500: #666462; --text-primary: #1a1a1a; --text-secondary: #555351; --text-muted: #6f6c68; --border: #e0ddd9;
+}
+html.glass.oscuro #content-body :is([style*="color:#1a1a18" i], [style*="color: #1a1a18" i], [style*="color:#1a1a1a" i], [style*="color: #1a1a1a" i], [style*="color:#22201d" i], [style*="color: #22201d" i], [style*="color:#2a2118" i], [style*="color: #2a2118" i], [style*="color:#333" i], [style*="color: #333" i]):not(.g-isla, .g-isla *) { color: var(--g-tinta) !important; }
+html.glass.oscuro #content-body :is([style*="color:#6b6a64" i], [style*="color: #6b6a64" i], [style*="color:#4a4944" i], [style*="color: #4a4944" i], [style*="color:#555351" i], [style*="color: #555351" i], [style*="color:#666462" i], [style*="color: #666462" i], [style*="color:#888582" i], [style*="color: #888582" i], [style*="color:#9a988f" i], [style*="color: #9a988f" i]):not(.g-isla, .g-isla *) { color: var(--g-suave) !important; }
+html.glass.oscuro #content-body :is([style*="color:#a32d2d" i], [style*="color: #a32d2d" i], [style*="color:#c0392b" i], [style*="color: #c0392b" i], [style*="color:#501313" i], [style*="color: #501313" i], [style*="color:#993c1d" i], [style*="color: #993c1d" i]):not(.g-isla, .g-isla *) { color: #f08f8f !important; }
+html.glass.oscuro #content-body :is([style*="color:#854f0b" i], [style*="color: #854f0b" i], [style*="color:#945a0b" i], [style*="color: #945a0b" i], [style*="color:#8a5a12" i], [style*="color: #8a5a12" i], [style*="color:#b45309" i], [style*="color: #b45309" i], [style*="color:#412402" i], [style*="color: #412402" i], [style*="color:#c0620a" i], [style*="color: #c0620a" i]):not(.g-isla, .g-isla *) { color: #f0bf6a !important; }
+html.glass.oscuro #content-body :is([style*="color:#27500a" i], [style*="color: #27500a" i], [style*="color:#3b6d11" i], [style*="color: #3b6d11" i], [style*="color:#1e6b34" i], [style*="color: #1e6b34" i], [style*="color:#173404" i], [style*="color: #173404" i], [style*="color:#2e7d52" i], [style*="color: #2e7d52" i]):not(.g-isla, .g-isla *) { color: #9fd477 !important; }
+html.glass.oscuro #content-body :is([style*="color:#2f6280" i], [style*="color: #2f6280" i], [style*="color:#3d7c9e" i], [style*="color: #3d7c9e" i]):not(.g-isla, .g-isla *) { color: #8ec5e6 !important; }
+html.glass.oscuro #content-body :is([style*="color:#8a6d1e" i], [style*="color: #8a6d1e" i]):not(.g-isla, .g-isla *) { color: #E2C79C !important; }
+/* Botones oscuros hechos con var(--black): en oscuro --black es claro y el texto blanco no se veía */
+html.glass.oscuro #content-body :is([style*="background:var(--black)"], [style*="background: var(--black)"]):is([style*="color:#fff"], [style*="color: #fff"]) { color: var(--g-contra) !important; }
+
+/* Vehículos */
+html.glass.oscuro .veh-aviso-rutas { background: rgba(217,154,43,.14); border-color: rgba(217,154,43,.32); color: #f0d39c; }
+html.glass.oscuro .veh-tabla-wrap tr.vencido td { background: rgba(201,74,74,.16); }
+html.glass.oscuro .veh-tabla-wrap tr.aviso td { background: rgba(217,154,43,.12); }
+html.glass.oscuro .veh-inc { background: rgba(216,90,48,.16); border-color: rgba(240,153,123,.45); color: #f4b39a; }
+html.glass.oscuro .veh-inc.con { background: #D85A30; color: #fff; }
+html.glass.oscuro .veh-card:hover { border-color: rgba(255,255,255,.22); }
+
+/* Servicios Isabella y pantallas de sistema: texto sobre botones de tinta u oro */
+html.glass .isa-btn.prim, html.glass .isa-total { color: var(--g-contra); }
+html.glass.oscuro .act-btn.act-oro, html.glass.oscuro .usr-boton.usr-oro, html.glass.oscuro .pantalla.modp .cab .tabs button.on { color: #1A1816; }
+
+/* Bolsa de horas */
+html.glass.oscuro :is(.bl-resumen, .bl-card) { background: var(--g-tabla); border-color: var(--g-linea); color: var(--g-tinta); }
+html.glass.oscuro .bl-modal { background: #24221F; color: var(--g-tinta); }
+html.glass.oscuro :is(.bl-et, .bl-area, .bl-modal .sub, .bl-campo label, .bl-btn.texto) { color: var(--g-suave); }
+html.glass.oscuro :is(.bl-filtros input, .bl-filtros select) { background: var(--g-campo); border-color: var(--g-linea); color: var(--g-tinta); }
+html.glass.oscuro .bl-btn { background: var(--g-campo); border-color: rgba(255,255,255,.16); color: var(--g-tinta); }
+html.glass.oscuro .bl-btn:hover { background: var(--g-hover); }
+html.glass.oscuro .bl-btn.prim { background: var(--g-tinta); border-color: var(--g-tinta); color: var(--g-contra); }
+html.glass.oscuro .bl-btn.on { background: rgba(61,124,158,.22); border-color: #3D7C9E; color: #8ec5e6; }
+html.glass.oscuro .bl-btn.dinero { color: #f0bf6a; }
+html.glass.oscuro .bl-btn.peligro { color: #f08f8f; }
+html.glass.oscuro .bl-btn.texto:hover { color: var(--g-tinta); }
+html.glass.oscuro .bl-num.debes { color: #f0bf6a; } html.glass.oscuro .bl-num.debe { color: #8ec5e6; }
+
+
+/* Campos y botones de filtro de las pantallas de siempre */
+html.glass.oscuro ::placeholder { color: #8E877D; opacity: 1; }
+html.glass.oscuro .pnc-filtro-btn { background: var(--g-campo); border-color: var(--g-linea); }

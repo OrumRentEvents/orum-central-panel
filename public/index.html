@@ -174,7 +174,7 @@
   }
 </style>
 <!-- Interfaz Liquid Glass (beta): subir ?v= al cambiar glass.css / glass.js para que no tire de caché -->
-<link rel="stylesheet" href="glass.css?v=14">
+<link rel="stylesheet" href="glass.css?v=15">
 <!-- Apariencia por usuario y Configuración (dic 2026): apariencia.js va lo primero para pintar ya con los colores de cada uno -->
 <script src="apariencia.js?v=1"></script>
 <link rel="stylesheet" href="rutas-plan.css?v=8">
@@ -185,7 +185,7 @@
 <script src="rutas-plan.js?v=12"></script>
 <script src="proveedores.js?v=10"></script>
 <script src="holded-glass.js?v=6"></script>
-<script src="glass.js?v=24"></script>
+<script src="glass.js?v=25"></script>
 <link rel="stylesheet" href="apariencia.css?v=4">
 <script src="configuracion.js?v=4"></script>
 <link rel="stylesheet" href="sistema.css?v=12">
@@ -7755,6 +7755,7 @@ const ISABELLA_EMPRESAS = ['VMS Horeca', 'Isabella Mobiliario', 'Isabella al Car
 function isabellaEsAdmin() { return usuarioActual.rol === 'Direccion' || usuarioActual.rol === 'Contabilidad'; }
 let ISABELLA_TAB = 'calc';
 let ISABELLA_LAST_LIST = [];
+let ISABELLA_EDITANDO = null; // id del servicio que se está corrigiendo en el formulario
 let isabellaCalcTimer = null;
 
 function cargarIsabellaServicios() {
@@ -7915,7 +7916,7 @@ function renderIsabellaRegistro() {
   const panel = document.getElementById('isabella-panel');
   panel.innerHTML = `
     <div class="isa-card">
-      <p class="isa-card-tit">Registrar servicio prestado</p>
+      <p class="isa-card-tit" id="ir-titulo">Registrar servicio prestado</p>
       <div class="isa-campos">
         <div><label>Fecha</label><input type="date" id="ir-fecha"></div>
         <div><label>Empresa</label>
@@ -7949,6 +7950,7 @@ function renderIsabellaRegistro() {
         <div style="grid-column:1/-1;"><label>¿En qué ha consistido el servicio? / Notas</label><input type="text" id="ir-desc" placeholder="Montaje mobil home cliente X, día 1 de 2 · repostaje furgo NDL para reparto..."></div>
       </div>
       <button id="ir-add-btn" onclick="isabellaAnadirServicio()" class="isa-btn prim">Añadir al registro</button>
+      <button id="ir-cancelar-btn" onclick="isabellaCancelarEdicion()" class="isa-btn" style="display:none; margin-left:6px;">Cancelar</button>
       <span id="ir-add-estado" style="font-size:12px; margin-left:10px;"></span>
     </div>
     <div class="isa-filtros">
@@ -7960,6 +7962,7 @@ function renderIsabellaRegistro() {
     </div>
     <div id="ir-tabla-wrap"><p class="loading-text">Cargando...</p></div>
   `;
+  ISABELLA_EDITANDO = null;
   document.getElementById('ir-fecha').valueAsDate = new Date();
   document.getElementById('ir-filtro-mes').value = new Date().toISOString().slice(0, 7);
   isabellaToggleTipo('ir');
@@ -8004,8 +8007,8 @@ function isabellaPintarTabla(list) {
       <td>${s.horas}</td>
       <td><strong>${euros(s.importe)}</strong></td>
       <td>${s.desc || '—'}</td>
-      <td>${s.creadoPor || '—'}</td>
-      <td><button onclick="isabellaDuplicarServicio('${s.id}')" class="isa-btn mini">Duplicar</button></td>
+      <td>${escHtml(s.creadoPor || '—')}${s.editadoPor ? `<div style="font-size:11px; color:var(--gray-400);">corregido por ${escHtml(s.editadoPor)}</div>` : ''}</td>
+      <td style="white-space:nowrap;">${s.puedeEditar ? `<button onclick="isabellaEditarServicio('${s.id}')" class="isa-btn mini">Editar</button> ` : ''}<button onclick="isabellaDuplicarServicio('${s.id}')" class="isa-btn mini">Duplicar</button></td>
       ${admin ? `<td>${euros(s.costeNOE)}</td><td>${euros(s.beneficio)}</td><td><button onclick="isabellaBorrarServicio('${s.id}')" class="isa-btn mini peligro">Eliminar</button></td>` : ''}
     </tr>
   `).join('');
@@ -8037,12 +8040,14 @@ async function isabellaAnadirServicio() {
   };
   const btn = document.getElementById('ir-add-btn');
   const estado = document.getElementById('ir-add-estado');
+  const editando = ISABELLA_EDITANDO;
   btn.disabled = true; estado.textContent = 'Guardando…'; estado.style.color = 'var(--gray-400)';
   try {
-    const resp = await fetch('/api/isabella/servicios', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const resp = await fetch('/api/isabella/servicios' + (editando ? '/' + encodeURIComponent(editando) : ''), { method: editando ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await resp.json();
     if (data.error) { estado.textContent = 'Error: ' + data.error; estado.style.color = '#A32D2D'; return; }
-    estado.textContent = '✓ Guardado'; estado.style.color = '#27500A';
+    if (editando) isabellaSalirEdicion();
+    estado.textContent = editando ? '✓ Cambios guardados' + (data.recalculado ? ' (importe recalculado)' : '') : '✓ Guardado'; estado.style.color = '#27500A';
     ['ir-pedido', 'ir-vehnombre', 'ir-personal', 'ir-desc'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('ir-vehnombre-select').value = '';
     document.getElementById('ir-vehnombre').style.display = 'none';
@@ -8070,6 +8075,52 @@ async function isabellaBorrarServicio(id) {
 function isabellaDuplicarServicio(id) {
   const s = ISABELLA_LAST_LIST.find(x => String(x.id) === String(id));
   if (!s) return;
+  if (ISABELLA_EDITANDO) isabellaSalirEdicion();
+  isabellaRellenarFormulario(s);
+  const fecha = document.getElementById('ir-fecha');
+  fecha.value = '';
+  fecha.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  fecha.focus();
+  const estado = document.getElementById('ir-add-estado');
+  estado.textContent = 'Datos copiados — elige la fecha y pulsa "Añadir al registro"';
+  estado.style.color = 'var(--gray-400)';
+}
+// Corregir un servicio ya registrado (Leo, Dirección/Contabilidad o quien lo
+// registró; el servidor lo vuelve a comprobar). Usa el mismo formulario de alta.
+function isabellaEditarServicio(id) {
+  const s = ISABELLA_LAST_LIST.find(x => String(x.id) === String(id));
+  if (!s) return;
+  ISABELLA_EDITANDO = s.id;
+  isabellaRellenarFormulario(s);
+  document.getElementById('ir-fecha').value = String(s.fecha).slice(0, 10);
+  const empresa = document.getElementById('ir-empresa');
+  if (!Array.from(empresa.options).some(o => o.value === s.empresa)) empresa.add(new Option(s.empresa, s.empresa));
+  empresa.value = s.empresa;
+  document.getElementById('ir-titulo').textContent = 'Corregir servicio del ' + isabellaFmtFecha(s.fecha) + ' · ' + s.empresa;
+  document.getElementById('ir-add-btn').textContent = 'Guardar cambios';
+  document.getElementById('ir-cancelar-btn').style.display = '';
+  const estado = document.getElementById('ir-add-estado');
+  estado.textContent = 'Cambia lo que haga falta y pulsa "Guardar cambios"';
+  estado.style.color = 'var(--gray-400)';
+  document.getElementById('ir-titulo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function isabellaSalirEdicion() {
+  ISABELLA_EDITANDO = null;
+  document.getElementById('ir-titulo').textContent = 'Registrar servicio prestado';
+  document.getElementById('ir-add-btn').textContent = 'Añadir al registro';
+  document.getElementById('ir-cancelar-btn').style.display = 'none';
+}
+function isabellaCancelarEdicion() {
+  isabellaSalirEdicion();
+  ['ir-pedido', 'ir-vehnombre', 'ir-personal', 'ir-desc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ir-vehnombre-select').value = '';
+  document.getElementById('ir-vehnombre').style.display = 'none';
+  document.getElementById('ir-personas').value = 1;
+  ['ir-km', 'ir-litros', 'ir-horas'].forEach(id => document.getElementById(id).value = 0);
+  document.getElementById('ir-fecha').valueAsDate = new Date();
+  document.getElementById('ir-add-estado').textContent = '';
+}
+function isabellaRellenarFormulario(s) {
   document.getElementById('ir-empresa').value = s.empresa;
   document.getElementById('ir-pedido').value = s.pedido || '';
   document.getElementById('ir-tiposervicio').value = s.tipo || 'vehiculo';
@@ -8090,13 +8141,6 @@ function isabellaDuplicarServicio(id) {
   document.getElementById('ir-litros').value = s.litros || 0;
   document.getElementById('ir-horas').value = s.horas || 0;
   document.getElementById('ir-desc').value = s.desc || '';
-  const fecha = document.getElementById('ir-fecha');
-  fecha.value = '';
-  fecha.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  fecha.focus();
-  const estado = document.getElementById('ir-add-estado');
-  estado.textContent = 'Datos copiados — elige la fecha y pulsa "Añadir al registro"';
-  estado.style.color = 'var(--gray-400)';
 }
 function isabellaExportarCSV() {
   const headers = ['Fecha', 'Empresa', 'Pedido', 'Vehiculo', 'Personal', 'NumPersonas', 'Km', 'Litros', 'HorasPorPersona', 'ImporteACobrar', 'Descripcion'];
@@ -8745,7 +8789,7 @@ function filaLead(l) {
 
 comprobarSesion();
 </script>
-<script src="vehiculos.js?v=8"></script>
+<script src="vehiculos.js?v=9"></script>
 <script src="vehiculos-inventario.js?v=3"></script>
 <script src="bolsa.js"></script>
 <script src="/actividad-registro.js"></script>

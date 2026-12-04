@@ -180,6 +180,15 @@ function permiteIsabella(req, res, next) {
   if (!ROLES_ISABELLA_LECTURA.includes(req.session.usuario.rol)) return res.status(403).json({ error: 'No autorizado para este apartado' });
   next();
 }
+// Quién puede corregir un servicio ya registrado (pedido 4 dic 2026): Dirección y
+// Contabilidad, Leo (responsable de Logística) y quien lo registró, el suyo.
+const USUARIOS_ISABELLA_EDITAN = ['leo'];
+function puedeEditarIsabella(u, fila) {
+  if (!u) return false;
+  if (ROLES_ISABELLA_ADMIN.includes(u.rol) || USUARIOS_ISABELLA_EDITAN.includes(String(u.usuario || '').toLowerCase())) return true;
+  const autor = String(fila.creado_por || '').trim().toLowerCase();
+  return !!autor && [u.nombre, u.usuario].some(x => String(x || '').trim().toLowerCase() === autor);
+}
 function soloIsabellaAdmin(req, res, next) {
   if (!ROLES_ISABELLA_ADMIN.includes(req.session.usuario.rol)) return res.status(403).json({ error: 'No autorizado para este apartado' });
   next();
@@ -4843,6 +4852,7 @@ app.get('/api/isabella/servicios', requiereLogin, permiteIsabella, async (req, r
       id: r.id, fecha: r.fecha, empresa: r.empresa, pedido: r.pedido || '', vehNombre: r.veh_nombre || '',
       vehTipo: r.veh_tipo, tipo: r.tipo || 'vehiculo', personal: r.personal || '', personas: r.personas, km: r.km, horas: r.horas,
       litros: r.litros || 0, desc: r.descripcion || '', importe: r.importe, creadoPor: r.creado_por || '',
+      editadoPor: r.editado_por || '', puedeEditar: puedeEditarIsabella(req.session.usuario, r),
       ...(esAdmin ? { costeNOE: r.coste_noe, beneficio: r.beneficio } : {})
     }));
     res.json({ ok: true, data: mapeado });
@@ -4873,6 +4883,48 @@ app.post('/api/isabella/servicios', requiereLogin, permiteIsabella, async (req, 
     res.json({ ok: true, servicio: data });
   } catch (err) {
     console.error('Error en POST /api/isabella/servicios:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Corregir un servicio ya registrado (ver puedeEditarIsabella). El importe y el
+// coste solo se recalculan si cambia algo que entra en el cálculo, para que un
+// cambio de tarifas no altere servicios viejos al corregir solo una nota.
+app.put('/api/isabella/servicios/:id', requiereLogin, permiteIsabella, async (req, res) => {
+  try {
+    const { data: fila, error: e1 } = await supabase.from('isabella_servicios').select('*').eq('id', req.params.id).maybeSingle();
+    if (e1) throw e1;
+    if (!fila) return res.status(404).json({ error: 'Ese servicio ya no existe' });
+    if (!puedeEditarIsabella(req.session.usuario, fila)) return res.status(403).json({ error: 'Solo pueden corregirlo Leo, Dirección/Contabilidad o quien lo registró' });
+    const b = req.body || {};
+    if (!b.fecha || !b.empresa) return res.status(400).json({ error: 'Fecha y empresa son obligatorios' });
+    const tipo = ['vehiculo', 'personal', 'combustible'].includes(b.tipo) ? b.tipo : 'vehiculo';
+    const vehTipo = tipo === 'vehiculo' ? (Number(b.vehTipo) || 0) : 0;
+    const personas = tipo === 'combustible' ? 1 : (Number(b.personas) || 1);
+    const km = tipo === 'vehiculo' ? (Number(b.km) || 0) : 0;
+    const horas = tipo === 'combustible' ? 0 : (Number(b.horas) || 0);
+    const litros = tipo === 'combustible' ? (Number(b.litros) || 0) : 0;
+    const cambios = {
+      fecha: b.fecha, empresa: b.empresa, pedido: b.pedido || '', veh_nombre: (tipo === 'personal' ? '' : (b.vehNombre || '')),
+      veh_tipo: vehTipo, tipo, personal: b.personal || '', personas, km, horas, litros, descripcion: b.desc || '',
+      editado_por: req.session.usuario.nombre || req.session.usuario.usuario, editado_en: new Date().toISOString()
+    };
+    const recalcular = (fila.tipo || 'vehiculo') !== tipo || Number(fila.veh_tipo) !== vehTipo || Number(fila.personas) !== personas ||
+      Number(fila.km) !== km || Number(fila.horas) !== horas || Number(fila.litros || 0) !== litros;
+    if (recalcular) {
+      const r = calcularCosteIsabella(await obtenerConfigIsabella(), tipo, vehTipo, km, horas, personas, litros);
+      Object.assign(cambios, { combustible: r2(r.combustible), desgaste: r2(r.desgaste), mano_obra: r2(r.manoObra), coste_noe: r2(r.costeNOE), importe: r2(r.importe), beneficio: r2(r.beneficio) });
+    }
+    let { data, error } = await supabase.from('isabella_servicios').update(cambios).eq('id', fila.id).select().single();
+    // Si aún no existen las columnas editado_por/editado_en (sql/isabella_editar.sql), guardar sin ellas
+    if (error && /editado_/.test(error.message || '')) {
+      delete cambios.editado_por; delete cambios.editado_en;
+      ({ data, error } = await supabase.from('isabella_servicios').update(cambios).eq('id', fila.id).select().single());
+    }
+    if (error) throw error;
+    res.json({ ok: true, servicio: data, recalculado: recalcular });
+  } catch (err) {
+    console.error('Error en PUT /api/isabella/servicios:', err);
     res.status(500).json({ error: err.message });
   }
 });

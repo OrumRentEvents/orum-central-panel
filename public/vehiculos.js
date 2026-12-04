@@ -20,7 +20,7 @@ let vehEditandoDoc = null;  // id del documento en edición
 (function estilosVehiculos() {
   const css = `
     .veh-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
-    .veh-card { background:#fff; border:1px solid var(--border); border-radius:4px; padding:14px; cursor:pointer; border-left:4px solid var(--green); }
+    .veh-card { background:var(--g-tabla, #fff); color:var(--g-tinta, inherit); border:1px solid var(--border); border-radius:12px; padding:14px; cursor:pointer; border-left:4px solid var(--green); }
     .veh-card:hover { border-color:var(--gray-400); }
     .veh-card.aviso { border-left-color:var(--orange); } .veh-card.vencido { border-left-color:var(--red); }
     .veh-card { position:relative; }
@@ -29,17 +29,17 @@ let vehEditandoDoc = null;  // id del documento en edición
     .veh-mat { font-size:18px; font-weight:600; letter-spacing:.5px; }
     .veh-sub { font-size:12px; color:var(--text-muted); margin-top:2px; }
     .veh-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:middle; }
-    .veh-seccion { background:#fff; border:1px solid var(--border); border-radius:4px; padding:14px; margin-bottom:14px; }
+    .veh-seccion { background:var(--g-tabla, #fff); color:var(--g-tinta, inherit); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px; }
     .veh-seccion h3 { font-size:14px; font-weight:600; margin:0 0 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
     .veh-form { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:10px; }
     .veh-form label { display:block; font-size:11px; color:var(--text-muted); margin-bottom:3px; }
     .veh-form input, .veh-form select, .veh-form textarea { width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid var(--border); border-radius:4px; font-size:13px; font-family:inherit; }
-    .veh-btn { padding:6px 12px; border-radius:4px; border:1px solid var(--border); background:#fff; font-size:12.5px; cursor:pointer; }
-    .veh-btn.prim { background:var(--black); border-color:var(--black); color:#fff; }
+    .veh-btn { padding:6px 12px; border-radius:10px; border:1px solid var(--border); background:var(--g-campo, #fff); color:var(--g-tinta, inherit); font-size:12.5px; cursor:pointer; font-family:inherit; }
+    .veh-btn.prim { background:var(--g-tinta, var(--black)); border-color:var(--g-tinta, var(--black)); color:var(--g-contra, #fff); }
     .veh-btn.peligro { color:var(--red); }
     .veh-btn.mini { padding:2px 8px; font-size:11.5px; }
     .veh-error { color:var(--red); font-size:12px; margin-top:6px; min-height:0; }
-    .veh-aviso-rutas { background:#fff7e0; border:1px solid #f0d890; border-radius:4px; padding:8px 12px; font-size:12.5px; margin-bottom:12px; }
+    .veh-aviso-rutas { background:#fff7e0; color:#5a4310; border:1px solid #f0d890; border-radius:12px; padding:8px 12px; font-size:12.5px; margin-bottom:12px; }
     .veh-tabla-wrap { overflow-x:auto; }
     .veh-tabla-wrap table { width:100%; }
     .veh-tabla-wrap tr.vencido td { background:#fdecea; } .veh-tabla-wrap tr.aviso td { background:#fff4e5; }
