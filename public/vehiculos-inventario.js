@@ -205,8 +205,18 @@ function vehRepuestosUsadosHtml(pref) {
       <button type="button" class="veh-btn mini" onclick="vehAnadirRepuesto('${pref}')">+ Otro repuesto</button>
       <div class="veh-sub" style="margin-top:6px;">Se descuenta del inventario al guardar. Si ya lo apuntaste en Inventario al cogerlo, marca «No» para no descontarlo dos veces.</div></div></div>`;
 }
+const vehFilasRepuestos = pref => [...document.querySelectorAll('#' + pref + '-repuestos .inv-usado')];
 function vehPreguntaRepuestos(pref) {
   const si = document.querySelector(`input[name="${pref}-usado"]:checked`).value === 'si';
+  // «No» con repuestos ya elegidos: no se descontarían. Se pregunta y, si sigue, se quitan.
+  const elegidos = vehFilasRepuestos(pref).filter(f => f.querySelector('select').value);
+  if (!si && elegidos.length) {
+    if (!confirm('Has elegido ' + elegidos.length + (elegidos.length === 1 ? ' repuesto' : ' repuestos') + '. Si marcas «No», NO se descuentan del inventario.\n\n¿Marcar «No» y quitarlos?')) {
+      document.querySelector(`input[name="${pref}-usado"][value="si"]`).checked = true;
+      return;
+    }
+    vehFilasRepuestos(pref).forEach(f => f.remove());
+  }
   document.getElementById(pref + '-usados').style.display = si ? '' : 'none';
   if (si && !document.querySelector('#' + pref + '-repuestos .inv-usado')) vehAnadirRepuesto(pref);
 }
@@ -234,5 +244,25 @@ function vehLeerRepuestos(pref) {
     .map(f => ({ articulo_id: f.querySelector('select').value, cantidad: f.querySelector('input').value.trim() })).filter(x => x.articulo_id);
   if (!lista.length) throw new Error('Elige el repuesto que se ha usado, o marca «No»');
   return lista;
+}
+// Al editar un mantenimiento ya guardado: sus repuestos (se pueden quitar) y añadir otros
+function vehRepuestosEditarHtml(pref, mid) {
+  const suyos = (vehFichaActual.repuestos || []).filter(r => r.mantenimiento_id === mid);
+  return `<div id="${pref}-editrep" style="margin:6px 0 10px; font-size:13px;"><b>Repuestos del garaje usados</b>
+    ${suyos.length ? suyos.map(r => `<label style="display:flex; gap:8px; align-items:center; margin:4px 0; cursor:pointer;">
+      <span>${vehNum(r.cantidad)} × ${vehEsc(r.articulo)}</span>
+      <span class="veh-sub"><input type="checkbox" class="inv-quitar" value="${r.id}" style="width:auto;"> Quitar (vuelve al inventario)</span></label>`).join('')
+      : '<div class="veh-sub" style="margin:4px 0;">Ninguno apuntado.</div>'}
+    <div id="${pref}-repuestos" style="margin-top:6px;"></div>
+    <button type="button" class="veh-btn mini" onclick="vehAnadirRepuesto('${pref}')">+ Añadir repuesto del garaje</button>
+    <div class="veh-sub" style="margin-top:6px;">Lo que añadas se descuenta del inventario al guardar.</div></div>`;
+}
+function vehLeerRepuestosEditar(pref) {
+  const filas = vehFilasRepuestos(pref);
+  if (filas.some(f => !f.querySelector('select').value)) throw new Error('Elige el repuesto en cada fila añadida, o quítala');
+  return {
+    repuestos: filas.map(f => ({ articulo_id: f.querySelector('select').value, cantidad: f.querySelector('input').value.trim() })),
+    quitar_repuestos: [...document.querySelectorAll('#' + pref + '-editrep .inv-quitar:checked')].map(c => Number(c.value))
+  };
 }
 const vehRepuestosDe = mid => (vehFichaActual.repuestos || []).filter(r => r.mantenimiento_id === mid).map(r => vehNum(r.cantidad) + ' × ' + r.articulo).join(', ');

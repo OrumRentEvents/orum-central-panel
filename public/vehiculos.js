@@ -632,7 +632,7 @@ function vehFormMantenimiento(m) {
       ${c('importe', 'Importe sin IVA (€)', 'number', m.importe, 'step="0.01"')}
       <div><label>Renueva el vencimiento</label><select id="vm-${k}-vencimiento_id"><option value="">— Ninguno —</option>${vencs}</select></div>
     </div>
-    ${m.id ? '' : vehRepuestosUsadosHtml('vm-nuevo')}
+    ${m.id ? vehRepuestosEditarHtml('vm-' + k, m.id) : vehRepuestosUsadosHtml('vm-nuevo')}
     <div class="veh-error" id="vm-${k}-error"></div>
     <div style="display:flex; gap:8px; margin:6px 0 10px;"><button class="veh-btn prim" onclick="guardarMantenimiento(${m.id || 'null'})">Guardar</button>
       <button class="veh-btn" onclick="cancelarMantenimiento()">Cancelar</button></div>`;
@@ -651,6 +651,7 @@ async function guardarMantenimiento(id) {
   const vid = vehFichaActual.vehiculo.id;
   try {
     if (!id) datos.repuestos = vehLeerRepuestos('vm-nuevo');
+    else Object.assign(datos, vehLeerRepuestosEditar('vm-' + k));
     await vehApi('/api/vehiculos/' + vid + '/mantenimientos' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: datos });
     vehEditandoMant = null;
     await abrirFichaVehiculo(vid);
