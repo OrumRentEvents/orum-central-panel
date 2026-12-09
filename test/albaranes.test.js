@@ -3,7 +3,7 @@ const test = require('node:test');
 const nodeAssert = require('node:assert');
 const path = require('path').join(__dirname, '..', 'lib', 'albaranes.js');
 const T = {
-  albaranes_proveedores: [],
+  albaranes_proveedores: [], proveedores_requiere_albaran: [],
   facturas_proveedores: [{ file_id: 'SUP_F1', proveedor: 'BIGMAT GUERRERO', nif: 'B111', fecha: '2026-11-30', total: 300, albaranes: ['A-0055', '57', 'X999'] }],
   facturas_proveedores_lineas: [{ id: 1, file_id: 'SUP_F1', proveedor: 'BIGMAT GUERRERO', fecha: '30/11/2026', importe_total: 300, numero_factura: 'F-12' }]
 };
@@ -12,7 +12,7 @@ function q(tabla) {
   let filas = () => T[tabla];
   const f = []; let op = 'select', datos = null, uno = null, lim = null, conSelect = false;
   const b = {
-    select() { conSelect = true; return b; }, insert(d) { op = 'insert'; datos = d; return b; }, update(d) { op = 'update'; datos = d; return b; }, delete() { op = 'delete'; return b; },
+    select() { conSelect = true; return b; }, insert(d) { op = 'insert'; datos = d; return b; }, upsert(d) { op = 'upsert'; datos = d; return b; }, update(d) { op = 'update'; datos = d; return b; }, delete() { op = 'delete'; return b; },
     eq(c, v) { f.push(r => r[c] === v); return b; }, is(c, v) { f.push(r => (r[c] ?? null) === v); return b; },
     not(c, o, v) { f.push(r => (r[c] ?? null) !== v); return b; }, in(c, l) { f.push(r => l.includes(r[c])); return b; },
     ilike(c, v) { f.push(r => String(r[c] || '').toLowerCase() === String(v).toLowerCase()); return b; },
@@ -22,6 +22,7 @@ function q(tabla) {
   };
   function run() {
     if (op === 'insert') { const r = { id: 'id' + (++uid), creado_en: '2026-12-03T10:00:00Z', factura_file_id: null, ...datos }; T[tabla].push(r); return { data: uno ? r : [r], error: null }; }
+    if (op === 'upsert') { const i = T[tabla].findIndex(r => r.proveedor === datos.proveedor); if (i >= 0) T[tabla][i] = { ...T[tabla][i], ...datos }; else T[tabla].push({ ...datos }); return { data: null, error: null }; }
     let l = filas().filter(r => f.every(fn => fn(r)));
     if (op === 'update') { l.forEach(r => Object.assign(r, datos)); }
     if (op === 'delete') { T[tabla] = T[tabla].filter(r => !l.includes(r)); }
@@ -105,4 +106,17 @@ test('albaranes: subir, proponer, cruzar, soltar, editar y borrar', async () => 
   T.facturas_proveedores[0].albaranes = []; T.facturas_proveedores[0].fecha = '2026-11-30';
   s = await llamar('GET /api/albaranes/factura/:fileId', { params: { fileId: 'SUP_F1' } });
   assert(s.sugeridos.filter(a => a.preseleccionado).map(a => a.numero).join() === '0057', 'sin números citados: marca los anteriores a la factura (no el del 2 dic)');
+});
+
+test('albaranes: «requiere albarán» por proveedor', async () => {
+  let r = await llamar('POST /api/albaranes/requiere', { body: { proveedor: ' bigmat guerrero ', requiere: true } });
+  assert(r.ok && r.requieren.join() === 'BIGMAT GUERRERO', 'marca el proveedor (en mayúsculas)');
+  r = await llamar('POST /api/albaranes/requiere', { body: { proveedor: 'BIGMAT GUERRERO', requiere: true } });
+  assert(r.requieren.length === 1, 'marcarlo dos veces no lo duplica');
+  const l = await llamar('GET /api/albaranes', {});
+  assert(l.requieren.join() === 'BIGMAT GUERRERO', 'el listado trae los proveedores que requieren albarán');
+  r = await llamar('POST /api/albaranes/requiere', { body: { proveedor: 'BIGMAT GUERRERO', requiere: false } });
+  assert(r.requieren.length === 0, 'desmarcar lo quita');
+  r = await llamar('POST /api/albaranes/requiere', { body: { proveedor: '' , requiere: true } });
+  assert(r.status === 400, 'sin proveedor da error');
 });

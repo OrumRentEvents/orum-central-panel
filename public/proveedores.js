@@ -25,7 +25,8 @@
   const S = {
     pestana: 'mes', mes: null, todoAnio: false, d: null, cargando: false,
     filtro: '', buscar: '', depto: '', abierta: null, vehiculos: null,
-    alb: null, albFact: {}, albDias: 45, albAbierto: null, albCruce: null // albaranes (3 dic 2026)
+    alb: null, albFact: {}, albDias: 45, albAbierto: null, albCruce: null, // albaranes (3 dic 2026)
+    albReq: new Set(), albPorFact: {} // «requiere albarán» por proveedor y nº de albaranes por factura (9 dic 2026)
   };
 
   // ── Utilidades ──
@@ -124,15 +125,24 @@
     { k: 'sinmatricula', n: 'Vehículo sin matrícula', d: 'Gasto de vehículo sin asignar', ico: 'camion', f: f => esVehiculo(f) && !f.matricula },
     // (24 nov 2026, usuario) Facturas cuyo proveedor aún no tiene departamento
     { k: 'sinclasificar', n: 'Sin clasificar', d: 'Proveedor sin departamento', ico: 'alerta', f: f => !(f.desglose_departamentos || []).some(d => d.departamento !== 'Sin clasificar') },
-    { k: 'duplicadas', n: 'Posibles duplicadas', d: 'Misma fecha, importe y nº parecido', ico: 'copia', f: f => esDuplicada(f) }
+    { k: 'duplicadas', n: 'Posibles duplicadas', d: 'Misma fecha, importe y nº parecido', ico: 'copia', f: f => esDuplicada(f) },
+    // (9 dic 2026, usuario) Proveedor marcado «Requiere albarán» y la factura aún sin albarán cruzado
+    { k: 'sinalbaran', n: 'Falta albarán', d: 'Su proveedor trabaja con albarán', ico: 'caja', f: f => faltaAlb(f) }
   ];
+  const provClave = p => String(p || '').trim().toUpperCase(); // igual que normProv de lib/albaranes.js
+  const requiereAlb = p => S.albReq.has(provClave(p));
+  const faltaAlb = f => !f.rectificativa && requiereAlb(f.proveedor) && !S.albPorFact[f.fileId];
 
   // ── Carga ──
   // Albaranes (3 dic 2026): tabla aparte, no cuentan como gasto. Ver lib/albaranes.js
   async function cargarAlbaranes() {
     try {
       const r = await fetch('/api/albaranes'); const j = await r.json();
-      if (r.ok && j.ok) { S.alb = j.albaranes || []; S.albFact = j.facturas || {}; S.albDias = j.dias_aviso || 45; }
+      if (r.ok && j.ok) {
+        S.alb = j.albaranes || []; S.albFact = j.facturas || {}; S.albDias = j.dias_aviso || 45;
+        S.albReq = new Set((j.requieren || []).map(provClave));
+        S.albPorFact = {}; S.alb.forEach(a => { if (a.factura_file_id) S.albPorFact[a.factura_file_id] = (S.albPorFact[a.factura_file_id] || 0) + 1; });
+      }
     } catch (e) { if (!S.alb) S.alb = []; }
   }
   async function cargar() {
@@ -255,7 +265,8 @@
     const w = webDe(n);
     return `<span class="pv-avatar" style="--c:${colorDe(n)}">${esc(iniciales(n))}${w ? `<img src="https://icons.duckduckgo.com/ip3/${encodeURIComponent(w)}.ico" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
   };
-  const marcas = f => (f.rectificativa ? '<span class="pv-marca abono" title="Devolución / abono: resta en los totales">Devolución</span>' : '') + (esDuplicada(f) ? `<span class="pv-marca dup" title="Posible duplicada">${I.copia}</span>` : '') + (f.notas ? `<span class="pv-marca" title="${esc(f.notas)}">${I.nota}</span>` : '');
+  const marcas = f => (f.rectificativa ? '<span class="pv-marca abono" title="Devolución / abono: resta en los totales">Devolución</span>' : '') +
+    (faltaAlb(f) ? '<span class="pv-marca falta" title="Su proveedor trabaja con albarán y esta factura aún no tiene ninguno asociado">Falta albarán</span>' : '') + (esDuplicada(f) ? `<span class="pv-marca dup" title="Posible duplicada">${I.copia}</span>` : '') + (f.notas ? `<span class="pv-marca" title="${esc(f.notas)}">${I.nota}</span>` : '');
   const pildora = f => { const e = estado(f); return `<span class="pv-estado e-${e.k}">${e.n}</span>`; };
   function filaCompacta(f) {
     return `<button class="pv-fila-c" onclick="pvAbrir('${esc(f.fileId)}')">${avatar(f.proveedor)}
@@ -335,6 +346,7 @@
 
   // ── Ficha lateral de una factura ──
   function pintarFicha() {
+    if ($('pv-encima')) window.pvCerrarDoc(); // el visor de encima comparte el estado del visor
     let cont = $('pv-ficha');
     const ls = lineas().filter(f => String(f.fileId) === String(S.abierta));
     if (!S.abierta || !ls.length) { if (cont) cont.remove(); S.abierta = null; return; }
@@ -466,7 +478,7 @@
       return `<tr onclick="pvAbrirAlb('${esc(a.id)}')"><td><b class="pv-num">Nº ${esc(a.numero || '—')}</b><small class="pv-sutil">${fechaEs(a.fecha)}</small></td>
         <td>${esc(a.concepto || '')}${a.notas ? ` <span class="pv-marca" title="${esc(a.notas)}">${I.nota}</span>` : ''}${a.confianza && a.confianza !== 'alta' ? ' <span class="pv-estado e-revisar">Revisar</span>' : ''}</td>
         <td>${d != null ? `<span class="pv-estado ${d > S.albDias ? 'e-revisar' : 'e-sinpago'}">${d} días</span>` : ''}</td>
-        <td class="n"><b>${a.total ? eur(a.total) : '—'}</b></td></tr>`;
+        <td class="n">${a.total ? `<b>${eur(a.total)}</b>` : '<span class="pv-sutil">Sin importes</span>'}</td></tr>`;
     };
     const bloques = orden.map(([p, l]) => `
       <div class="pv-panel g-vidrio pv-tabla-panel pv-alb-prov">
@@ -484,7 +496,7 @@
     const p = albPend();
     return `
       <div class="pv-filtros">
-        <p class="pv-sutil pv-alb-nota">${I.caja}<span>Los albaranes <b>no cuentan como gasto</b>: quedan pendientes hasta cruzarlos con la factura del proveedor, que es la que se contabiliza. El cruce se hace desde la ficha de la factura.</span></p>
+        <p class="pv-sutil pv-alb-nota">${I.caja}<span>Los albaranes <b>no cuentan como gasto</b>: quedan pendientes hasta cruzarlos con la factura del proveedor, que es la que se contabiliza. Se asocian desde la ficha de la factura o desde la del albarán.</span></p>
         <label class="pv-buscar g-vidrio">${I.lupa}<input id="pv-buscar" placeholder="Proveedor, nº, concepto o importe" value="${esc(S.buscar)}" oninput="pvBuscar(this.value)"></label>
         ${soloLectura() ? '' : `<button class="pv-boton prim" onclick="abrirSubirFacturas('albaran')">${I.subir}Subir albaranes</button>`}
       </div>
@@ -500,6 +512,7 @@
 
   // Ficha de un albarán: visor + datos editables
   function pintarFichaAlb() {
+    if ($('pv-encima')) window.pvCerrarDoc();
     let cont = $('pv-ficha-alb');
     const a = (S.alb || []).find(x => x.id === S.albAbierto);
     if (!a) { if (cont) cont.remove(); S.albAbierto = null; return; }
@@ -529,7 +542,8 @@
           <div class="pv-visor-marco" id="pv-visor"><div class="pv-vacio">Cargando el albarán…</div></div>
         </div>
         <div class="pv-datos">
-          <div class="pv-estado-linea">${f ? `<span class="pv-estado e-ok">Facturado</span> <button class="pv-enlace" onclick="pvAbrirFacturaDeAlb('${esc(a.factura_file_id)}')">Factura ${esc(f.numero || '')} ${esc(f.fecha || '')}</button>
+          <div class="pv-estado-linea">${f ? `<span class="pv-estado e-ok">Facturado</span> <button class="pv-enlace" onclick="pvVerDoc('fac','${esc(a.factura_file_id)}')" title="Ver la factura sin salir de aquí">Factura ${esc(f.numero || '')} ${esc(f.fecha || '')}</button>
+              <button class="pv-mini" onclick="pvAbrirFacturaDeAlb('${esc(a.factura_file_id)}')">Ir a su ficha</button>
               ${ro ? '' : `<button class="pv-mini" onclick="pvSoltarAlb('${id}')">Soltar de la factura</button>`}`
             : `<span class="pv-estado e-sinpago">Pendiente de factura</span> <span class="pv-sutil">${diasDesde(a.fecha) != null ? diasDesde(a.fecha) + ' días' : ''} · no cuenta como gasto</span>`}</div>
           ${a.confianza && a.confianza !== 'alta' ? `<div class="pv-estado-linea"><span class="pv-estado e-revisar">Revisar</span> <span class="pv-sutil">Lectura de la IA: confianza ${esc(a.confianza)}</span>
@@ -544,6 +558,8 @@
             ${campo('Matrícula', 'matricula', a.matricula)}
             <label class="pv-campo ancho"><span>Concepto</span><input value="${esc(a.concepto || '')}" ${ro ? 'disabled' : ''} onchange="pvGuardarAlb(this,'concepto')"></label>
           </div>
+          ${f ? '' : `<h4>${I.doc} Asociar a una factura</h4><div class="pv-alb-bloque" id="pv-alb-fac">${bloqueAsociarFactura(a)}</div>`}
+          ${casillaRequiere(a.proveedor)}
           <h4>${I.nota} Notas</h4>
           <textarea class="pv-notas" ${ro ? 'disabled' : ''} placeholder="Cualquier aclaración sobre este albarán" onchange="pvGuardarAlb(this,'notas')">${esc(a.notas || '')}</textarea>
           <p class="pv-sutil">Subido por ${esc(a.subido_por || '—')} el ${fechaEs(a.creado_en)}${a.cruzado_por ? ' · cruzado por ' + esc(a.cruzado_por) + ' el ' + fechaEs(a.cruzado_en) : ''}</p>
@@ -571,23 +587,79 @@
     S.albCruce = { fileId: String(fileId), sel, d };
     pintarAlbFicha();
   }
+  // Fechas: las facturas van en dd/mm/aaaa y los albaranes en aaaa-mm-dd
+  const msFecha = v => { const t = String(v || ''); const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); const iso = m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : t.slice(0, 10); const n = Date.parse(iso + 'T00:00:00'); return isNaN(n) ? null : n; };
+  const diasEntre = (a, b) => { const x = msFecha(a), y = msFecha(b); return x == null || y == null ? 9999 : Math.abs(x - y) / 864e5; };
+  const importeAlb = a => a.total ? `<b>${eur(a.total)}</b>` : '<span class="pv-sutil">sin importes</span>';
+  // Casilla «Requiere albarán» del proveedor (9 dic 2026)
+  function casillaRequiere(proveedor) {
+    if (!proveedor) return '';
+    return `<label class="pv-alb-req"><input type="checkbox" data-prov="${esc(proveedor)}" ${requiereAlb(proveedor) ? 'checked' : ''} ${soloLectura() ? 'disabled' : ''} onchange="pvRequiere(this)">
+      <span><b>Requiere albarán</b> <span class="pv-sutil">Las facturas de ${esc(proveedor)} sin albarán salen con el aviso «Falta albarán»</span></span></label>`;
+  }
   function pintarAlbFicha() {
     const c = $('pv-alb-ficha'), x = S.albCruce; if (!c || !x) return;
     const d = x.d, ro = soloLectura();
-    if (!d.vinculados.length && !d.sugeridos.length && !d.citados.length) { c.innerHTML = ''; return; }
-    const vinc = d.vinculados.map(a => `<div class="pv-alb-l"><span>${I.ok}</span><button class="pv-enlace" onclick="pvAbrirAlb('${esc(a.id)}')">Nº ${esc(a.numero || '—')}</button><span class="pv-sutil">${fechaEs(a.fecha)}</span><b>${a.total ? eur(a.total) : '—'}</b>${ro ? '' : `<button class="pv-mini" onclick="pvSoltarAlb('${esc(a.id)}')">Soltar</button>`}</div>`).join('');
-    const sug = d.sugeridos.map(a => `<label class="pv-alb-l"><input type="checkbox" ${x.sel.has(a.id) ? 'checked' : ''} ${ro ? 'disabled' : ''} onchange="pvSelAlb('${esc(a.id)}',this.checked)">
-      <span>Nº ${esc(a.numero || '—')}${a.por_numero ? ' <em class="pv-sutil">(lo cita la factura)</em>' : ''}</span><span class="pv-sutil">${fechaEs(a.fecha)}</span><b>${a.total ? eur(a.total) : '—'}</b>
-      <button class="pv-mini" onclick="event.preventDefault(); pvAbrirAlb('${esc(a.id)}')">Ver</button></label>`).join('');
-    const suma = sumaAlb(d.vinculados) + sumaAlb(d.sugeridos.filter(a => x.sel.has(a.id)));
+    x.extra = x.extra || [];
+    const fila = lineas().find(l => String(l.fileId) === x.fileId) || {};
+    // Primero los que cita la factura; después los de fecha más cercana a la factura
+    const sugs = d.sugeridos.concat(x.extra.filter(e => !d.sugeridos.some(a => a.id === e.id)))
+      .sort((a, b) => (b.por_numero ? 1 : 0) - (a.por_numero ? 1 : 0) || diasEntre(a.fecha, d.fecha_factura || fila.fecha) - diasEntre(b.fecha, d.fecha_factura || fila.fecha));
+    const vinc = d.vinculados.map(a => `<div class="pv-alb-l"><span>${I.ok}</span><button class="pv-enlace" onclick="pvVerDoc('alb','${esc(a.id)}')" title="Ver el albarán sin salir de la factura">Nº ${esc(a.numero || '—')}</button><span class="pv-sutil">${fechaEs(a.fecha)}</span>${importeAlb(a)}${ro ? '<span></span>' : `<button class="pv-mini" onclick="pvSoltarAlb('${esc(a.id)}')">Soltar</button>`}</div>`).join('');
+    const sug = sugs.map(a => `<label class="pv-alb-l"><input type="checkbox" ${x.sel.has(a.id) ? 'checked' : ''} ${ro ? 'disabled' : ''} onchange="pvSelAlb('${esc(a.id)}',this.checked)">
+      <span>Nº ${esc(a.numero || '—')}${a.por_numero ? ' <em class="pv-sutil">(lo cita la factura)</em>' : ''}${provClave(a.proveedor) !== provClave(d.proveedor || fila.proveedor) ? ` <em class="pv-sutil">(${esc(a.proveedor || '')})</em>` : ''}</span><span class="pv-sutil">${fechaEs(a.fecha)}</span>${importeAlb(a)}
+      <button class="pv-mini" onclick="event.preventDefault(); pvVerDoc('alb','${esc(a.id)}')">Ver</button></label>`).join('');
+    // Cuadre: si algún albarán no lleva importes no se compara (9 dic 2026, usuario)
+    const implicados = d.vinculados.concat(sugs.filter(a => x.sel.has(a.id)));
+    const sinImp = implicados.filter(a => !num(a.total));
+    const suma = sumaAlb(implicados);
     const dif = Math.round((num(d.total_factura) - suma) * 100) / 100;
+    let cuadre = '';
+    if (implicados.length) {
+      if (sinImp.length === implicados.length) cuadre = `<span class="gris">${implicados.length === 1 ? 'Albarán sin importes' : 'Albaranes sin importes'}</span> · se da por bueno`;
+      else if (sinImp.length) cuadre = `Albaranes ${eur(suma)} · factura ${eur(d.total_factura)} · <span class="gris">${sinImp.length} sin importes, no se compara</span>`;
+      else cuadre = `Albaranes ${eur(suma)} · factura ${eur(d.total_factura)} · ${Math.abs(dif) < 0.05 ? '<span class="verde">cuadra</span>' : `<span class="rojo">diferencia ${eur(dif)}</span>`}`;
+    }
+    const falta = requiereAlb(d.proveedor || fila.proveedor) && !d.vinculados.length && !fila.rectificativa;
     c.innerHTML = `<h4>${I.caja} Albaranes</h4><div class="pv-alb-bloque">
+      ${falta ? `<p class="pv-falta">${I.alerta}<span><b>Falta albarán.</b> Este proveedor trabaja con albarán y la factura aún no tiene ninguno asociado.</span></p>` : ''}
       ${vinc ? `<small class="pv-sutil">Cruzados con esta factura</small>${vinc}` : ''}
-      ${sug ? `<small class="pv-sutil">Pendientes de este proveedor${d.citados.length ? '' : ' (la factura no cita números: marcados los de fecha anterior)'}</small>${sug}` : ''}
+      ${sug ? `<small class="pv-sutil">Pendientes${d.citados.length ? '' : ' (la factura no cita números: marcados los de fecha anterior)'} · los de fecha más cercana primero</small>${sug}` : ''}
       ${d.citados_sin_subir.length ? `<p class="pv-dudas">${I.alerta}<span>La factura cita albaranes que no se han subido: ${d.citados_sin_subir.map(esc).join(', ')}</span></p>` : ''}
-      ${vinc || x.sel.size ? `<div class="pv-alb-cuadre">Albaranes ${eur(suma)} · factura ${eur(d.total_factura)} · ${Math.abs(dif) < 0.05 ? '<span class="verde">cuadra</span>' : `<span class="rojo">diferencia ${eur(dif)}</span>`}</div>` : ''}
+      ${cuadre ? `<div class="pv-alb-cuadre">${cuadre}</div>` : ''}
       ${!ro && x.sel.size ? `<button class="pv-boton prim" onclick="pvCruzarAlb()">${I.ok}Cruzar ${x.sel.size} albarán${x.sel.size === 1 ? '' : 'es'} con esta factura</button>` : ''}
+      ${ro ? '' : `<label class="pv-buscar pv-alb-busca">${I.lupa}<input placeholder="Buscar otro albarán pendiente: nº, proveedor o importe" value="${esc(x.busca || '')}" oninput="pvBuscaAlb(this.value)"></label><div id="pv-alb-res">${resultadosAlb()}</div>`}
+      ${casillaRequiere(d.proveedor || fila.proveedor)}
     </div>`;
+  }
+  // Buscador de la ficha de la factura: cualquier albarán pendiente (también de otro nombre de proveedor)
+  function resultadosAlb() {
+    const x = S.albCruce; if (!x || !x.busca || !x.busca.trim()) return '';
+    const b = normal(x.busca.trim()), fila = lineas().find(l => String(l.fileId) === x.fileId) || {};
+    const ya = new Set(x.d.sugeridos.map(a => a.id).concat((x.extra || []).map(a => a.id)));
+    const l = albPend().filter(a => !ya.has(a.id) && (normal(a.proveedor).includes(b) || normal(a.numero).includes(b) || normal(a.concepto).includes(b) || String(a.total || '').includes(b.replace(',', '.'))))
+      .sort((a, c) => (provClave(c.proveedor) === provClave(fila.proveedor)) - (provClave(a.proveedor) === provClave(fila.proveedor)) || diasEntre(a.fecha, x.d.fecha_factura || fila.fecha) - diasEntre(c.fecha, x.d.fecha_factura || fila.fecha))
+      .slice(0, 12);
+    if (!l.length) return '<p class="pv-sutil">Ningún albarán pendiente con esa búsqueda.</p>';
+    return l.map(a => `<div class="pv-alb-l"><span>${I.caja}</span><span>Nº ${esc(a.numero || '—')} <em class="pv-sutil">${esc(a.proveedor || '')}</em></span><span class="pv-sutil">${fechaEs(a.fecha)}</span>${importeAlb(a)}
+      <span class="pv-alb-acc"><button class="pv-mini" onclick="pvVerDoc('alb','${esc(a.id)}')">Ver</button><button class="pv-mini" onclick="pvAnadirAlb('${esc(a.id)}')">${I.mas}Añadir</button></span></div>`).join('');
+  }
+  // Ficha del albarán: facturas del mismo proveedor, las de fecha más cercana primero
+  const facturasUnicas = () => { const m = {}; lineas().forEach(f => { const k = String(f.fileId); if (!m[k]) m[k] = { ...f, totalFac: 0 }; m[k].totalFac += num(f.importeTotal); }); return Object.values(m); };
+  function filaFacturaAsociar(a, f) {
+    const n = S.albPorFact[f.fileId] || 0;
+    return `<div class="pv-alb-l"><span>${I.doc}</span><span>Nº ${esc(f.numeroFactura || '—')}${provClave(f.proveedor) !== provClave(a.proveedor) ? ` <em class="pv-sutil">${esc(f.proveedor)}</em>` : ''}${n ? ` <em class="pv-sutil">(ya tiene ${n} albarán${n === 1 ? '' : 'es'})</em>` : ''}</span>
+      <span class="pv-sutil">${esc(f.fecha || '')}</span><b>${eur(f.totalFac)}</b>
+      <span class="pv-alb-acc"><button class="pv-mini" onclick="pvVerDoc('fac','${esc(f.fileId)}')">Ver</button>${soloLectura() ? '' : `<button class="pv-mini" onclick="pvAsociarFactura('${esc(a.id)}','${esc(f.fileId)}')">${I.ok}Asociar</button>`}</span></div>`;
+  }
+  function bloqueAsociarFactura(a) {
+    const todas = facturasUnicas().filter(f => !f.rectificativa);
+    // Antes las de fecha igual o posterior al albarán (la factura llega después), y por cercanía
+    const orden = f => { const d = msFecha(f.fecha), da = msFecha(a.fecha); return d == null || da == null ? 9999 : (d >= da ? (d - da) / 864e5 : (da - d) / 864e5 + 60); };
+    const mismas = todas.filter(f => provClave(f.proveedor) === provClave(a.proveedor)).sort((x, y) => orden(x) - orden(y)).slice(0, 6);
+    return `${mismas.length ? `<small class="pv-sutil">Facturas de ${esc(a.proveedor || '')} · las de fecha más cercana primero</small>${mismas.map(f => filaFacturaAsociar(a, f)).join('')}`
+        : `<p class="pv-sutil">No hay facturas de ${esc(a.proveedor || 'este proveedor')}. Búscala abajo (puede estar con otro nombre).</p>`}
+      ${soloLectura() ? '' : `<label class="pv-buscar pv-alb-busca">${I.lupa}<input placeholder="Buscar otra factura: nº, proveedor o importe" oninput="pvBuscaFac(this.value)"></label><div id="pv-alb-fac-res"></div>`}`;
   }
 
   // ── Visor de la factura: foto o PDF, con zoom, ancho, girar y arrastre ──
@@ -616,6 +688,7 @@
     if (VIS.fileId !== String(fileId)) {
       const yo = VIS = { fileId: String(fileId), modo: 'ajustar', zoom: 1, giro: 0, url: '', mime: '', pdf: null };
       Object.assign(yo, await infoArchivo(fileId));
+      if (VIS !== yo) return; // mientras tanto se abrió otro documento
       if (!esFoto()) {
         try {
           const lib = await cargarPdfjs();
@@ -1102,8 +1175,99 @@
       toast('Albarán eliminado'); window.pvCerrarAlb(); await cargarAlbaranes(); pintar();
     } catch (e) { toast('No se ha eliminado: ' + e.message, true); }
   };
+  window.pvRequiere = async el => {
+    const proveedor = el.dataset.prov, si = el.checked;
+    el.disabled = true;
+    try {
+      const d = await postAlb('/api/albaranes/requiere', { proveedor, requiere: si });
+      S.albReq = new Set((d.requieren || []).map(provClave));
+      toast(si ? `${proveedor}: requiere albarán` : `${proveedor}: ya no requiere albarán`);
+      pintar(); if (S.abierta) pintarAlbFicha();
+    } catch (e) { el.checked = !si; toast('No se ha guardado: ' + e.message, true); }
+    el.disabled = false;
+  };
+  window.pvBuscaAlb = v => { const x = S.albCruce; if (!x) return; x.busca = v; const r = $('pv-alb-res'); if (r) r.innerHTML = resultadosAlb(); };
+  window.pvAnadirAlb = id => {
+    const x = S.albCruce, a = albPend().find(y => y.id === id); if (!x || !a) return;
+    x.extra = (x.extra || []).concat([a]); x.sel.add(id); x.busca = ''; pintarAlbFicha();
+  };
+  window.pvBuscaFac = v => {
+    const r = $('pv-alb-fac-res'), a = (S.alb || []).find(y => y.id === S.albAbierto); if (!r || !a) return;
+    const b = normal(v.trim());
+    if (!b) { r.innerHTML = ''; return; }
+    const l = facturasUnicas().filter(f => !f.rectificativa && (normal(f.proveedor).includes(b) || normal(f.numeroFactura).includes(b) || normal(f.concepto).includes(b) || String(f.totalFac.toFixed(2)).includes(b.replace(',', '.'))))
+      .sort((x, y) => (provClave(y.proveedor) === provClave(a.proveedor)) - (provClave(x.proveedor) === provClave(a.proveedor)) || diasEntre(x.fecha, a.fecha) - diasEntre(y.fecha, a.fecha))
+      .slice(0, 12);
+    r.innerHTML = l.length ? l.map(f => filaFacturaAsociar(a, f)).join('') : '<p class="pv-sutil">Ninguna factura con esa búsqueda.</p>';
+  };
+  window.pvAsociarFactura = async (albId, fileId) => {
+    try {
+      const d = await postAlb('/api/albaranes/cruzar', { fileId, ids: [albId] });
+      if (!d.cruzados) throw new Error('el albarán ya estaba asociado a otra factura');
+      toast('Albarán asociado a la factura');
+      await cargarAlbaranes(); pintar(); pintarFichaAlb();
+    } catch (e) { toast('No se ha asociado: ' + e.message, true); }
+  };
+
+  // ── Ver un documento encima, sin salir de la ficha (9 dic 2026, usuario) ──
+  // Desde la factura se ve el albarán (y al revés) con el mismo visor: zoom,
+  // rueda, girar e imprimir. Al cerrar se vuelve a la ficha tal como estaba:
+  // el visor de debajo se guarda (estado y dibujo) y se recupera al cerrar.
+  let DEBAJO = null;
+  window.pvVerDoc = (tipo, ref) => {
+    let fileId, titulo, sub, cifra, ficha;
+    if (tipo === 'alb') {
+      const a = (S.alb || []).find(x => x.id === String(ref)); if (!a) return toast('Albarán no encontrado', true);
+      fileId = a.file_id; titulo = a.proveedor || ''; sub = `Albarán nº ${a.numero || '—'} · ${fechaEs(a.fecha)}`;
+      cifra = a.total ? eur(a.total) : '<span class="pv-sutil">Sin importes</span>'; ficha = `pvCerrarDoc(); pvAbrirAlb('${esc(a.id)}')`;
+    } else {
+      const ls = lineas().filter(x => String(x.fileId) === String(ref)); if (!ls.length) return toast('Factura no encontrada', true);
+      const f = ls[0]; fileId = f.fileId; titulo = f.proveedor || ''; sub = `Factura ${f.numeroFactura || ''} · ${f.fecha || ''}`;
+      cifra = eur(ls.reduce((t, x) => t + num(x.importeTotal), 0)); ficha = `pvCerrarDoc(); pvAbrirFacturaDeAlb('${esc(f.fileId)}')`;
+    }
+    if ($('pv-encima')) window.pvCerrarDoc();
+    const marco = $('pv-visor'); if (marco) marco.id = 'pv-visor-debajo';
+    DEBAJO = { vis: VIS, marco };
+    VIS = { fileId: null };
+    const cont = document.createElement('div'); cont.id = 'pv-encima'; cont.className = 'pv-ficha-fondo pv-encima-fondo';
+    cont.onclick = e => { if (e.target === cont) window.pvCerrarDoc(); };
+    const tipoImp = tipo === 'alb' ? 'albaran' : 'factura';
+    cont.innerHTML = `<div class="pv-encima g-vidrio">
+      <header>${avatar(titulo)}<div><small>${esc(sub)}</small><h2>${esc(titulo)}</h2></div><strong>${cifra}</strong>
+        <button class="pv-mini" onclick="${ficha}">Ir a su ficha</button>
+        <button class="pv-boton prim" onclick="pvCerrarDoc()" title="Volver (Esc)">${I.izq}Volver</button></header>
+      <div class="pv-visor">
+        <div class="pv-visor-barra">
+          <button class="pv-mini" onclick="pvVisor('ajustar')">${I.ajustar}Ajustar</button>
+          <button class="pv-mini" onclick="pvVisor('ancho')">${I.ancho}Ancho</button>
+          <button class="pv-flecha" onclick="pvVisor('menos')" title="Alejar">${I.menos}</button>
+          <button class="pv-flecha" onclick="pvVisor('mas')" title="Acercar">${I.mas}</button>
+          <button class="pv-flecha" id="pv-visor-girar" onclick="pvVisor('girar')" title="Girar la foto">${I.girar}</button>
+          <button class="pv-mini" style="margin-left:auto" onclick="pvImprimir('${tipoImp}')">${I.imprimir}Imprimir</button>
+          <button class="pv-mini" onclick="verArchivoFactura('${esc(fileId)}')">Abrir en otra pestaña ${I.externo}</button>
+        </div>
+        <div class="pv-visor-marco" id="pv-visor"><div class="pv-vacio">Cargando…</div></div>
+      </div></div>`;
+    // El botón de girar de la ficha de debajo se aparta mientras tanto (mismo id)
+    const g = document.querySelector('#pv-ficha #pv-visor-girar, #pv-ficha-alb #pv-visor-girar'); if (g) g.id = 'pv-visor-girar-debajo';
+    document.body.appendChild(cont);
+    requestAnimationFrame(() => cont.classList.add('visible'));
+    cargarVisor(fileId);
+  };
+  window.pvCerrarDoc = () => {
+    const c = $('pv-encima'); if (!c) return;
+    const m = c.querySelector('#pv-visor'); if (m) m.id = '';
+    const g = c.querySelector('#pv-visor-girar'); if (g) g.id = '';
+    c.id = ''; c.classList.remove('visible'); setTimeout(() => c.remove(), 200);
+    if (DEBAJO) {
+      VIS = DEBAJO.vis; turnoPdf++;
+      if (DEBAJO.marco) DEBAJO.marco.id = 'pv-visor';
+      const gd = $('pv-visor-girar-debajo'); if (gd) gd.id = 'pv-visor-girar';
+      DEBAJO = null;
+    }
+  };
   window.pvFichaVehiculo = id => { if (typeof abrirFichaVehiculo === 'function') abrirFichaVehiculo(id).then(() => { const s = $('veh-sec-gastos'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }); };
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (S.albAbierto) window.pvCerrarAlb(); else if (S.abierta) window.pvCerrar(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('pv-encima')) window.pvCerrarDoc(); else if (S.albAbierto) window.pvCerrarAlb(); else if (S.abierta) window.pvCerrar(); });
 
   // ── Entrada ── (glass.js la pone en lugar de cargarFacturasProveedores)
   window.pvAbrirHolded = function () {
@@ -1116,6 +1280,7 @@
     if (!S.mes) S.mes = hoyMes();
     S.abierta = null; const c = $('pv-ficha'); if (c) c.remove();
     S.albAbierto = null; const ca = $('pv-ficha-alb'); if (ca) ca.remove();
+    if ($('pv-encima')) window.pvCerrarDoc();
     pintar();
     cargar();
   };
