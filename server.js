@@ -4770,6 +4770,29 @@ app.get('/api/facturas-proveedores/errores', requiereLogin, bloquearComercial, a
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// Imprimir desde el visor (9 dic 2026): queda en el historial quién y cuándo.
+// Sirve para facturas y albaranes (cada uno con su file_id de archivo).
+app.post('/api/facturas-proveedores/:fileId/impresion', requiereLogin, bloquearComercial, async (req, res) => {
+  const fileId = String(req.params.fileId);
+  const esAlbaran = req.body && req.body.tipo === 'albaran';
+  try {
+    const usuario = req.session.usuario.nombre || req.session.usuario.usuario;
+    let proveedor = null, nombreArchivo = null, doc = '';
+    if (esAlbaran) {
+      const { data } = await supabase.from('albaranes_proveedores').select('proveedor,numero').eq('file_id', fileId).limit(1).maybeSingle();
+      if (data) { proveedor = data.proveedor; doc = data.numero ? ' nº ' + data.numero : ''; }
+    } else {
+      const { data } = await supabase.from('facturas_proveedores_lineas').select('proveedor,numero_factura,nombre_archivo').eq('file_id', fileId).limit(1).maybeSingle();
+      if (data) { proveedor = data.proveedor; nombreArchivo = data.nombre_archivo; doc = data.numero_factura ? ' nº ' + data.numero_factura : ''; }
+    }
+    const { error } = await supabase.from('facturas_proveedores_historial').insert({
+      file_id: fileId, nombre_archivo: nombreArchivo, proveedor, campo: 'IMPRESA', valor_anterior: '', valor_nuevo: (esAlbaran ? 'Albarán' : 'Factura') + doc, usuario
+    });
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 app.get('/api/facturas-proveedores/:fileId/historial', requiereLogin, bloquearComercial, async (req, res) => {
   try {
     res.json(await facturasDatos.historialFactura(req.params.fileId));

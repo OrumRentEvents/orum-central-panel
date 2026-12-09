@@ -7185,10 +7185,14 @@ async function abrirHistorialFactura(fileId) {
     if (data.error) throw new Error(data.error);
     const historial = data.historial || [];
     if (historial.length === 0) {
-      body.innerHTML = '<p style="color:#9a988f; font-size:13px;">Todavía no se ha tocado ningún campo manual de esta factura.</p>';
+      body.innerHTML = '<p style="color:#9a988f; font-size:13px;">Todavía no se ha tocado ningún campo manual ni se ha impreso.</p>';
       return;
     }
-    body.innerHTML = historial.map(h => `
+    body.innerHTML = historial.map(h => h.campo === 'IMPRESA' ? `
+      <div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+        <div>🖨️ <strong>Impresa en papel</strong>${h.valor_nuevo ? ' · ' + h.valor_nuevo : ''}</div>
+        <div style="color:#6b6a64; font-size:12px; margin-top:2px;">${h.usuario || 'Desconocido'} · ${new Date(h.fecha).toLocaleString('es-ES')}</div>
+      </div>` : `
       <div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
         <div><strong>${NOMBRES_CAMPO_HISTORIAL[h.campo] || h.campo}</strong>: ${h.valor_anterior === '' || h.valor_anterior == null ? '<span style="color:#9a988f;">(vacío)</span>' : h.valor_anterior} → ${h.valor_nuevo}</div>
         <div style="color:#6b6a64; font-size:12px; margin-top:2px;">${h.usuario || 'Desconocido'} · ${new Date(h.fecha).toLocaleString('es-ES')}</div>

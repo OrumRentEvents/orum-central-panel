@@ -65,6 +65,7 @@
     nota: ico('<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>'),
     mas: ico('<path d="M12 5v14M5 12h14"/>'), menos: ico('<path d="M5 12h14"/>'), girar: ico('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),
     caja: ico('<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'),
+    imprimir: ico('<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'),
     ajustar: ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), ancho: ico('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>')
   };
 
@@ -378,7 +379,8 @@
             <button class="pv-flecha" onclick="pvVisor('menos')" title="Alejar">${I.menos}</button>
             <button class="pv-flecha" onclick="pvVisor('mas')" title="Acercar">${I.mas}</button>
             <button class="pv-flecha" id="pv-visor-girar" onclick="pvVisor('girar')" title="Girar la foto">${I.girar}</button>
-            <button class="pv-mini" style="margin-left:auto" onclick="verArchivoFactura('${id}')">Abrir en otra pestaña ${I.externo}</button>
+            <button class="pv-mini" style="margin-left:auto" onclick="pvImprimir('factura')" title="Imprimir la factura en papel">${I.imprimir}Imprimir</button>
+            <button class="pv-mini" onclick="verArchivoFactura('${id}')">Abrir en otra pestaña ${I.externo}</button>
           </div>
           <div class="pv-visor-marco" id="pv-visor"><div class="pv-vacio">Cargando la factura…</div></div>
         </div>
@@ -521,7 +523,8 @@
             <button class="pv-flecha" onclick="pvVisor('menos')" title="Alejar">${I.menos}</button>
             <button class="pv-flecha" onclick="pvVisor('mas')" title="Acercar">${I.mas}</button>
             <button class="pv-flecha" id="pv-visor-girar" onclick="pvVisor('girar')" title="Girar la foto">${I.girar}</button>
-            <button class="pv-mini" style="margin-left:auto" onclick="verArchivoFactura('${esc(a.file_id)}')">Abrir en otra pestaña ${I.externo}</button>
+            <button class="pv-mini" style="margin-left:auto" onclick="pvImprimir('albaran')" title="Imprimir el albarán en papel">${I.imprimir}Imprimir</button>
+            <button class="pv-mini" onclick="verArchivoFactura('${esc(a.file_id)}')">Abrir en otra pestaña ${I.externo}</button>
           </div>
           <div class="pv-visor-marco" id="pv-visor"><div class="pv-vacio">Cargando el albarán…</div></div>
         </div>
@@ -545,6 +548,7 @@
           <textarea class="pv-notas" ${ro ? 'disabled' : ''} placeholder="Cualquier aclaración sobre este albarán" onchange="pvGuardarAlb(this,'notas')">${esc(a.notas || '')}</textarea>
           <p class="pv-sutil">Subido por ${esc(a.subido_por || '—')} el ${fechaEs(a.creado_en)}${a.cruzado_por ? ' · cruzado por ' + esc(a.cruzado_por) + ' el ' + fechaEs(a.cruzado_en) : ''}</p>
           <div class="pv-ficha-pie">
+            <button class="pv-boton g-vidrio" onclick="abrirHistorialFactura('${esc(a.file_id)}')">${I.historial}Historial</button>
             ${['Direccion', 'Contabilidad'].includes(u.rol) && !f ? `<button class="pv-boton g-vidrio rojo" onclick="pvEliminarAlb('${id}')">${I.papelera}Eliminar</button>` : ''}
           </div>
         </div>
@@ -638,14 +642,36 @@
     caja.addEventListener('pointermove', e => { if (!ini) return; caja.scrollLeft = ini.l - (e.clientX - ini.x); caja.scrollTop = ini.t - (e.clientY - ini.y); });
     const fin = () => { ini = null; caja.classList.remove('arrastrando'); };
     caja.addEventListener('pointerup', fin); caja.addEventListener('pointercancel', fin);
+    // (9 dic 2026) La rueda del ratón acerca y aleja, hacia el punto del cursor.
+    caja.addEventListener('wheel', e => {
+      if (!e.deltaY) return;
+      e.preventDefault();
+      const z = Math.min(5, Math.max(0.3, VIS.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      if (z === VIS.zoom) return;
+      VIS.zoom = z;
+      const r = caja.getBoundingClientRect();
+      zoomRueda({ x: e.clientX - r.left, y: e.clientY - r.top });
+    }, { passive: false });
+  }
+  // Las fotos se repintan al momento; el PDF, al parar la rueda un instante
+  // (cada repintado vuelve a dibujar todas las páginas).
+  let esperaRueda = null, puntoRueda = null;
+  function zoomRueda(punto) {
+    const marco = $('pv-visor'); if (!marco) return;
+    if (esFoto()) return conCentro(marco, ajustarFoto, punto);
+    puntoRueda = puntoRueda || punto;
+    clearTimeout(esperaRueda);
+    esperaRueda = setTimeout(() => { const p = puntoRueda; puntoRueda = null; if (VIS.pdf) conCentro(marco, () => pintarPdf(marco), p); }, 140);
   }
   // Al acercar/alejar se mantiene a la vista la misma zona de la factura.
-  async function conCentro(marco, pintar) {
+  // Con «punto» (rueda del ratón) se mantiene fija la zona que hay bajo el cursor.
+  async function conCentro(marco, pintar, punto) {
     const c0 = marco.querySelector('.pv-img-caja');
-    const rel = c0 && c0.scrollWidth ? { x: (c0.scrollLeft + c0.clientWidth / 2) / c0.scrollWidth, y: (c0.scrollTop + c0.clientHeight / 2) / c0.scrollHeight } : null;
+    const p = punto || (c0 ? { x: c0.clientWidth / 2, y: c0.clientHeight / 2 } : null);
+    const rel = c0 && c0.scrollWidth ? { x: (c0.scrollLeft + p.x) / c0.scrollWidth, y: (c0.scrollTop + p.y) / c0.scrollHeight } : null;
     await pintar();
     const c = marco.querySelector('.pv-img-caja');
-    if (c && rel) { c.scrollLeft = rel.x * c.scrollWidth - c.clientWidth / 2; c.scrollTop = rel.y * c.scrollHeight - c.clientHeight / 2; }
+    if (c && rel) { c.scrollLeft = rel.x * c.scrollWidth - p.x; c.scrollTop = rel.y * c.scrollHeight - p.y; }
   }
   let turnoPdf = 0;
   async function pintarPdf(marco) {
@@ -718,6 +744,75 @@
     else if (accion === 'menos') VIS.zoom = Math.max(0.3, VIS.zoom / 1.25);
     else if (accion === 'girar') VIS.giro = (VIS.giro + 90) % 360;
     pintarVisor(true);
+  };
+
+  // ── Imprimir (9 dic 2026) ──
+  // Se imprime el documento tal como está girado en el visor. El PDF se pasa a
+  // imágenes con pdf.js (imprime igual en todos los navegadores); la foto se
+  // descarga de nuevo (el enlace firmado caduca al minuto). Queda apuntado en el
+  // historial quién lo mandó a imprimir y cuándo.
+  async function paginasParaImprimir() {
+    const giro = VIS.giro || 0;
+    if (VIS.pdf) {
+      const out = [];
+      for (let n = 1; n <= VIS.pdf.numPages; n++) {
+        const pag = await VIS.pdf.getPage(n);
+        const v1 = pag.getViewport({ scale: 1, rotation: giro });
+        const v = pag.getViewport({ scale: Math.min(2.5, Math.sqrt(12e6 / (v1.width * v1.height))), rotation: giro });
+        const c = document.createElement('canvas'); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        await pag.render({ canvasContext: ctx, viewport: v }).promise;
+        out.push(c.toDataURL('image/jpeg', 0.92));
+      }
+      return out;
+    }
+    const info = await infoArchivo(VIS.fileId);
+    const r = await fetch(info.url); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const blob = await r.blob();
+    if (!/^image\//.test(blob.type || info.mime || '')) return { blob }; // PDF sin pdf.js
+    const bmp = await createImageBitmap(blob);
+    const girada = giro % 180 !== 0;
+    const c = document.createElement('canvas'); c.width = girada ? bmp.height : bmp.width; c.height = girada ? bmp.width : bmp.height;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.translate(c.width / 2, c.height / 2); ctx.rotate(giro * Math.PI / 180); ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+    return [c.toDataURL('image/jpeg', 0.92)];
+  }
+  let imprimiendo = false;
+  window.pvImprimir = async tipo => {
+    if (imprimiendo || !VIS.fileId) return;
+    imprimiendo = true;
+    const fileId = VIS.fileId;
+    toast('Preparando la impresión…');
+    try {
+      const pags = await paginasParaImprimir();
+      const fr = document.createElement('iframe');
+      fr.setAttribute('aria-hidden', 'true');
+      fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+      let url = null;
+      if (Array.isArray(pags)) {
+        fr.srcdoc = `<!DOCTYPE html><html><head><title>${tipo === 'albaran' ? 'Albarán' : 'Factura'}</title><style>
+          @page { margin: 8mm; } html, body { margin: 0; padding: 0; background: #fff; }
+          .p { page-break-after: always; break-after: page; height: calc(100vh - 1px); display: flex; align-items: center; justify-content: center; }
+          .p:last-child { page-break-after: auto; break-after: auto; }
+          img { max-width: 100%; max-height: 100%; object-fit: contain; }</style></head><body>${pags.map(u => `<div class="p"><img src="${u}"></div>`).join('')}</body></html>`;
+      } else { url = URL.createObjectURL(pags.blob); fr.src = url; }
+      const quitar = () => setTimeout(() => { fr.remove(); if (url) URL.revokeObjectURL(url); }, 1000);
+      fr.onload = async () => {
+        try {
+          const imgs = [...(fr.contentDocument ? fr.contentDocument.images : [])];
+          await Promise.all(imgs.map(i => i.complete ? null : new Promise(ok => { i.onload = i.onerror = ok; })));
+          fr.contentWindow.addEventListener('afterprint', quitar);
+          fr.contentWindow.focus(); fr.contentWindow.print();
+        } catch (e) { toast('No se ha podido abrir la impresión: ' + e.message, true); fr.remove(); }
+        setTimeout(quitar, 120000);
+      };
+      document.body.appendChild(fr);
+      if (window.registrarVista) registrarVista('ficha', 'imprimir ' + (tipo === 'albaran' ? 'albarán' : 'factura') + ' de proveedor', fileId);
+      fetch('/api/facturas-proveedores/' + encodeURIComponent(fileId) + '/impresion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo }) })
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); })
+        .catch(e => toast('Se imprime, pero no se ha podido apuntar en el historial: ' + e.message, true));
+    } catch (e) { toast('No se ha podido preparar la impresión: ' + e.message, true); }
+    finally { imprimiendo = false; }
   };
   let esperaResize = null;
   window.addEventListener('resize', () => {
