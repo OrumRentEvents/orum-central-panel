@@ -259,6 +259,7 @@ html.glass.oscuro .pv-grafica .pv-b:hover, html.glass.oscuro .pv-grafica .pv-b.s
 .pv-marca { display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--g-suave); }
 .pv-marca svg { width: 14px !important; height: 14px !important; }
 .pv-marca.dup { color: #B03A2E; }
+.pv-marca.abono { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: rgba(176,58,46,.10); color: #B03A2E; vertical-align: 1px; }
 .pv-pend.hay.k-duplicadas .pv-pend-ico { background: #FBE3DF; color: #B03A2E; }
 .pv-visor-barra { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 .pv-visor-barra .pv-flecha { width: 30px; height: 30px; border: 1px solid var(--g-linea); background: var(--g-campo); }

@@ -2583,7 +2583,7 @@ function fechaClave(fecha) {
 }
 function claveSinProveedor(numero, fecha, total) {
   const k = claveFacturaProveedor('', numero, fecha);
-  const f = fechaClave(fecha), t = Number(total);
+  const f = fechaClave(fecha), t = Math.abs(Number(total)); // abonos: en el listado van en negativo
   if (!k || !f || !isFinite(t) || !t) return null;
   const n = k.split('|')[1];
   if (n.length < 4) return null; // tickets «12», «105»: demasiado comunes

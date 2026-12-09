@@ -255,7 +255,7 @@
     const w = webDe(n);
     return `<span class="pv-avatar" style="--c:${colorDe(n)}">${esc(iniciales(n))}${w ? `<img src="https://icons.duckduckgo.com/ip3/${encodeURIComponent(w)}.ico" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
   };
-  const marcas = f => (esDuplicada(f) ? `<span class="pv-marca dup" title="Posible duplicada">${I.copia}</span>` : '') + (f.notas ? `<span class="pv-marca" title="${esc(f.notas)}">${I.nota}</span>` : '');
+  const marcas = f => (f.rectificativa ? '<span class="pv-marca abono" title="Devolución / abono: resta en los totales">Devolución</span>' : '') + (esDuplicada(f) ? `<span class="pv-marca dup" title="Posible duplicada">${I.copia}</span>` : '') + (f.notas ? `<span class="pv-marca" title="${esc(f.notas)}">${I.nota}</span>` : '');
   const pildora = f => { const e = estado(f); return `<span class="pv-estado e-${e.k}">${e.n}</span>`; };
   function filaCompacta(f) {
     return `<button class="pv-fila-c" onclick="pvAbrir('${esc(f.fileId)}')">${avatar(f.proveedor)}
