@@ -7,6 +7,9 @@
 // 14 dic 2026: botón ✓ Completada en un clic, crear tarea grande desde «Pertenece a», adjuntos,
 // facturas de proveedor asociadas (coste real = compras + horas × €/hora + otros gastos) y móvil
 // (una columna cada vez con pestañas de fase; misma pantalla en /tareas para la app).
+// 14 dic 2026 (2): varias áreas y responsables (chips), subtarea rápida (escribir + Enter),
+// el tablero no enseña las tareas grandes (solo sus subtareas), tareas grandes plegables,
+// la nueva sale arriba de su columna y las fases del resumen filtran al pulsarlas.
 ORUMPantallas.definir('tareas', `
 <div class="cab">
   <div class="cab-top">
@@ -32,7 +35,7 @@ ORUMPantallas.definir('tareas', `
 <div id="tr-modal" class="oculto"><div class="velo" data-cerrar="1"></div><div class="ventana" id="tr-ventana"></div></div>
 <div id="toast"></div>`, function (raiz, document, setInterval, PARAMS, OPCIONES, CAPA) {
 
-var D = null, colMovil = 'pendiente', vista = 'tablero', orden = { campo: 'fecha_limite', asc: true }, abierta = null, arrastrando = null;
+var D = null, filtroEstado = '', filtroAviso = '', plegadas = leerPlegadas(), colMovil = 'pendiente', vista = 'tablero', orden = { campo: 'fecha_limite', asc: true }, abierta = null, arrastrando = null;
 var COLS = ['pendiente', 'en_curso', 'revision', 'bloqueada', 'hecha'];
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -48,6 +51,19 @@ function api(metodo, url, cuerpo) {
 }
 function $(id) { return document.getElementById(id); }
 var esMovil = function () { return window.matchMedia('(max-width: 700px)').matches; };
+function leerPlegadas() { try { return JSON.parse(localStorage.getItem('orum_tareas_plegadas') || '[]'); } catch (e) { return []; } }
+function guardarPlegadas() { try { localStorage.setItem('orum_tareas_plegadas', JSON.stringify(plegadas)); } catch (e) {} }
+var esGrande = function (t) { return !t.padre_id && t.progreso && t.progreso.subtareas > 0; };
+var respDe = function (t) { return t.responsables && t.responsables.length ? t.responsables : (t.responsable ? [t.responsable] : []); };
+var areasDe = function (t) { return t.areas && t.areas.length ? t.areas : (t.area ? [t.area] : []); };
+function htmlAreas(t) { return areasDe(t).map(function (a) { return '<span class="area a-' + a + '">' + esc(D.areas[a] || a) + '</span>'; }).join(''); }
+// Selector de varias opciones con chips (áreas, responsables)
+function htmlChips(id, opciones, elegidos, desactivado) {
+  return '<div class="chips" id="' + id + '">' + opciones.map(function (o) {
+    return '<button type="button" class="chip' + (elegidos.indexOf(o.v) >= 0 ? ' on' : '') + (o.cls ? ' ' + o.cls : '') + '" data-v="' + esc(o.v) + '"' + (desactivado ? ' disabled' : '') + '>' + esc(o.t) + '</button>';
+  }).join('') + '</div>';
+}
+function leerChips(id) { return [].map.call($(id).querySelectorAll('.chip.on'), function (b) { return b.getAttribute('data-v'); }); }
 var costeDe = function (t) { return Number(t.coste_total != null ? t.coste_total : t.coste_real || 0); };
 function tamano(b) { return b > 1048576 ? (b / 1048576).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
 // Entrada en la página suelta (/tareas, app móvil): sesión o la llave del dispositivo
@@ -92,11 +108,13 @@ function filtradas() {
   return D.tareas.filter(function (t) {
     if (grande && t.id !== grande && t.padre_id !== grande) return false;
     if (txt && (t.titulo + ' ' + (t.descripcion || '') + ' ' + (t.responsable_nombre || '')).toLowerCase().indexOf(txt) < 0) return false;
-    if (resp === '__yo' && t.responsable !== D.yo) return false;
-    if (resp === '__nadie' && t.responsable) return false;
-    if (resp && resp.indexOf('__') !== 0 && t.responsable !== resp) return false;
-    if (area && t.area !== area) return false;
+    var rs = respDe(t);
+    if (resp === '__yo' && rs.indexOf(D.yo) < 0) return false;
+    if (resp === '__nadie' && rs.length) return false;
+    if (resp && resp.indexOf('__') !== 0 && rs.indexOf(resp) < 0) return false;
+    if (area && areasDe(t).indexOf(area) < 0) return false;
     if (soloAviso && !t.aviso) return false;
+    if (filtroAviso && t.aviso !== filtroAviso) return false;
     return true;
   });
 }
@@ -106,21 +124,25 @@ function pintarResumen(lista) {
   var r = { por: {}, venc: 0, pronto: 0, cp: 0, cr: 0, he: 0, hr: 0 };
   COLS.forEach(function (c) { r.por[c] = 0; });
   lista.forEach(function (t) {
-    r.por[t.estado]++; if (t.aviso === 'vencida') r.venc++; else if (t.aviso === 'pronto') r.pronto++;
+    if (!esGrande(t)) r.por[t.estado]++;
+    if (t.aviso === 'vencida') r.venc++; else if (t.aviso === 'pronto') r.pronto++;
     r.cp += Number(t.coste_previsto || 0); r.cr += costeDe(t); r.he += Number(t.horas_estimadas || 0); r.hr += Number(t.horas_reales || 0);
   });
   var pasado = r.cp && r.cr > r.cp;
-  $('tr-resumen').innerHTML = COLS.map(function (c) { return '<div class="kpi f-' + c + '"><span>' + esc(D.estados[c]) + '</span><b>' + r.por[c] + '</b></div>'; }).join('') +
-    '<div class="kpi rojo' + (r.venc ? ' activo' : '') + '"><span>Vencidas</span><b>' + r.venc + '</b></div>' +
-    '<div class="kpi ambar' + (r.pronto ? ' activo' : '') + '"><span>Vencen en 3 días</span><b>' + r.pronto + '</b></div>' +
+  // Las fases y los avisos se pulsan para ver solo esas tareas (otra vez para quitar el filtro)
+  $('tr-resumen').innerHTML = COLS.map(function (c) { return '<button type="button" class="kpi clic f-' + c + (filtroEstado === c ? ' elegido' : '') + '" data-fase="' + c + '" title="Ver solo ' + esc(D.estados[c]) + '"><span>' + esc(D.estados[c]) + '</span><b>' + r.por[c] + '</b></button>'; }).join('') +
+    '<button type="button" class="kpi clic rojo' + (r.venc ? ' activo' : '') + (filtroAviso === 'vencida' ? ' elegido' : '') + '" data-aviso="vencida"><span>Vencidas</span><b>' + r.venc + '</b></button>' +
+    '<button type="button" class="kpi clic ambar' + (r.pronto ? ' activo' : '') + (filtroAviso === 'pronto' ? ' elegido' : '') + '" data-aviso="pronto"><span>Vencen en 3 días</span><b>' + r.pronto + '</b></button>' +
     '<div class="kpi ancho' + (pasado ? ' pasado' : '') + '"><span>Coste real / previsto</span><b>' + euros(r.cr) + ' <small>/ ' + euros(r.cp) + '</small></b></div>' +
     '<div class="kpi ancho"><span>Horas reales / estimadas</span><b>' + horas(r.hr) + ' <small>/ ' + horas(r.he) + '</small></b></div>';
 }
 
 // ── Tablero ──
 function pintar() {
-  var lista = filtradas();
-  pintarResumen(lista);
+  var todas = filtradas();
+  pintarResumen(todas);
+  var lista = filtroEstado ? todas.filter(function (t) { return t.estado === filtroEstado || (vista === 'grandes' && esGrande(t)); }) : todas;
+  if (filtroEstado) colMovil = filtroEstado;
   $('tr-cuerpo').className = 'cuerpo vista-' + vista; // no «tablero»: es la clase de la rejilla de columnas
   $('tr-cuerpo').innerHTML = vista === 'lista' ? htmlLista(lista) : vista === 'grandes' ? htmlGrandes(lista) : htmlTablero(lista);
 }
@@ -132,12 +154,12 @@ function htmlTarjeta(t) {
   var ch = t.checklist || [], hechos = ch.filter(function (x) { return x.hecho; }).length;
   return '<div class="tarjeta p-' + t.prioridad + (t.aviso ? ' av-' + t.aviso : '') + '" data-id="' + t.id + '"' + (D.permisos.editar ? ' draggable="true"' : '') + '>' +
     (D.permisos.editar ? btnCompletar(t) : '') +
-    '<div class="t-etqs"><span class="area a-' + t.area + '">' + esc(D.areas[t.area]) + '</span>' + (t.prioridad === 'alta' || t.prioridad === 'urgente' ? '<span class="prio ' + t.prioridad + '">' + esc(D.prioridades[t.prioridad]) + '</span>' : '') + '</div>' +
+    '<div class="t-etqs">' + htmlAreas(t) + (t.prioridad === 'alta' || t.prioridad === 'urgente' ? '<span class="prio ' + t.prioridad + '">' + esc(D.prioridades[t.prioridad]) + '</span>' : '') + '</div>' +
     (t.padre_titulo ? '<div class="t-padre" title="Subtarea de">↳ ' + esc(t.padre_titulo) + '</div>' : '') +
     '<div class="t-tit">' + esc(t.titulo) + '</div>' +
     (t.progreso && t.progreso.subtareas ? htmlBarra(t.progreso, true) : '') +
     '<div class="t-pie">' +
-      (t.responsable ? '<span class="avatar" title="' + esc(t.responsable_nombre) + '">' + esc(iniciales(t.responsable_nombre)) + '</span><span class="resp">' + esc(t.responsable_nombre) + '</span>' : '<span class="resp gris">Sin responsable</span>') +
+      (respDe(t).length ? '<span class="avatares">' + (t.responsables_nombres || [t.responsable_nombre]).slice(0, 4).map(function (n) { return '<span class="avatar" title="' + esc(n) + '">' + esc(iniciales(n)) + '</span>'; }).join('') + '</span><span class="resp">' + esc(respDe(t).length > 1 ? respDe(t).length + ' responsables' : t.responsable_nombre) + '</span>' : '<span class="resp gris">Sin responsable</span>') +
       '<span class="esp"></span>' + etiquetaFecha(t) +
     '</div>' +
     ((ch.length || t.comentarios || t.coste_previsto || costeDe(t) || t.n_adjuntos || t.n_facturas) ? '<div class="t-meta">' +
@@ -154,12 +176,15 @@ function btnCompletar(t) {
   return '<button type="button" class="ok-btn' + (hecha ? ' on' : '') + '" data-completar="' + t.id + '" title="' + (hecha ? 'Hecha · pulsa para reabrirla' : 'Marcar como completada') + '" aria-label="' + (hecha ? 'Reabrir' : 'Completada') + '">✓</button>';
 }
 function htmlTablero(lista) {
+  // Las tareas grandes no salen en el tablero: salen sus subtareas (la grande, en «Por tarea grande»)
+  lista = lista.filter(function (t) { return !esGrande(t); });
+  var cols = filtroEstado ? [filtroEstado] : COLS;
   // En el móvil, una columna cada vez: se elige con las pestañas de fase
   var pest = '<div class="fases-movil">' + COLS.map(function (c) {
     var n = lista.filter(function (t) { return t.estado === c; }).length;
     return '<button type="button" data-colmovil="' + c + '" class="f-' + c + (c === colMovil ? ' on' : '') + '">' + esc(D.estados[c]) + ' <b>' + n + '</b></button>';
   }).join('') + '</div>';
-  return pest + '<div class="tablero">' + COLS.map(function (c) {
+  return pest + '<div class="tablero' + (filtroEstado ? ' una' : '') + '">' + cols.map(function (c) {
     var col = lista.filter(function (t) { return t.estado === c; }).sort(function (a, b) { return a.orden - b.orden || a.id - b.id; });
     return '<div class="columna f-' + c + (c === colMovil ? ' movil-on' : '') + '" data-col="' + c + '"><div class="col-cab"><span>' + esc(D.estados[c]) + '</span><b>' + col.length + '</b>' +
       (D.permisos.editar ? '<button type="button" class="col-mas" data-nueva="' + c + '" title="Añadir tarea en ' + esc(D.estados[c]) + '">+</button>' : '') + '</div>' +
@@ -177,24 +202,43 @@ function htmlGrandes(lista) {
   var ids = {}; lista.forEach(function (t) { ids[t.id] = true; });
   var gs = grandes().filter(function (g) { return ids[g.id] || lista.some(function (t) { return t.padre_id === g.id; }); });
   var sueltas = lista.filter(function (t) { return !t.padre_id && !(t.progreso && t.progreso.subtareas); }).length;
-  var h = '<div class="nota">Una <b>tarea grande</b> agrupa tareas más pequeñas. Para crear una, abre cualquier tarea y pulsa <b>+ Añadir subtarea</b>, o elige su tarea grande en «Pertenece a».</div>';
+  var h = '<div class="g-barra-sup"><div class="nota">Una <b>tarea grande</b> agrupa tareas más pequeñas. Escribe una subtarea debajo de cualquiera y pulsa Enter, o elige su tarea grande en «Pertenece a».</div>' +
+    (gs.length ? '<button type="button" class="g-todas" data-plegar-todas="1">Contraer todas</button><button type="button" class="g-todas" data-plegar-todas="0">Expandir todas</button>' : '') + '</div>';
   if (!gs.length) return h + '<div class="vacio">Todavía no hay tareas grandes con subtareas.</div>';
   h += gs.map(function (g) {
     var p = g.progreso, hijas = lista.filter(function (t) { return t.padre_id === g.id; }).sort(function (a, b) { return COLS.indexOf(a.estado) - COLS.indexOf(b.estado) || a.orden - b.orden; });
     var pasado = p.coste_previsto && p.coste_real > p.coste_previsto;
-    return '<div class="grande' + (g.aviso ? ' av-' + g.aviso : '') + '">' +
-      '<div class="g-cab" data-abrir="' + g.id + '"><div class="g-tit"><span class="area a-' + g.area + '">' + esc(D.areas[g.area]) + '</span> <b>' + esc(g.titulo) + '</b></div>' +
+    var plegada = plegadas.indexOf(g.id) >= 0;
+    return '<div class="grande' + (plegada ? ' plegada' : '') + (g.aviso ? ' av-' + g.aviso : '') + '">' +
+      '<div class="g-cab"><button type="button" class="g-plegar" data-plegar="' + g.id + '" title="' + (plegada ? 'Expandir' : 'Contraer') + '">' + (plegada ? '▸' : '▾') + '</button><div class="g-tit" data-abrir="' + g.id + '">' + htmlAreas(g) + ' <b>' + esc(g.titulo) + '</b></div>' +
         '<div class="g-datos">' + (g.responsable_nombre ? esc(g.responsable_nombre) + ' · ' : '') + '<span class="fase f-' + g.estado + '">' + esc(D.estados[g.estado]) + '</span>' + (g.fecha_limite ? ' · ' + etiquetaFecha(g) : '') + '</div></div>' +
       htmlBarra(p) +
       '<div class="g-totales"><span>Horas: <b>' + horas(p.horas_reales) + '</b> de ' + horas(p.horas_estimadas) + '</span><span class="' + (pasado ? 'pasado' : '') + '">Coste: <b>' + euros(p.coste_real) + '</b> de ' + euros(p.coste_previsto) + '</span>' +
         COLS.map(function (c) { return p.por_estado[c] ? '<span class="g-fase f-' + c + '"><i></i>' + esc(D.estados[c]) + ' ' + p.por_estado[c] + '</span>' : ''; }).join('') + '</div>' +
-      '<div class="g-hijas">' + hijas.map(htmlHija).join('') + '</div>' +
-      (D.permisos.editar ? '<button type="button" class="g-mas" data-subtarea="' + g.id + '">+ Añadir subtarea</button>' : '') +
+      (plegada ? '' : '<div class="g-hijas">' + hijas.map(htmlHija).join('') + '</div>' +
+        (D.permisos.editar ? htmlRapida(g.id) : '')) +
     '</div>';
   }).join('');
   if (sueltas) h += '<div class="gris sueltas">Hay ' + sueltas + ' tarea' + (sueltas === 1 ? '' : 's') + ' sin subtareas: se ven en Tablero y Lista.</div>';
   return h;
 }
+// Subtarea rápida: escribir y Enter (hereda áreas y responsables de la tarea grande)
+function htmlRapida(padreId) {
+  return '<div class="rapida"><input type="text" data-rapida="' + padreId + '" placeholder="+ Añadir subtarea: escribe y pulsa Enter" maxlength="200"><button type="button" data-rapida-btn="' + padreId + '">Añadir</button></div>';
+}
+function crearRapida(padreId, input) {
+  var txt = input.value.trim(); if (!txt) return Promise.resolve();
+  var p = D.tareas.find(function (x) { return x.id === padreId; }) || {};
+  input.disabled = true;
+  return api('POST', '/api/tareas', { titulo: txt, padre_id: padreId, areas: areasDe(p), responsables: respDe(p), prioridad: 'media', estado: 'pendiente' })
+    .then(function () { input.value = ''; toast('Subtarea añadida'); return cargar(); })
+    .catch(function (e) { toast(e.message); })
+    .then(function () { input.disabled = false; });
+}
+raiz.addEventListener('keydown', function (e) {
+  var i = e.target.closest && e.target.closest('[data-rapida]');
+  if (i && e.key === 'Enter') { e.preventDefault(); var id = Number(i.getAttribute('data-rapida')); crearRapida(id, i).then(function () { var n = raiz.querySelector('[data-rapida="' + id + '"]'); if (n) n.focus(); }); }
+});
 function htmlHija(t) {
   return '<div class="g-hija' + (t.aviso ? ' av-' + t.aviso : '') + (t.estado === 'hecha' ? ' hecha' : '') + '" data-abrir="' + t.id + '">' + (D.permisos.editar ? btnCompletar(t) : '<span class="punto f-' + t.estado + '"></span>') + '<span class="h-tit">' + esc(t.titulo) + '</span>' +
     '<span class="h-resp">' + esc(t.responsable_nombre || 'Sin responsable') + '</span><span class="fase f-' + t.estado + '">' + esc(D.estados[t.estado]) + '</span>' + (etiquetaFecha(t) || '<span class="fecha vacia">—</span>') + '</div>';
@@ -216,7 +260,7 @@ function htmlLista(lista) {
   return '<div class="tabla-caja"><table class="tabla"><thead><tr>' + th('titulo', 'Tarea') + th('padre_titulo', 'Tarea grande') + th('area', 'Área') + th('responsable_nombre', 'Responsable') + th('prioridad', 'Prioridad') + th('estado', 'Fase') + th('fecha_limite', 'Fecha límite') +
     th('horas_reales', 'Horas (real / est.)', 'num') + th('coste_total', 'Coste (real / prev.)', 'num') + '</tr></thead><tbody>' +
     lista.map(function (t) {
-      return '<tr data-id="' + t.id + '" class="' + (t.aviso ? 'av-' + t.aviso : '') + '"><td class="tit">' + (D.permisos.editar ? btnCompletar(t) : '') + esc(t.titulo) + (t.progreso && t.progreso.subtareas ? ' <span class="gris">· ' + t.progreso.porcentaje + '% (' + t.progreso.hechas + '/' + t.progreso.total + ')</span>' : '') + '</td><td class="gris">' + esc(t.padre_titulo || '') + '</td><td><span class="area a-' + t.area + '">' + esc(D.areas[t.area]) + '</span></td>' +
+      return '<tr data-id="' + t.id + '" class="' + (t.aviso ? 'av-' + t.aviso : '') + '"><td class="tit">' + (D.permisos.editar ? btnCompletar(t) : '') + esc(t.titulo) + (t.progreso && t.progreso.subtareas ? ' <span class="gris">· ' + t.progreso.porcentaje + '% (' + t.progreso.hechas + '/' + t.progreso.total + ')</span>' : '') + '</td><td class="gris">' + esc(t.padre_titulo || '') + '</td><td>' + htmlAreas(t) + '</td>' +
         '<td>' + esc(t.responsable_nombre || '—') + '</td><td><span class="prio ' + t.prioridad + '">' + esc(D.prioridades[t.prioridad]) + '</span></td>' +
         '<td><span class="fase f-' + t.estado + '">' + esc(D.estados[t.estado]) + '</span></td><td>' + (etiquetaFecha(t) || '—') + '</td>' +
         '<td class="num">' + (t.horas_reales != null || t.horas_estimadas != null ? horas(t.horas_reales) + ' / ' + horas(t.horas_estimadas) : '—') + '</td>' +
@@ -281,7 +325,17 @@ raiz.addEventListener('drop', function (e) {
 raiz.addEventListener('click', function (e) {
   var b;
   if ((b = e.target.closest('[data-completar]'))) { e.stopPropagation(); return completar(Number(b.getAttribute('data-completar'))); }
-  if ((b = e.target.closest('[data-colmovil]'))) { colMovil = b.getAttribute('data-colmovil'); return pintar(); }
+  if ((b = e.target.closest('[data-colmovil]'))) { colMovil = b.getAttribute('data-colmovil'); if (filtroEstado) filtroEstado = colMovil; return pintar(); }
+  if ((b = e.target.closest('[data-fase]'))) { var f = b.getAttribute('data-fase'); filtroEstado = filtroEstado === f ? '' : f; return pintar(); }
+  if ((b = e.target.closest('[data-aviso]'))) { var a = b.getAttribute('data-aviso'); filtroAviso = filtroAviso === a ? '' : a; return pintar(); }
+  if ((b = e.target.closest('[data-plegar]'))) {
+    var gid = Number(b.getAttribute('data-plegar'));
+    plegadas = plegadas.indexOf(gid) >= 0 ? plegadas.filter(function (x) { return x !== gid; }) : plegadas.concat(gid);
+    guardarPlegadas(); return pintar();
+  }
+  if ((b = e.target.closest('[data-plegar-todas]'))) { plegadas = b.getAttribute('data-plegar-todas') === '1' ? grandes().map(function (g) { return g.id; }) : []; guardarPlegadas(); return pintar(); }
+  if ((b = e.target.closest('[data-rapida-btn]'))) { var idr = b.getAttribute('data-rapida-btn'); return crearRapida(Number(idr), raiz.querySelector('[data-rapida="' + idr + '"]')); }
+  if (e.target.closest('[data-rapida]')) return;
   if ((b = e.target.closest('[data-vista]'))) {
     vista = b.getAttribute('data-vista');
     [].forEach.call(raiz.querySelectorAll('#tr-tabs button'), function (x) { x.classList.toggle('on', x === b); });
@@ -321,7 +375,7 @@ function cerrar() { modal.classList.add('oculto'); abierta = null; }
 function opciones(obj, sel) { return Object.keys(obj).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(obj[k]) + '</option>'; }).join(''); }
 function abrirNueva(estado, padreId) {
   var padre = padreId && D.tareas.find(function (x) { return x.id === padreId; });
-  abierta = { id: null, titulo: '', descripcion: '', area: padre ? padre.area : 'administracion', prioridad: 'media', estado: estado || 'pendiente', responsable: D.yo, checklist: [], padre_id: padre ? padre.id : null };
+  abierta = { id: null, titulo: '', descripcion: '', areas: padre ? areasDe(padre) : ['administracion'], prioridad: 'media', estado: estado || 'pendiente', responsables: padre ? respDe(padre) : [D.yo], checklist: [], padre_id: padre ? padre.id : null };
   pintarFicha();
 }
 function abrir(id) {
@@ -334,7 +388,8 @@ function abrir(id) {
 }
 function pintarFicha() {
   var t = abierta, ed = D.permisos.editar, dis = ed ? '' : ' disabled';
-  var resp = '<option value="">Sin responsable</option>' + D.usuarios.map(function (u) { return '<option value="' + esc(u.usuario) + '"' + (u.usuario === t.responsable ? ' selected' : '') + '>' + esc(u.nombre) + '</option>'; }).join('');
+  var chipsAreas = htmlChips('f-areas', Object.keys(D.areas).map(function (k) { return { v: k, t: D.areas[k] }; }), areasDe(t), !ed);
+  var chipsResp = htmlChips('f-resps', D.usuarios.map(function (u) { return { v: u.usuario, t: u.nombre }; }), respDe(t), !ed);
   var v = function (n) { return n == null ? '' : String(n).replace('.', ','); };
   var hijas = t.id ? D.tareas.filter(function (x) { return x.padre_id === t.id; }) : [];
   // Pertenece a: solo tareas que no son subtareas; si esta tiene subtareas, no puede colgar de otra
@@ -346,8 +401,8 @@ function pintarFicha() {
       '<input id="f-titulo" class="titulo" type="text" maxlength="200" placeholder="Título de la tarea" value="' + esc(t.titulo) + '"' + dis + '>' +
       '<div class="rejilla">' +
         '<label>Fase<select id="f-estado"' + dis + '>' + opciones(D.estados, t.estado) + '</select></label>' +
-        '<label>Área<select id="f-area"' + dis + '>' + opciones(D.areas, t.area) + '</select></label>' +
-        '<label>Responsable<select id="f-resp"' + dis + '>' + resp + '</select></label>' +
+        '<div class="doble campo-chips"><span class="lbl">Áreas <small>(una o varias)</small></span>' + chipsAreas + '</div>' +
+        '<div class="doble campo-chips"><span class="lbl">Responsables <small>(uno o varios)</small></span>' + chipsResp + '</div>' +
         '<label>Prioridad<select id="f-prio"' + dis + '>' + opciones(D.prioridades, t.prioridad) + '</select></label>' +
         '<label>Fecha límite<input id="f-fecha" type="date" value="' + esc(t.fecha_limite || '') + '"' + dis + '></label>' +
         '<label>Horas estimadas<input id="f-he" type="text" inputmode="decimal" value="' + v(t.horas_estimadas) + '"' + dis + '></label>' +
@@ -360,7 +415,7 @@ function pintarFicha() {
       (t.id && !t.padre_id ? '<div class="bloque"><div class="sub">Subtareas' + (hijas.length ? '' : ' <span>· conviértela en tarea grande añadiéndole tareas más pequeñas</span>') + '</div>' +
         (hijas.length ? htmlBarra(t.progreso) + '<div class="g-hijas">' + hijas.sort(function (a, b) { return COLS.indexOf(a.estado) - COLS.indexOf(b.estado); }).map(htmlHija).join('') + '</div>' +
           '<div class="gris">Total con subtareas: ' + horas(t.progreso.horas_reales) + ' de ' + horas(t.progreso.horas_estimadas) + ' · coste real ' + euros(t.progreso.coste_real) + ' de ' + euros(t.progreso.coste_previsto) + ' previsto</div>' : '') +
-        (ed ? '<button type="button" class="g-mas" id="f-sub-add">+ Añadir subtarea</button>' : '') + '</div>' : '') +
+        (ed ? htmlRapida(t.id) + '<button type="button" class="enlace" id="f-sub-add">o crear subtarea con todos los datos…</button>' : '') + '</div>' : '') +
       (t.id ? '<div class="bloque coste-caja" id="f-coste">' + htmlCoste(t.coste) + '</div>' : '') +
       '<label class="bloque">Descripción<textarea id="f-desc" rows="3" placeholder="Detalles, enlaces, notas…"' + dis + '>' + esc(t.descripcion || '') + '</textarea></label>' +
       '<div class="bloque"><div class="sub">Checklist <span id="f-ch-prog"></span></div><div id="f-check"></div>' +
@@ -393,6 +448,17 @@ function pintarFicha() {
     if ($('f-com-add')) $('f-com-add').onclick = comentar;
     if ($('f-archivar')) $('f-archivar').onclick = archivar;
     if ($('f-sub-add')) $('f-sub-add').onclick = function () { abrirNueva('pendiente', abierta.id); };
+    // Chips: pulsar para marcar o desmarcar (área: al menos una)
+    [].forEach.call($('tr-ventana').querySelectorAll('.chips .chip'), function (c) { c.onclick = function () {
+      if (c.classList.contains('on') && c.parentNode.id === 'f-areas' && c.parentNode.querySelectorAll('.chip.on').length === 1) return toast('Deja al menos un área');
+      c.classList.toggle('on');
+    }; });
+    var rap = $('tr-ventana').querySelector('[data-rapida]');
+    if (rap) {
+      var crearEnFicha = function () { var id = abierta.id; crearRapida(id, rap).then(function () { if (abierta && abierta.id === id) { abrir(id); setTimeout(function () { var n = $('tr-ventana').querySelector('[data-rapida]'); if (n) n.focus(); }, 60); } }); };
+      rap.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); crearEnFicha(); } };
+      $('tr-ventana').querySelector('[data-rapida-btn]').onclick = crearEnFicha;
+    }
     if ($('f-completar')) $('f-completar').onclick = function () { this.disabled = true; completar(abierta.id, true); };
     $('f-padre').onchange = function () { var n = this.value === '__nueva'; $('f-padre-nueva').classList.toggle('oculto', !n); if (n) $('f-padre-txt').focus(); };
     $('f-padre-crear').onclick = crearPadre;
@@ -413,7 +479,7 @@ function crearPadre() {
   var txt = $('f-padre-txt').value.trim();
   if (!txt) return toast('Escribe el nombre de la tarea grande');
   $('f-padre-crear').disabled = true;
-  api('POST', '/api/tareas', { titulo: txt, area: $('f-area').value, responsable: $('f-resp').value, prioridad: 'media', estado: 'en_curso' }).then(function (d) {
+  api('POST', '/api/tareas', { titulo: txt, areas: leerChips('f-areas'), responsables: leerChips('f-resps'), prioridad: 'media', estado: 'en_curso' }).then(function (d) {
     var t = d.tarea;
     D.tareas.push(Object.assign({ progreso: { subtareas: 0, hechas: 0, total: 0, porcentaje: 0, por_estado: {} }, comentarios: 0 }, t));
     var sel = $('f-padre'), op = document.createElement('option');
@@ -517,7 +583,7 @@ function pintarSeguimiento(filas) {
 }
 function leerFicha() {
   return {
-    titulo: $('f-titulo').value, estado: $('f-estado').value, area: $('f-area').value, responsable: $('f-resp').value, prioridad: $('f-prio').value,
+    titulo: $('f-titulo').value, estado: $('f-estado').value, areas: leerChips('f-areas'), responsables: leerChips('f-resps'), prioridad: $('f-prio').value,
     fecha_limite: $('f-fecha').value, horas_estimadas: $('f-he').value, horas_reales: $('f-hr').value, coste_previsto: $('f-cp').value, coste_real: $('f-cr').value,
     descripcion: $('f-desc').value, checklist: abierta.checklist || [], padre_id: $('f-padre').value === '__nueva' ? (abierta.padre_id || '') : $('f-padre').value, precio_hora: $('f-ph').value
   };
@@ -525,6 +591,7 @@ function leerFicha() {
 function guardar() {
   var b = $('f-guardar'), datos = leerFicha();
   if (!datos.titulo.trim()) return toast('Escribe el título de la tarea');
+  if (!datos.areas.length) return toast('Elige al menos un área');
   b.disabled = true;
   (abierta.id ? api('PUT', '/api/tareas/' + abierta.id, datos) : api('POST', '/api/tareas', datos))
     .then(function () { toast(abierta.id ? 'Guardada' : 'Tarea creada'); cerrar(); cargar(); })

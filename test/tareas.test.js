@@ -94,3 +94,16 @@ test('costeTarea: compras + horas × €/hora + otros gastos', () => {
   assert.equal(t.costeTarea({}, 0).total, 0);
   assert.equal(t.datosTarea({ precio_hora: '18,5' }, null).cambios.precio_hora, 18.5);
 });
+
+test('varias áreas y responsables: listas validadas, el primero en area/responsable', () => {
+  const validos = new Set(['leo', 'sergio']);
+  const { cambios } = t.datosTarea({ areas: ['naves', 'mantenimiento', 'naves'], responsables: ['sergio', 'leo'] }, validos);
+  assert.deepEqual(cambios.areas, ['naves', 'mantenimiento']); assert.equal(cambios.area, 'naves');
+  assert.deepEqual(cambios.responsables, ['sergio', 'leo']); assert.equal(cambios.responsable, 'sergio');
+  assert.ok(t.datosTarea({ areas: [] }, validos).error);
+  assert.ok(t.datosTarea({ responsables: ['pepe'] }, validos).error);
+  assert.deepEqual(t.datosTarea({ responsables: [] }, validos).cambios.responsables, []);
+  assert.deepEqual(t.datosTarea({ area: 'comercial' }, validos).cambios.areas, ['comercial']);
+  assert.ok(t.puedeArchivar({ creado_por: 'x', responsables: ['ana', 'leo'] }, leo));
+  assert.deepEqual(t.responsablesDe({ responsable: 'leo' }), ['leo']);
+});

@@ -80,3 +80,13 @@ create table if not exists tareas_facturas (
 create index if not exists tareas_facturas_file on tareas_facturas (file_id);
 alter table tareas_facturas enable row level security;
 insert into storage.buckets (id, name, public) values ('tareas-adjuntos', 'tareas-adjuntos', false) on conflict (id) do nothing;
+
+-- Varias áreas y responsables (14 dic 2026, Sergio) + área Mantenimiento.
+-- «area» y «responsable» quedan como el primero de cada lista.
+alter table tareas drop constraint if exists tareas_area_check;
+alter table tareas add constraint tareas_area_check check (area in ('comercial', 'almacen', 'administracion', 'naves', 'sistemas', 'mantenimiento'));
+alter table tareas add column if not exists areas text[] not null default '{}';
+alter table tareas add column if not exists responsables text[] not null default '{}';
+update tareas set areas = array[area] where areas = '{}';
+update tareas set responsables = array[responsable] where responsable is not null and responsables = '{}';
+create index if not exists tareas_responsables on tareas using gin (responsables);
