@@ -283,3 +283,15 @@
 .mod-tareas .rapida button { border: none; background: var(--s-oro, #b8956a); color: #fff; border-radius: 8px; padding: 0 12px; font-size: 13px; font-weight: 600; cursor: pointer }
 .mod-tareas .enlace { border: none; background: none; color: var(--s-suave, #6b6a64); font-size: 12px; text-decoration: underline; cursor: pointer; margin-top: 6px; padding: 0 }
 @media (max-width: 700px) { .mod-tareas .rapida input { font-size: 16px } .mod-tareas .chip { padding: 7px 12px; font-size: 14px } }
+/* Subir factura nueva desde la tarea */
+.mod-tareas .fact-subir { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px }
+.mod-tareas .fact-subir label.subir { margin-top: 0 }
+.mod-tareas label.subir.prim { border-style: solid; background: #1D9E75; border-color: #1D9E75; color: #fff; font-weight: 600 }
+.mod-tareas .fact-subir .fp { font-size: 12.5px; color: var(--s-suave, #6b6a64); display: flex; gap: 6px; align-items: center }
+.mod-tareas .fact-subir .fp select { padding: 6px 8px; border: 1px solid var(--s-borde, #d8d4c8); border-radius: 8px; background: var(--s-campo, #fff); color: var(--s-tinta, #1a1a18); font-size: 13px }
+.mod-tareas .nota-subir { margin-top: 4px }
+.mod-tareas .fact-subidas { display: flex; flex-direction: column; gap: 4px; margin-top: 6px }
+.mod-tareas .fact-subida { font-size: 12.5px; padding: 6px 10px; border-radius: 8px; background: var(--s-cabeza, #f6f5f1); display: flex; flex-direction: column }
+.mod-tareas .fact-subida.ok { background: #E1F5EE; color: #0F6E56 }
+.mod-tareas .fact-subida.mal { background: #FCEBEB; color: #A32D2D }
+.mod-tareas .fact-subida.aviso { background: #FDF3DC; color: #854F0B }

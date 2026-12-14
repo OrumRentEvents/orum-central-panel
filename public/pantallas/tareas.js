@@ -10,6 +10,8 @@
 // 14 dic 2026 (2): varias áreas y responsables (chips), subtarea rápida (escribir + Enter),
 // el tablero no enseña las tareas grandes (solo sus subtareas), tareas grandes plegables,
 // la nueva sale arriba de su columna y las fases del resumen filtran al pulsarlas.
+// Subir factura desde la tarea (14 dic 2026): mismo camino que Facturas Proveedores
+// (public/subir-factura.js → /api/facturas-proveedores/subir + /completar); queda asociada sola.
 ORUMPantallas.definir('tareas', `
 <div class="cab">
   <div class="cab-top">
@@ -423,7 +425,10 @@ function pintarFicha() {
       (t.id ? '<div class="bloque"><div class="sub">Adjuntos <span>· imágenes y documentos</span></div><div id="f-adj" class="adjuntos"><div class="gris">Cargando…</div></div>' +
         (ed ? '<label class="subir">📎 Añadir archivos<input id="f-adj-input" type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx,.zip"></label>' : '') + '</div>' : '') +
       (t.id && D.permisos.facturas ? '<div class="bloque"><div class="sub">Facturas de proveedor <span>· su base sin IVA suma como compras</span></div><div id="f-fact" class="facturas"><div class="gris">Cargando…</div></div>' +
-        (ed ? '<div class="ch-nuevo"><input id="f-fact-q" type="search" placeholder="Buscar factura: proveedor, nº o concepto"><button type="button" id="f-fact-buscar">Buscar</button></div><div id="f-fact-res" class="fact-res"></div>' : '') + '</div>' : '') +
+        (ed && window.ORUMSubirFactura ? '<div class="fact-subir"><label class="subir prim">📷 Subir factura nueva<input id="f-fact-subir" type="file" multiple accept="image/*,application/pdf"></label>' +
+          '<label class="fp">Forma de pago <select id="f-fact-fp"><option value="">Pendiente de pago</option>' + ORUMSubirFactura.FORMAS_PAGO.map(function (f) { return '<option>' + f + '</option>'; }).join('') + '</select></label></div>' +
+          '<div class="gris nota-subir">Se lee y se contabiliza igual que en Facturas Proveedores: no hace falta subirla otra vez allí.</div><div id="f-fact-subidas" class="fact-subidas"></div>' : '') +
+        (ed ? '<div class="ch-nuevo"><input id="f-fact-q" type="search" placeholder="O busca una ya subida: proveedor, nº o concepto"><button type="button" id="f-fact-buscar">Buscar</button></div><div id="f-fact-res" class="fact-res"></div>' : '') + '</div>' : '') +
       (t.id ? '<div class="bloque"><div class="sub">Comentarios e historial</div><div id="f-seg" class="seg"><div class="gris">Cargando…</div></div>' +
         (ed ? '<div class="ch-nuevo"><textarea id="f-com" rows="2" placeholder="Escribe un comentario"></textarea><button type="button" id="f-com-add">Comentar</button></div>' : '') + '</div>' : '') +
       (t.id ? '<div class="gris pie-info">Creada por ' + esc(t.creado_por_nombre || t.creado_por) + ' el ' + fechaHora(t.creado_en) + (t.hecha_en ? ' · Hecha el ' + fechaHora(t.hecha_en) : '') + '</div>' : '') +
@@ -464,6 +469,7 @@ function pintarFicha() {
     $('f-padre-crear').onclick = crearPadre;
     $('f-padre-txt').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); crearPadre(); } };
     if ($('f-adj-input')) $('f-adj-input').onchange = subirAdjuntos;
+    if ($('f-fact-subir')) $('f-fact-subir').onchange = subirFacturas;
     if ($('f-fact-buscar')) { $('f-fact-buscar').onclick = buscarFacturas; $('f-fact-q').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarFacturas(); } }; }
     if (!t.id) setTimeout(function () { $('f-titulo').focus(); }, 30);
   }
@@ -533,6 +539,40 @@ function pintarFacturas(lista) {
     var id = abierta.id;
     api('DELETE', '/api/tareas/' + id + '/facturas/' + encodeURIComponent(b.getAttribute('data-quitar-fact'))).then(function () { cargarExtras(id); cargar(); }).catch(function (e) { toast(e.message); });
   }; });
+}
+// Sube facturas nuevas por el camino de Proveedores y las asocia a la tarea
+function subirFacturas() {
+  var inp = $('f-fact-subir'), files = [].slice.call(inp.files || []); if (!files.length) return;
+  var id = abierta.id, fp = $('f-fact-fp').value, caja = $('f-fact-subidas');
+  inp.value = '';
+  var asociar = function (fileId) { return api('POST', '/api/tareas/' + id + '/facturas', { file_id: fileId }).catch(function (e) { if (!/ya está asociada/.test(e.message)) throw e; }); };
+  var siguiente = Promise.resolve();
+  files.forEach(function (f) {
+    var fila = document.createElement('div'); fila.className = 'fact-subida'; fila.innerHTML = '<b>' + esc(f.name) + '</b><span>Subiendo y leyendo con la IA…</span>';
+    caja.appendChild(fila);
+    var estado = function (txt, cls) { fila.querySelector('span').innerHTML = txt; if (cls) fila.classList.add(cls); };
+    siguiente = siguiente.then(function () {
+      return ORUMSubirFactura.subir(f).then(function (d) {
+        if (d.duplicada) {
+          // Ya estaba subida: se busca la que hay y se asocia esa
+          return api('GET', '/api/tareas/facturas/buscar?q=' + encodeURIComponent(d.numero || '')).then(function (b) {
+            var o = b.facturas.find(function (x) { return String(x.numero || '') === String(d.numero || '') && String(x.proveedor || '') === String(d.proveedor || ''); });
+            if (!o) return estado('Ya estaba subida (' + esc(d.proveedor) + ' nº ' + esc(d.numero || '') + '). Búscala abajo para asociarla.', 'aviso');
+            return asociar(o.file_id).then(function () { estado('Ya estaba subida: se ha asociado la que había (' + esc(d.proveedor) + ' nº ' + esc(d.numero || '') + ')', 'ok'); });
+          });
+        }
+        var l = d.lectura || {};
+        return asociar(d.fileId).then(function () {
+          var mat = d.es_vehiculo ? (d.matricula_sugerida || '') : '';
+          return d.adjuntado ? null : ORUMSubirFactura.completar(d.fileId, fp, mat);
+        }).then(function () {
+          estado('✔ <b>' + esc(d.proveedor) + '</b>' + (d.proveedor_nuevo ? ' (nuevo)' : '') + ' · nº ' + esc(l.numero || '—') + (l.total ? ' · ' + euros(l.total) : '') + ' · ' + esc(fp || 'pendiente de pago') +
+            (l.confianza === 'baja' ? '<br>⚠ Lectura dudosa: revísala en Facturas Proveedores' : '') + (d.es_vehiculo && !d.matricula_sugerida ? '<br>Es de vehículo: pon la matrícula en Facturas Proveedores' : ''), 'ok');
+        });
+      }).catch(function (e) { estado('✖ ' + esc(e.message), 'mal'); });
+    });
+  });
+  siguiente.then(function () { if (abierta && abierta.id === id) cargarExtras(id); cargar(); });
 }
 function buscarFacturas() {
   var q = $('f-fact-q').value.trim(), res = $('f-fact-res');

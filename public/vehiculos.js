@@ -608,10 +608,58 @@ function vehSeccionMantenimientos() {
         : m.vencimiento_id && vencPorId[m.vencimiento_id] ? 'Renovó ' + (VEH_VENC[vencPorId[m.vencimiento_id].tipo] || '') : ''}</td>
       <td style="white-space:nowrap;"><button class="veh-btn mini" onclick="editarMantenimiento(${m.id})">Editar</button>
         <button class="veh-btn mini peligro" onclick="borrarMantenimiento(${m.id})">Borrar</button></td></tr>`).join('');
-  return `<h3><span>Mantenimientos · ${anio}: ${vehEuros(totalAnio)}</span><button class="veh-btn" onclick="nuevoMantenimiento()">+ Registrar mantenimiento</button></h3>
+  return `<h3><span>Mantenimientos · ${anio}: ${vehEuros(totalAnio)}</span><span style="display:flex; gap:6px; flex-wrap:wrap;">${window.ORUMSubirFactura ? '<button class="veh-btn" onclick="vehAbrirSubirFactura()">🧾 Subir factura</button>' : ''}<button class="veh-btn" onclick="nuevoMantenimiento()">+ Registrar mantenimiento</button></span></h3>
+    <div id="veh-fact-subir"></div>
     <div id="veh-mant-nuevo"></div>
     ${lista.length ? `<div class="veh-tabla-wrap"><table><thead><tr>${th('fecha', 'Fecha')}${th('tipo', 'Tipo')}${th('descripcion', 'Descripción')}${th('taller', 'Taller')}${th('km', 'Km')}${th('importe', 'Importe (sin IVA)')}<th></th><th></th></tr></thead><tbody>${filas}</tbody></table></div>`
       : '<p style="font-size:12.5px; color:var(--text-muted); margin:0;">Sin mantenimientos registrados.</p>'}`;
+}
+
+// Subir factura desde la ficha (dic 2026): mismo camino que Facturas Proveedores
+// (public/subir-factura.js). Se guarda con la matrícula de este vehículo, así cuenta en
+// Gastos y, si es de taller (ITV, revisión, reparación, neumáticos), sale el aviso
+// «factura por confirmar» para apuntar la visita enlazada a ella (sin contar dos veces).
+function vehAbrirSubirFactura() {
+  const caja = document.getElementById('veh-fact-subir');
+  if (caja.innerHTML) { caja.innerHTML = ''; return; }
+  const v = vehFichaActual.vehiculo;
+  if (!v.matricula) { caja.innerHTML = '<div class="veh-error" style="display:block;">Este vehículo no tiene matrícula: ponla en la ficha para poder asociarle facturas.</div>'; return; }
+  caja.innerHTML = `<div style="margin:6px 0 10px; padding:10px 12px; border-radius:10px; background:var(--s-cabeza, #f6f5f1);">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <label class="veh-btn prim" style="cursor:pointer;">📷 Elegir factura (foto o PDF)<input id="veh-fact-archivo" type="file" multiple accept="image/*,application/pdf" style="display:none;" onchange="vehSubirFacturas()"></label>
+        <label style="font-size:12.5px;">Forma de pago <select id="veh-fact-fp"><option value="">Pendiente de pago</option>${ORUMSubirFactura.FORMAS_PAGO.map(f => '<option>' + f + '</option>').join('')}</select></label>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-top:6px;">Se lee con la IA y se contabiliza igual que en Facturas Proveedores, con la matrícula ${vehEsc(v.matricula)}. No hace falta subirla otra vez allí.</div>
+      <div id="veh-fact-estado" style="margin-top:6px; font-size:12.5px;"></div></div>`;
+}
+async function vehSubirFacturas() {
+  const inp = document.getElementById('veh-fact-archivo'), files = [...(inp.files || [])];
+  if (!files.length) return;
+  const v = vehFichaActual.vehiculo, fp = document.getElementById('veh-fact-fp').value, est = document.getElementById('veh-fact-estado');
+  inp.value = '';
+  let alguna = false;
+  for (const f of files) {
+    const fila = document.createElement('div');
+    fila.style.cssText = 'padding:5px 8px; border-radius:6px; margin-top:4px; background:#fff;';
+    fila.innerHTML = '<b>' + vehEsc(f.name) + '</b> · Subiendo y leyendo con la IA…';
+    est.appendChild(fila);
+    try {
+      const d = await ORUMSubirFactura.subir(f);
+      if (d.duplicada) { fila.innerHTML = '⚠ Ya estaba subida (' + vehEsc(d.proveedor) + ' nº ' + vehEsc(d.numero || '') + '): no se ha guardado otra vez. Si le falta la matrícula, pónsela en Facturas Proveedores.'; fila.style.background = '#FDF3DC'; continue; }
+      if (!d.adjuntado) await ORUMSubirFactura.completar(d.fileId, fp, v.matricula);
+      const l = d.lectura || {};
+      fila.innerHTML = '✔ <b>' + vehEsc(d.proveedor) + '</b> · nº ' + vehEsc(l.numero || '—') + (l.total ? ' · ' + vehEuros(l.total) : '') + ' · ' + vehEsc(fp || 'pendiente de pago') + (l.confianza === 'baja' ? ' · ⚠ lectura dudosa, revísala en Facturas Proveedores' : '');
+      fila.style.background = '#E1F5EE';
+      alguna = true;
+    } catch (e) { fila.innerHTML = '✖ ' + vehEsc(f.name) + ': ' + vehEsc(e.message); fila.style.background = '#FCEBEB'; }
+  }
+  if (alguna) {
+    const html = est.innerHTML;
+    await abrirFichaVehiculo(v.id); // salen el aviso «por confirmar» y los Gastos con la factura
+    actualizarContadorVehiculos();
+    vehAbrirSubirFactura();
+    const e2 = document.getElementById('veh-fact-estado'); if (e2) e2.innerHTML = html;
+  }
 }
 
 function ordenarMantenimientos(campo) {
