@@ -103,7 +103,7 @@ function pintarResumen(lista) {
 function pintar() {
   var lista = filtradas();
   pintarResumen(lista);
-  $('tr-cuerpo').className = 'cuerpo ' + vista;
+  $('tr-cuerpo').className = 'cuerpo vista-' + vista; // no «tablero»: es la clase de la rejilla de columnas
   $('tr-cuerpo').innerHTML = vista === 'lista' ? htmlLista(lista) : vista === 'grandes' ? htmlGrandes(lista) : htmlTablero(lista);
 }
 function etiquetaFecha(t) {

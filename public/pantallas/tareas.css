@@ -149,7 +149,7 @@
 .mod-tareas .avance.corta .av-barra { height: 5px }
 .mod-tareas .av-barra i { display: block; height: 100%; background: var(--fase) }
 .mod-tareas .nota { font-size: 12.5px; color: var(--s-suave, #6b6a64); margin-bottom: 12px; line-height: 1.45 }
-.mod-tareas .grande { background: var(--s-papel, #fff); border: 1px solid var(--s-linea, #e2e2de); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; max-width: 1000px }
+.mod-tareas .grande { background: var(--s-papel, #fff); border: 1px solid var(--s-linea, #e2e2de); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px }
 .mod-tareas .grande.av-vencida { border-left: 4px solid #D93025 }
 .mod-tareas .grande.av-pronto { border-left: 4px solid #E8A317 }
 .mod-tareas .g-cab { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; cursor: pointer }
