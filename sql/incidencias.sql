@@ -64,3 +64,40 @@ alter table incidencias_fotos enable row level security;
 -- Bucket privado: solo el servidor lee las fotos y las sirve con enlace temporal.
 insert into storage.buckets (id, name, public) values ('incidencias-fotos', 'incidencias-fotos', false)
 on conflict (id) do nothing;
+
+-- Rediseño (14 dic 2026, Sergio): tipologías Mantenimiento (instalaciones y maquinaria;
+-- lo de vehículos sigue en Vehículo) y Sistema (ORUM Central y demás programas).
+alter table incidencias drop constraint if exists incidencias_tipo_check;
+alter table incidencias add constraint incidencias_tipo_check check (tipo in ('material', 'vehiculo', 'cliente', 'almacen', 'personal', 'facturacion', 'fianza', 'mantenimiento', 'sistema', 'otro'));
+
+-- Archivos y facturas de proveedor en la incidencia, como en Tareas, y compartidos
+-- con su tarea enlazada (lib/incidenciasArchivos.js): lo que se sube en un lado sale
+-- también en el otro (mismo archivo del bucket, una fila en cada tabla).
+create table if not exists incidencias_adjuntos (
+  id bigserial primary key,
+  incidencia_id bigint not null references incidencias(id),
+  bucket text not null default 'tareas-adjuntos',
+  ruta text not null,
+  nombre text not null,
+  mime text,
+  tamano integer,
+  usuario text not null,
+  usuario_nombre text,
+  creado_en timestamptz not null default now()
+);
+create index if not exists incidencias_adjuntos_inc on incidencias_adjuntos (incidencia_id);
+create index if not exists incidencias_adjuntos_ruta on incidencias_adjuntos (ruta);
+alter table incidencias_adjuntos enable row level security;
+create table if not exists incidencias_facturas (
+  id bigserial primary key,
+  incidencia_id bigint not null references incidencias(id),
+  file_id text not null,                  -- facturas_proveedores.file_id
+  usuario text not null,
+  creado_en timestamptz not null default now(),
+  unique (incidencia_id, file_id)
+);
+create index if not exists incidencias_facturas_file on incidencias_facturas (file_id);
+alter table incidencias_facturas enable row level security;
+-- Adjuntos de tarea que viven en otro bucket (fotos de la incidencia); vacío = tareas-adjuntos
+alter table tareas_adjuntos add column if not exists bucket text;
+create index if not exists tareas_adjuntos_ruta on tareas_adjuntos (ruta);

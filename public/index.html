@@ -208,8 +208,8 @@
 <script src="subir-factura.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/tareas.css?v=5">
 <script src="pantallas/tareas.js?v=6"></script>
-<link rel="stylesheet" href="pantallas/incidencias.css?v=1">
-<script src="pantallas/incidencias.js?v=2"></script>
+<link rel="stylesheet" href="pantallas/incidencias.css?v=2">
+<script src="pantallas/incidencias.js?v=3"></script>
 <link rel="stylesheet" href="pantallas/calendario.css?v=1">
 <script src="pantallas/calendario.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/chat.css?v=2">
@@ -5381,10 +5381,11 @@ function ponerPantalla(nombre, params) {
   const ind = document.getElementById('last-update-indicator'); if (ind) ind.classList.add('cfg-sin-fecha');
 }
 // Panel de Tareas: tablero de todo el equipo (public/pantallas/tareas.js)
-function cargarTareas() {
+// params { id } abre esa tarea (desde una incidencia, dic 2026)
+function cargarTareas(params) {
   document.getElementById('content-title').textContent = 'Tareas';
   marcarMenuActivo('menu-item-tareas');
-  ponerPantalla('tareas');
+  ponerPantalla('tareas', params && params.id ? { id: params.id } : undefined);
 }
 // Contador en el menú: mis tareas vencidas o que vencen en 3 días
 async function actualizarContadorTareas() {
