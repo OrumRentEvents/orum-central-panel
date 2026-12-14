@@ -81,3 +81,16 @@ test('errorPadre: un solo nivel y sin bucles', () => {
   assert.equal(t.datosTarea({ padre_id: '' }, null).cambios.padre_id, null);
   assert.ok(t.datosTarea({ padre_id: 'x' }, null).error);
 });
+
+test('baseFactura: base sin IVA y rectificativas en negativo', () => {
+  assert.equal(t.baseFactura({ total: 56.21, lineas_iva: [{ base: 46.45 }] }), 46.45);
+  assert.equal(t.baseFactura({ total: 121, lineas_iva: [{ base: 50 }, { base: 50 }] }), 100);
+  assert.equal(t.baseFactura({ total: 30, lineas_iva: [] }), 30);
+  assert.equal(t.baseFactura({ total: 12.1, lineas_iva: [{ base: 10 }], es_rectificativa: true }), -10);
+});
+
+test('costeTarea: compras + horas × €/hora + otros gastos', () => {
+  assert.deepEqual(t.costeTarea({ horas_reales: 3, precio_hora: 20, coste_real: 15 }, 100), { compras: 100, tiempo: 60, otros: 15, total: 175 });
+  assert.equal(t.costeTarea({}, 0).total, 0);
+  assert.equal(t.datosTarea({ precio_hora: '18,5' }, null).cambios.precio_hora, 18.5);
+});

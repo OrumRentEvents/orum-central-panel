@@ -48,3 +48,35 @@ alter table tareas_seguimiento enable row level security;
 -- normal (su fase, responsable, plazo y coste); la grande enseña el avance total.
 alter table tareas add column if not exists padre_id bigint references tareas(id);
 create index if not exists tareas_padre on tareas (padre_id);
+
+-- Adjuntos y facturas (14 dic 2026, Sergio):
+-- · Imágenes y documentos en el bucket privado tareas-adjuntos (enlace temporal al abrir).
+-- · Facturas de proveedor asociadas (facturas_proveedores.file_id): su base sin IVA es el
+--   coste de compras de la tarea (las rectificativas restan).
+-- · precio_hora: €/hora para pasar las horas reales a coste de tiempo.
+-- Coste real total = compras (facturas) + tiempo (horas reales × €/hora) + otros gastos (coste_real).
+alter table tareas add column if not exists precio_hora numeric(10,2);
+create table if not exists tareas_adjuntos (
+  id bigserial primary key,
+  tarea_id bigint not null references tareas(id),
+  ruta text not null,                     -- ruta dentro del bucket
+  nombre text not null,                   -- nombre original del archivo
+  mime text,
+  tamano integer,
+  usuario text not null,
+  usuario_nombre text,
+  creado_en timestamptz not null default now()
+);
+create index if not exists tareas_adjuntos_tarea on tareas_adjuntos (tarea_id);
+alter table tareas_adjuntos enable row level security;
+create table if not exists tareas_facturas (
+  id bigserial primary key,
+  tarea_id bigint not null references tareas(id),
+  file_id text not null,                  -- facturas_proveedores.file_id
+  usuario text not null,
+  creado_en timestamptz not null default now(),
+  unique (tarea_id, file_id)
+);
+create index if not exists tareas_facturas_file on tareas_facturas (file_id);
+alter table tareas_facturas enable row level security;
+insert into storage.buckets (id, name, public) values ('tareas-adjuntos', 'tareas-adjuntos', false) on conflict (id) do nothing;

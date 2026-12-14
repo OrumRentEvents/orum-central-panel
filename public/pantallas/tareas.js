@@ -4,6 +4,9 @@
 // arriba y avisos: rojo = vencida, ámbar = vence en 3 días o menos.
 // Subtareas (14 dic 2026): una tarea grande agrupa tareas más pequeñas (padre_id); la
 // vista «Por tarea grande» enseña el avance total, las fases de sus subtareas y la suma de horas y coste.
+// 14 dic 2026: botón ✓ Completada en un clic, crear tarea grande desde «Pertenece a», adjuntos,
+// facturas de proveedor asociadas (coste real = compras + horas × €/hora + otros gastos) y móvil
+// (una columna cada vez con pestañas de fase; misma pantalla en /tareas para la app).
 ORUMPantallas.definir('tareas', `
 <div class="cab">
   <div class="cab-top">
@@ -29,11 +32,11 @@ ORUMPantallas.definir('tareas', `
 <div id="tr-modal" class="oculto"><div class="velo" data-cerrar="1"></div><div class="ventana" id="tr-ventana"></div></div>
 <div id="toast"></div>`, function (raiz, document, setInterval, PARAMS, OPCIONES, CAPA) {
 
-var D = null, vista = 'tablero', orden = { campo: 'fecha_limite', asc: true }, abierta = null, arrastrando = null;
+var D = null, colMovil = 'pendiente', vista = 'tablero', orden = { campo: 'fecha_limite', asc: true }, abierta = null, arrastrando = null;
 var COLS = ['pendiente', 'en_curso', 'revision', 'bloqueada', 'hecha'];
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function euros(n) { return Number(n || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
+function euros(n) { return Number(n || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
 function horas(n) { return Number(n || 0).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' h'; }
 function fechaCorta(f) { if (!f) return ''; var p = f.split('-'); return p[2] + '/' + p[1] + '/' + p[0].slice(2); }
 function fechaHora(ts) { return ts ? new Date(ts).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; }
@@ -44,6 +47,21 @@ function api(metodo, url, cuerpo) {
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok || d.error) throw new Error(d.error || ('Error ' + r.status)); return d; }); });
 }
 function $(id) { return document.getElementById(id); }
+var esMovil = function () { return window.matchMedia('(max-width: 700px)').matches; };
+var costeDe = function (t) { return Number(t.coste_total != null ? t.coste_total : t.coste_real || 0); };
+function tamano(b) { return b > 1048576 ? (b / 1048576).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+// Entrada en la página suelta (/tareas, app móvil): sesión o la llave del dispositivo
+function entrar() {
+  if (OPCIONES.panel) return cargar();
+  fetch('/api/sesion').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) {
+    if (d && d.usuario) return cargar();
+    var llave = ''; try { llave = localStorage.getItem('orum_movil_dispositivo') || ''; } catch (e) {}
+    if (!llave) return location.replace('/movil');
+    fetch('/api/movil/dispositivo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dispositivo: llave }) })
+      .then(function (r) { return r.json(); }).then(function (r) { if (r.ok) cargar(); else location.replace('/movil'); })
+      .catch(function () { location.replace('/movil'); });
+  });
+}
 
 // ── Carga ──
 function cargar() {
@@ -89,7 +107,7 @@ function pintarResumen(lista) {
   COLS.forEach(function (c) { r.por[c] = 0; });
   lista.forEach(function (t) {
     r.por[t.estado]++; if (t.aviso === 'vencida') r.venc++; else if (t.aviso === 'pronto') r.pronto++;
-    r.cp += Number(t.coste_previsto || 0); r.cr += Number(t.coste_real || 0); r.he += Number(t.horas_estimadas || 0); r.hr += Number(t.horas_reales || 0);
+    r.cp += Number(t.coste_previsto || 0); r.cr += costeDe(t); r.he += Number(t.horas_estimadas || 0); r.hr += Number(t.horas_reales || 0);
   });
   var pasado = r.cp && r.cr > r.cp;
   $('tr-resumen').innerHTML = COLS.map(function (c) { return '<div class="kpi f-' + c + '"><span>' + esc(D.estados[c]) + '</span><b>' + r.por[c] + '</b></div>'; }).join('') +
@@ -113,6 +131,7 @@ function etiquetaFecha(t) {
 function htmlTarjeta(t) {
   var ch = t.checklist || [], hechos = ch.filter(function (x) { return x.hecho; }).length;
   return '<div class="tarjeta p-' + t.prioridad + (t.aviso ? ' av-' + t.aviso : '') + '" data-id="' + t.id + '"' + (D.permisos.editar ? ' draggable="true"' : '') + '>' +
+    (D.permisos.editar ? btnCompletar(t) : '') +
     '<div class="t-etqs"><span class="area a-' + t.area + '">' + esc(D.areas[t.area]) + '</span>' + (t.prioridad === 'alta' || t.prioridad === 'urgente' ? '<span class="prio ' + t.prioridad + '">' + esc(D.prioridades[t.prioridad]) + '</span>' : '') + '</div>' +
     (t.padre_titulo ? '<div class="t-padre" title="Subtarea de">↳ ' + esc(t.padre_titulo) + '</div>' : '') +
     '<div class="t-tit">' + esc(t.titulo) + '</div>' +
@@ -121,17 +140,28 @@ function htmlTarjeta(t) {
       (t.responsable ? '<span class="avatar" title="' + esc(t.responsable_nombre) + '">' + esc(iniciales(t.responsable_nombre)) + '</span><span class="resp">' + esc(t.responsable_nombre) + '</span>' : '<span class="resp gris">Sin responsable</span>') +
       '<span class="esp"></span>' + etiquetaFecha(t) +
     '</div>' +
-    ((ch.length || t.comentarios || t.coste_previsto || t.coste_real) ? '<div class="t-meta">' +
+    ((ch.length || t.comentarios || t.coste_previsto || costeDe(t) || t.n_adjuntos || t.n_facturas) ? '<div class="t-meta">' +
       (ch.length ? '<span class="' + (hechos === ch.length ? 'ok' : '') + '">☑ ' + hechos + '/' + ch.length + '</span>' : '') +
       (t.comentarios ? '<span>💬 ' + t.comentarios + '</span>' : '') +
-      (t.coste_previsto || t.coste_real ? '<span class="' + (t.coste_previsto && Number(t.coste_real) > Number(t.coste_previsto) ? 'pasado' : '') + '">' + euros(t.coste_real) + ' / ' + euros(t.coste_previsto) + '</span>' : '') +
+      (t.n_adjuntos ? '<span title="Adjuntos">📎 ' + t.n_adjuntos + '</span>' : '') +
+      (t.n_facturas ? '<span title="Facturas asociadas">🧾 ' + t.n_facturas + '</span>' : '') +
+      (t.coste_previsto || costeDe(t) ? '<span class="' + (t.coste_previsto && costeDe(t) > Number(t.coste_previsto) ? 'pasado' : '') + '">' + euros(costeDe(t)) + ' / ' + euros(t.coste_previsto) + '</span>' : '') +
     '</div>' : '') +
   '</div>';
 }
+function btnCompletar(t) {
+  var hecha = t.estado === 'hecha';
+  return '<button type="button" class="ok-btn' + (hecha ? ' on' : '') + '" data-completar="' + t.id + '" title="' + (hecha ? 'Hecha · pulsa para reabrirla' : 'Marcar como completada') + '" aria-label="' + (hecha ? 'Reabrir' : 'Completada') + '">✓</button>';
+}
 function htmlTablero(lista) {
-  return '<div class="tablero">' + COLS.map(function (c) {
+  // En el móvil, una columna cada vez: se elige con las pestañas de fase
+  var pest = '<div class="fases-movil">' + COLS.map(function (c) {
+    var n = lista.filter(function (t) { return t.estado === c; }).length;
+    return '<button type="button" data-colmovil="' + c + '" class="f-' + c + (c === colMovil ? ' on' : '') + '">' + esc(D.estados[c]) + ' <b>' + n + '</b></button>';
+  }).join('') + '</div>';
+  return pest + '<div class="tablero">' + COLS.map(function (c) {
     var col = lista.filter(function (t) { return t.estado === c; }).sort(function (a, b) { return a.orden - b.orden || a.id - b.id; });
-    return '<div class="columna f-' + c + '" data-col="' + c + '"><div class="col-cab"><span>' + esc(D.estados[c]) + '</span><b>' + col.length + '</b>' +
+    return '<div class="columna f-' + c + (c === colMovil ? ' movil-on' : '') + '" data-col="' + c + '"><div class="col-cab"><span>' + esc(D.estados[c]) + '</span><b>' + col.length + '</b>' +
       (D.permisos.editar ? '<button type="button" class="col-mas" data-nueva="' + c + '" title="Añadir tarea en ' + esc(D.estados[c]) + '">+</button>' : '') + '</div>' +
       '<div class="col-lista" data-col="' + c + '">' + (col.map(htmlTarjeta).join('') || '<div class="col-vacia">Sin tareas</div>') + '</div></div>';
   }).join('') + '</div>';
@@ -166,7 +196,7 @@ function htmlGrandes(lista) {
   return h;
 }
 function htmlHija(t) {
-  return '<div class="g-hija' + (t.aviso ? ' av-' + t.aviso : '') + (t.estado === 'hecha' ? ' hecha' : '') + '" data-abrir="' + t.id + '"><span class="punto f-' + t.estado + '"></span><span class="h-tit">' + esc(t.titulo) + '</span>' +
+  return '<div class="g-hija' + (t.aviso ? ' av-' + t.aviso : '') + (t.estado === 'hecha' ? ' hecha' : '') + '" data-abrir="' + t.id + '">' + (D.permisos.editar ? btnCompletar(t) : '<span class="punto f-' + t.estado + '"></span>') + '<span class="h-tit">' + esc(t.titulo) + '</span>' +
     '<span class="h-resp">' + esc(t.responsable_nombre || 'Sin responsable') + '</span><span class="fase f-' + t.estado + '">' + esc(D.estados[t.estado]) + '</span>' + (etiquetaFecha(t) || '<span class="fecha vacia">—</span>') + '</div>';
 }
 // ── Lista ──
@@ -184,13 +214,13 @@ function htmlLista(lista) {
   if (!lista.length) return '<div class="vacio">No hay tareas con estos filtros.</div>';
   var th = function (campo, txt, cls) { return '<th data-orden="' + campo + '" class="' + (cls || '') + (orden.campo === campo ? ' on' : '') + '">' + txt + (orden.campo === campo ? (orden.asc ? ' ▲' : ' ▼') : '') + '</th>'; };
   return '<div class="tabla-caja"><table class="tabla"><thead><tr>' + th('titulo', 'Tarea') + th('padre_titulo', 'Tarea grande') + th('area', 'Área') + th('responsable_nombre', 'Responsable') + th('prioridad', 'Prioridad') + th('estado', 'Fase') + th('fecha_limite', 'Fecha límite') +
-    th('horas_reales', 'Horas (real / est.)', 'num') + th('coste_real', 'Coste (real / prev.)', 'num') + '</tr></thead><tbody>' +
+    th('horas_reales', 'Horas (real / est.)', 'num') + th('coste_total', 'Coste (real / prev.)', 'num') + '</tr></thead><tbody>' +
     lista.map(function (t) {
-      return '<tr data-id="' + t.id + '" class="' + (t.aviso ? 'av-' + t.aviso : '') + '"><td class="tit">' + esc(t.titulo) + (t.progreso && t.progreso.subtareas ? ' <span class="gris">· ' + t.progreso.porcentaje + '% (' + t.progreso.hechas + '/' + t.progreso.total + ')</span>' : '') + '</td><td class="gris">' + esc(t.padre_titulo || '') + '</td><td><span class="area a-' + t.area + '">' + esc(D.areas[t.area]) + '</span></td>' +
+      return '<tr data-id="' + t.id + '" class="' + (t.aviso ? 'av-' + t.aviso : '') + '"><td class="tit">' + (D.permisos.editar ? btnCompletar(t) : '') + esc(t.titulo) + (t.progreso && t.progreso.subtareas ? ' <span class="gris">· ' + t.progreso.porcentaje + '% (' + t.progreso.hechas + '/' + t.progreso.total + ')</span>' : '') + '</td><td class="gris">' + esc(t.padre_titulo || '') + '</td><td><span class="area a-' + t.area + '">' + esc(D.areas[t.area]) + '</span></td>' +
         '<td>' + esc(t.responsable_nombre || '—') + '</td><td><span class="prio ' + t.prioridad + '">' + esc(D.prioridades[t.prioridad]) + '</span></td>' +
         '<td><span class="fase f-' + t.estado + '">' + esc(D.estados[t.estado]) + '</span></td><td>' + (etiquetaFecha(t) || '—') + '</td>' +
         '<td class="num">' + (t.horas_reales != null || t.horas_estimadas != null ? horas(t.horas_reales) + ' / ' + horas(t.horas_estimadas) : '—') + '</td>' +
-        '<td class="num' + (t.coste_previsto && Number(t.coste_real) > Number(t.coste_previsto) ? ' pasado' : '') + '">' + (t.coste_real != null || t.coste_previsto != null ? euros(t.coste_real) + ' / ' + euros(t.coste_previsto) : '—') + '</td></tr>';
+        '<td class="num' + (t.coste_previsto && costeDe(t) > Number(t.coste_previsto) ? ' pasado' : '') + '">' + (costeDe(t) || t.coste_previsto != null ? euros(costeDe(t)) + ' / ' + euros(t.coste_previsto) : '—') + '</td></tr>';
     }).join('') + '</tbody></table></div>';
 }
 
@@ -250,6 +280,8 @@ raiz.addEventListener('drop', function (e) {
 // ── Clics ──
 raiz.addEventListener('click', function (e) {
   var b;
+  if ((b = e.target.closest('[data-completar]'))) { e.stopPropagation(); return completar(Number(b.getAttribute('data-completar'))); }
+  if ((b = e.target.closest('[data-colmovil]'))) { colMovil = b.getAttribute('data-colmovil'); return pintar(); }
   if ((b = e.target.closest('[data-vista]'))) {
     vista = b.getAttribute('data-vista');
     [].forEach.call(raiz.querySelectorAll('#tr-tabs button'), function (x) { x.classList.toggle('on', x === b); });
@@ -269,6 +301,16 @@ $('tr-actualizar').onclick = function () { cargar().then(function () { toast('Ac
 $('tr-nueva').onclick = function () { abrirNueva('pendiente'); };
 ['tr-buscar', 'tr-f-resp', 'tr-f-area', 'tr-f-grande', 'tr-f-vencidas'].forEach(function (id) { $(id).addEventListener(id === 'tr-buscar' ? 'input' : 'change', function () { if (D) pintar(); }); });
 
+// ✓ Completada en un clic (si ya está hecha, vuelve a En curso)
+function completar(id, desdeFicha) {
+  var t = D.tareas.find(function (x) { return x.id === id; }); if (!t) return;
+  var antes = t.estado, nuevo = antes === 'hecha' ? 'en_curso' : 'hecha';
+  t.estado = nuevo; pintar();
+  return api('PUT', '/api/tareas/' + id, { estado: nuevo })
+    .then(function () { toast(nuevo === 'hecha' ? '✓ Completada' : 'Reabierta: vuelve a En curso'); return cargar(); })
+    .then(function () { if (desdeFicha && abierta) abrir(abierta.id); })
+    .catch(function (e) { t.estado = antes; pintar(); toast(e.message); });
+}
 // ── Ficha (nueva o existente) ──
 var modal = $('tr-modal');
 modal.addEventListener('click', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-cerrar')) cerrar(); });
@@ -288,6 +330,7 @@ function abrir(id) {
   abierta = JSON.parse(JSON.stringify(t));
   pintarFicha();
   api('GET', '/api/tareas/' + id + '/seguimiento').then(function (d) { if (abierta && abierta.id === id) pintarSeguimiento(d.seguimiento); }).catch(function () {});
+  cargarExtras(id);
 }
 function pintarFicha() {
   var t = abierta, ed = D.permisos.editar, dis = ed ? '' : ' disabled';
@@ -296,7 +339,7 @@ function pintarFicha() {
   var hijas = t.id ? D.tareas.filter(function (x) { return x.padre_id === t.id; }) : [];
   // Pertenece a: solo tareas que no son subtareas; si esta tiene subtareas, no puede colgar de otra
   var posibles = D.tareas.filter(function (x) { return !x.padre_id && x.id !== t.id; });
-  var selPadre = '<option value="">— Ninguna (tarea principal) —</option>' + posibles.map(function (x) { return '<option value="' + x.id + '"' + (x.id === t.padre_id ? ' selected' : '') + '>' + esc(x.titulo) + '</option>'; }).join('');
+  var selPadre = '<option value="">— Ninguna (tarea principal) —</option>' + (ed && !hijas.length ? '<option value="__nueva">+ Crear tarea grande nueva…</option>' : '') + posibles.map(function (x) { return '<option value="' + x.id + '"' + (x.id === t.padre_id ? ' selected' : '') + '>' + esc(x.titulo) + '</option>'; }).join('');
   $('tr-ventana').innerHTML =
     '<div class="v-cab"><b>' + (t.id ? 'Tarea' : 'Nueva tarea') + '</b><button type="button" class="x" data-cerrar="1">×</button></div>' +
     '<div class="v-cuerpo">' +
@@ -310,27 +353,38 @@ function pintarFicha() {
         '<label>Horas estimadas<input id="f-he" type="text" inputmode="decimal" value="' + v(t.horas_estimadas) + '"' + dis + '></label>' +
         '<label>Horas reales<input id="f-hr" type="text" inputmode="decimal" value="' + v(t.horas_reales) + '"' + dis + '></label>' +
         '<label>Coste previsto (€)<input id="f-cp" type="text" inputmode="decimal" value="' + v(t.coste_previsto) + '"' + dis + '></label>' +
-        '<label>Coste real (€)<input id="f-cr" type="text" inputmode="decimal" value="' + v(t.coste_real) + '"' + dis + '></label>' +
-        '<label class="doble">Pertenece a (tarea grande)<select id="f-padre"' + (ed && !hijas.length ? '' : ' disabled') + (hijas.length ? ' title="Tiene subtareas: es una tarea grande"' : '') + '>' + selPadre + '</select></label>' +
+        '<label>€ por hora<input id="f-ph" type="text" inputmode="decimal" placeholder="Para el coste del tiempo" value="' + v(t.precio_hora) + '"' + dis + '></label>' +
+        '<label>Otros gastos (€)<input id="f-cr" type="text" inputmode="decimal" title="Gastos sin factura asociada" value="' + v(t.coste_real) + '"' + dis + '></label>' +
+        '<label class="doble">Pertenece a (tarea grande)<select id="f-padre"' + (ed && !hijas.length ? '' : ' disabled') + (hijas.length ? ' title="Tiene subtareas: es una tarea grande"' : '') + '>' + selPadre + '</select><span id="f-padre-nueva" class="padre-nueva oculto"><input id="f-padre-txt" type="text" placeholder="Nombre de la tarea grande"><button type="button" id="f-padre-crear">Crear</button></span></label>' +
       '</div>' +
       (t.id && !t.padre_id ? '<div class="bloque"><div class="sub">Subtareas' + (hijas.length ? '' : ' <span>· conviértela en tarea grande añadiéndole tareas más pequeñas</span>') + '</div>' +
         (hijas.length ? htmlBarra(t.progreso) + '<div class="g-hijas">' + hijas.sort(function (a, b) { return COLS.indexOf(a.estado) - COLS.indexOf(b.estado); }).map(htmlHija).join('') + '</div>' +
-          '<div class="gris">Total con subtareas: ' + horas(t.progreso.horas_reales) + ' de ' + horas(t.progreso.horas_estimadas) + ' · ' + euros(t.progreso.coste_real) + ' de ' + euros(t.progreso.coste_previsto) + '</div>' : '') +
+          '<div class="gris">Total con subtareas: ' + horas(t.progreso.horas_reales) + ' de ' + horas(t.progreso.horas_estimadas) + ' · coste real ' + euros(t.progreso.coste_real) + ' de ' + euros(t.progreso.coste_previsto) + ' previsto</div>' : '') +
         (ed ? '<button type="button" class="g-mas" id="f-sub-add">+ Añadir subtarea</button>' : '') + '</div>' : '') +
+      (t.id ? '<div class="bloque coste-caja" id="f-coste">' + htmlCoste(t.coste) + '</div>' : '') +
       '<label class="bloque">Descripción<textarea id="f-desc" rows="3" placeholder="Detalles, enlaces, notas…"' + dis + '>' + esc(t.descripcion || '') + '</textarea></label>' +
       '<div class="bloque"><div class="sub">Checklist <span id="f-ch-prog"></span></div><div id="f-check"></div>' +
         (ed ? '<div class="ch-nuevo"><input id="f-ch-txt" type="text" placeholder="Añadir subtarea y pulsar Enter"><button type="button" id="f-ch-add">Añadir</button></div>' : '') + '</div>' +
+      (t.id ? '<div class="bloque"><div class="sub">Adjuntos <span>· imágenes y documentos</span></div><div id="f-adj" class="adjuntos"><div class="gris">Cargando…</div></div>' +
+        (ed ? '<label class="subir">📎 Añadir archivos<input id="f-adj-input" type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx,.zip"></label>' : '') + '</div>' : '') +
+      (t.id && D.permisos.facturas ? '<div class="bloque"><div class="sub">Facturas de proveedor <span>· su base sin IVA suma como compras</span></div><div id="f-fact" class="facturas"><div class="gris">Cargando…</div></div>' +
+        (ed ? '<div class="ch-nuevo"><input id="f-fact-q" type="search" placeholder="Buscar factura: proveedor, nº o concepto"><button type="button" id="f-fact-buscar">Buscar</button></div><div id="f-fact-res" class="fact-res"></div>' : '') + '</div>' : '') +
       (t.id ? '<div class="bloque"><div class="sub">Comentarios e historial</div><div id="f-seg" class="seg"><div class="gris">Cargando…</div></div>' +
         (ed ? '<div class="ch-nuevo"><textarea id="f-com" rows="2" placeholder="Escribe un comentario"></textarea><button type="button" id="f-com-add">Comentar</button></div>' : '') + '</div>' : '') +
       (t.id ? '<div class="gris pie-info">Creada por ' + esc(t.creado_por_nombre || t.creado_por) + ' el ' + fechaHora(t.creado_en) + (t.hecha_en ? ' · Hecha el ' + fechaHora(t.hecha_en) : '') + '</div>' : '') +
     '</div>' +
     '<div class="v-pie">' +
       (t.id && t.puede_archivar ? '<button type="button" class="btn peli" id="f-archivar">Archivar</button>' : '') + '<span class="esp"></span>' +
+      (t.id && ed ? '<button type="button" class="btn ' + (t.estado === 'hecha' ? 'sec' : 'ok') + '" id="f-completar">' + (t.estado === 'hecha' ? 'Reabrir' : '✓ Completada') + '</button>' : '') +
       '<button type="button" class="btn sec" data-cerrar="1">' + (ed ? 'Cancelar' : 'Cerrar') + '</button>' +
       (ed ? '<button type="button" class="btn pri" id="f-guardar">' + (t.id ? 'Guardar' : 'Crear tarea') + '</button>' : '') +
     '</div>';
   modal.classList.remove('oculto');
-  [].forEach.call($('tr-ventana').querySelectorAll('[data-abrir]'), function (n) { n.onclick = function () { abrir(Number(n.getAttribute('data-abrir'))); }; });
+  [].forEach.call($('tr-ventana').querySelectorAll('[data-abrir]'), function (n) { n.onclick = function (e) {
+    var c = e.target.closest('[data-completar]');
+    if (c) { var padre = abierta.id; return completar(Number(c.getAttribute('data-completar'))).then(function () { abrir(padre); }); }
+    abrir(Number(n.getAttribute('data-abrir')));
+  }; });
   pintarChecklist();
   if (ed) {
     $('f-guardar').onclick = guardar;
@@ -339,8 +393,95 @@ function pintarFicha() {
     if ($('f-com-add')) $('f-com-add').onclick = comentar;
     if ($('f-archivar')) $('f-archivar').onclick = archivar;
     if ($('f-sub-add')) $('f-sub-add').onclick = function () { abrirNueva('pendiente', abierta.id); };
+    if ($('f-completar')) $('f-completar').onclick = function () { this.disabled = true; completar(abierta.id, true); };
+    $('f-padre').onchange = function () { var n = this.value === '__nueva'; $('f-padre-nueva').classList.toggle('oculto', !n); if (n) $('f-padre-txt').focus(); };
+    $('f-padre-crear').onclick = crearPadre;
+    $('f-padre-txt').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); crearPadre(); } };
+    if ($('f-adj-input')) $('f-adj-input').onchange = subirAdjuntos;
+    if ($('f-fact-buscar')) { $('f-fact-buscar').onclick = buscarFacturas; $('f-fact-q').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarFacturas(); } }; }
     if (!t.id) setTimeout(function () { $('f-titulo').focus(); }, 30);
   }
+}
+// Desglose del coste real: compras (facturas) + tiempo (horas × €/h) + otros gastos
+function htmlCoste(c) {
+  if (!c) return '';
+  return '<div class="sub">Coste real <b>' + euros(c.total) + '</b></div><div class="coste-partes">' +
+    '<span>🧾 Compras <b>' + euros(c.compras) + '</b></span><span>⏱ Tiempo <b>' + euros(c.tiempo) + '</b></span><span>Otros <b>' + euros(c.otros) + '</b></span></div>';
+}
+// Crear una tarea grande nueva desde «Pertenece a» y elegirla
+function crearPadre() {
+  var txt = $('f-padre-txt').value.trim();
+  if (!txt) return toast('Escribe el nombre de la tarea grande');
+  $('f-padre-crear').disabled = true;
+  api('POST', '/api/tareas', { titulo: txt, area: $('f-area').value, responsable: $('f-resp').value, prioridad: 'media', estado: 'en_curso' }).then(function (d) {
+    var t = d.tarea;
+    D.tareas.push(Object.assign({ progreso: { subtareas: 0, hechas: 0, total: 0, porcentaje: 0, por_estado: {} }, comentarios: 0 }, t));
+    var sel = $('f-padre'), op = document.createElement('option');
+    op.value = t.id; op.textContent = t.titulo; sel.appendChild(op); sel.value = String(t.id);
+    $('f-padre-nueva').classList.add('oculto'); $('f-padre-txt').value = '';
+    toast('Tarea grande creada. Guarda para dejar esta tarea dentro.');
+  }).catch(function (e) { toast(e.message); }).then(function () { var b = $('f-padre-crear'); if (b) b.disabled = false; });
+}
+function cargarExtras(id) {
+  return api('GET', '/api/tareas/' + id + '/extras').then(function (d) {
+    if (!abierta || abierta.id !== id) return;
+    pintarAdjuntos(d.adjuntos); pintarFacturas(d.facturas);
+    if ($('f-coste')) $('f-coste').innerHTML = htmlCoste(d.coste);
+  }).catch(function (e) { if ($('f-adj')) $('f-adj').innerHTML = '<div class="gris">' + esc(e.message) + '</div>'; });
+}
+function pintarAdjuntos(lista) {
+  var c = $('f-adj'); if (!c) return;
+  c.innerHTML = lista.map(function (a) {
+    var img = /^image\//.test(a.mime || '') && a.url;
+    return '<div class="adj">' + '<a href="' + esc(a.url || '#') + '" target="_blank" rel="noopener" class="adj-vista">' + (img ? '<img src="' + esc(a.url) + '" alt="">' : '<span class="adj-ico">' + (/pdf/.test(a.mime || '') ? 'PDF' : '📄') + '</span>') + '</a>' +
+      '<div class="adj-info"><a href="' + esc(a.url || '#') + '" target="_blank" rel="noopener">' + esc(a.nombre) + '</a><small>' + (a.tamano ? tamano(a.tamano) + ' · ' : '') + esc(a.usuario_nombre) + '</small></div>' +
+      (a.puede_quitar ? '<button type="button" class="ch-quitar" data-quitar-adj="' + a.id + '" title="Quitar">×</button>' : '') + '</div>';
+  }).join('') || '<div class="gris">Sin adjuntos.</div>';
+  [].forEach.call(c.querySelectorAll('[data-quitar-adj]'), function (b) { b.onclick = function () {
+    if (!confirm('¿Quitar este archivo?')) return;
+    var id = abierta.id;
+    api('DELETE', '/api/tareas/' + id + '/adjuntos/' + b.getAttribute('data-quitar-adj')).then(function () { cargarExtras(id); cargar(); }).catch(function (e) { toast(e.message); });
+  }; });
+}
+function subirAdjuntos() {
+  var inp = $('f-adj-input'), fs = inp.files; if (!fs || !fs.length) return;
+  var fd = new FormData(); [].forEach.call(fs, function (f) { fd.append('archivos', f); });
+  var id = abierta.id;
+  toast('Subiendo ' + fs.length + ' archivo' + (fs.length === 1 ? '' : 's') + '…');
+  fetch('/api/tareas/' + id + '/adjuntos', { method: 'POST', body: fd })
+    .then(function (r) { return r.json().then(function (d) { if (!r.ok || d.error) throw new Error(d.error || ('Error ' + r.status)); return d; }); })
+    .then(function () { inp.value = ''; toast('Archivos subidos'); cargarExtras(id); cargar(); })
+    .catch(function (e) { inp.value = ''; toast(e.message); });
+}
+function htmlFactura(f, quitar) {
+  return '<div class="fact"><div class="fact-info"><b>' + esc(f.proveedor || '—') + '</b><small>' + esc([f.numero, f.fecha ? fechaCorta(f.fecha) : '', f.concepto].filter(Boolean).join(' · ')) + '</small></div>' +
+    '<span class="fact-imp' + (f.base < 0 ? ' neg' : '') + '" title="Base sin IVA' + (f.total ? ' · total ' + euros(f.total) : '') + '">' + euros(f.base) + '</span>' +
+    '<a class="fact-ver" href="/api/facturas-proveedores/' + encodeURIComponent(f.file_id) + '/archivo" target="_blank" rel="noopener">Ver</a>' +
+    (quitar ? (D.permisos.editar ? '<button type="button" class="ch-quitar" data-quitar-fact="' + esc(f.file_id) + '" title="Quitar">×</button>' : '') : '<button type="button" class="fact-add" data-add-fact="' + esc(f.file_id) + '">Asociar</button>') + '</div>';
+}
+function pintarFacturas(lista) {
+  var c = $('f-fact'); if (!c) return;
+  abierta._facturas = lista.map(function (f) { return f.file_id; });
+  c.innerHTML = lista.map(function (f) { return htmlFactura(f, true); }).join('') || '<div class="gris">Sin facturas asociadas.</div>';
+  [].forEach.call(c.querySelectorAll('[data-quitar-fact]'), function (b) { b.onclick = function () {
+    var id = abierta.id;
+    api('DELETE', '/api/tareas/' + id + '/facturas/' + encodeURIComponent(b.getAttribute('data-quitar-fact'))).then(function () { cargarExtras(id); cargar(); }).catch(function (e) { toast(e.message); });
+  }; });
+}
+function buscarFacturas() {
+  var q = $('f-fact-q').value.trim(), res = $('f-fact-res');
+  res.innerHTML = '<div class="gris">Buscando…</div>';
+  api('GET', '/api/tareas/facturas/buscar?q=' + encodeURIComponent(q)).then(function (d) {
+    var ya = abierta._facturas || [];
+    var lista = d.facturas.filter(function (f) { return ya.indexOf(f.file_id) < 0; });
+    res.innerHTML = lista.map(function (f) { return htmlFactura(f, false); }).join('') || '<div class="gris">No encuentro facturas con eso.</div>';
+    [].forEach.call(res.querySelectorAll('[data-add-fact]'), function (b) { b.onclick = function () {
+      var id = abierta.id; b.disabled = true;
+      api('POST', '/api/tareas/' + id + '/facturas', { file_id: b.getAttribute('data-add-fact') })
+        .then(function () { b.closest('.fact').remove(); toast('Factura asociada'); cargarExtras(id); cargar(); })
+        .catch(function (e) { b.disabled = false; toast(e.message); });
+    }; });
+  }).catch(function (e) { res.innerHTML = '<div class="gris">' + esc(e.message) + '</div>'; });
 }
 function pintarChecklist() {
   var ch = abierta.checklist || [], ed = D.permisos.editar;
@@ -378,7 +519,7 @@ function leerFicha() {
   return {
     titulo: $('f-titulo').value, estado: $('f-estado').value, area: $('f-area').value, responsable: $('f-resp').value, prioridad: $('f-prio').value,
     fecha_limite: $('f-fecha').value, horas_estimadas: $('f-he').value, horas_reales: $('f-hr').value, coste_previsto: $('f-cp').value, coste_real: $('f-cr').value,
-    descripcion: $('f-desc').value, checklist: abierta.checklist || [], padre_id: $('f-padre').value
+    descripcion: $('f-desc').value, checklist: abierta.checklist || [], padre_id: $('f-padre').value === '__nueva' ? (abierta.padre_id || '') : $('f-padre').value, precio_hora: $('f-ph').value
   };
 }
 function guardar() {
@@ -405,6 +546,6 @@ function archivar() {
   api('DELETE', '/api/tareas/' + abierta.id).then(function () { toast('Tarea archivada'); cerrar(); cargar(); }).catch(function (e) { toast(e.message); });
 }
 
-cargar();
+entrar();
 setInterval(function () { if (modal.classList.contains('oculto') && arrastrando == null) cargar(); }, 60000);
 });

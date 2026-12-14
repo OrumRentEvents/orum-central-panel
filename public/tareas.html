@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ORUM Tareas</title>
+<link rel="manifest" href="/movil.webmanifest?v=2">
+<meta name="theme-color" content="#1a1a18">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon-orum.png?v=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/pantallas/tareas.css?v=3">
+<style>
+/* Solo la página suelta (app móvil); la pantalla va en /pantallas/tareas.css */
+body { margin: 0; background: #f7f6f2 }
+.mod-tareas .cab { position: sticky; top: 0; z-index: 10; padding-top: calc(12px + env(safe-area-inset-top)) }
+.mod-tareas .volver { margin-right: 4px }
+</style>
+</head>
+<body>
+<div id="pantalla"></div>
+<script src="/pantallas.js?v=2"></script>
+<script src="/pantallas/tareas.js?v=3"></script>
+<script>
+ORUMPantallas.montar("tareas", document.getElementById('pantalla'));
+// Botón para volver al inicio de la app
+(function () { var c = document.querySelector('.cab-top'); if (!c) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'volver'; b.innerHTML = '&lsaquo; Inicio'; b.onclick = function () { location.href = '/movil'; }; c.insertBefore(b, c.firstChild); })();
+</script>
+<script src="/actividad-registro.js" data-pantalla="Tareas"></script>
+</body>
+</html>

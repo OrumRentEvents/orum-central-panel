@@ -132,7 +132,6 @@
 .mod-tareas .btn:disabled { opacity: .5 }
 .mod-tareas #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1a1a18; color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 20px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 1100 }
 .mod-tareas #toast.show { opacity: 1 }
-@media (max-width: 700px) { .mod-tareas .tablero { grid-template-columns: repeat(5, 82vw); scroll-snap-type: x mandatory } .mod-tareas .columna { scroll-snap-align: start } }
 /* Dentro del panel (sistema.css aplana la cabecera de las pantallas) */
 .pantalla.modp.mod-tareas .cab { border-radius: 0 }
 .pantalla.modp.mod-tareas .cab-top { margin-left: auto }
@@ -173,4 +172,82 @@
 .mod-tareas .g-mas:hover { color: var(--s-tinta, #1a1a18); border-color: var(--s-oro, #b8956a) }
 .mod-tareas .rejilla label.doble { grid-column: span 2 }
 .mod-tareas .sueltas { margin-top: 6px }
-@media (max-width: 600px) { .mod-tareas .g-hija .h-resp { display: none } .mod-tareas .rejilla label.doble { grid-column: auto } }
+/* ✓ Completada en un clic */
+.mod-tareas .tarjeta { position: relative }
+.mod-tareas .tarjeta .ok-btn { position: absolute; top: 7px; right: 7px }
+.mod-tareas .tarjeta .t-etqs { padding-right: 30px }
+.mod-tareas .ok-btn { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--s-borde, #cfcbc0); background: var(--s-papel, #fff); color: transparent; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; padding: 0 }
+.mod-tareas .ok-btn:hover { border-color: #1D9E75; color: #1D9E75 }
+.mod-tareas .ok-btn.on { background: #1D9E75; border-color: #1D9E75; color: #fff }
+.mod-tareas .tabla td.tit .ok-btn { margin-right: 8px; vertical-align: middle }
+.mod-tareas .btn.ok { background: #1D9E75; color: #fff }
+/* Crear tarea grande desde «Pertenece a» */
+.mod-tareas .padre-nueva { display: flex; gap: 6px; margin-top: 6px }
+.mod-tareas .padre-nueva input { flex: 1; padding: 7px 9px; font-size: 14px; border: 1px solid var(--s-borde, #d8d4c8); border-radius: 8px; background: var(--s-campo, #fff); font-weight: 400 }
+.mod-tareas .padre-nueva button { border: none; background: var(--s-oro, #b8956a); color: #fff; border-radius: 8px; padding: 0 12px; font-size: 13px; font-weight: 600; cursor: pointer }
+/* Coste real desglosado */
+.mod-tareas .coste-caja { background: var(--s-cabeza, #f6f5f1); border-radius: 10px; padding: 9px 12px }
+.mod-tareas .coste-caja .sub { margin-bottom: 4px }
+.mod-tareas .coste-partes { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--s-suave, #6b6a64) }
+.mod-tareas .coste-partes b { color: var(--s-tinta, #1a1a18) }
+/* Adjuntos */
+.mod-tareas .adjuntos { display: flex; flex-direction: column; gap: 6px }
+.mod-tareas .adj { display: flex; align-items: center; gap: 10px; padding: 5px; border: 1px solid var(--s-linea, #e2e2de); border-radius: 10px }
+.mod-tareas .adj-vista { width: 52px; height: 52px; border-radius: 8px; overflow: hidden; flex-shrink: 0; background: var(--s-cabeza, #f0efe9); display: flex; align-items: center; justify-content: center; text-decoration: none }
+.mod-tareas .adj-vista img { width: 100%; height: 100%; object-fit: cover }
+.mod-tareas .adj-ico { font-size: 13px; font-weight: 700; color: #A32D2D }
+.mod-tareas .adj-info { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px }
+.mod-tareas .adj-info a { color: var(--s-tinta, #1a1a18); text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mod-tareas .adj-info small { color: var(--s-suave, #6b6a64); font-size: 11.5px }
+.mod-tareas label.subir { display: inline-block; margin-top: 8px; border: 1px dashed var(--s-borde, #d8d4c8); border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; color: var(--s-suave, #6b6a64) }
+.mod-tareas label.subir:hover { color: var(--s-tinta, #1a1a18); border-color: var(--s-oro, #b8956a) }
+.mod-tareas label.subir input { display: none }
+/* Facturas asociadas */
+.mod-tareas .facturas, .mod-tareas .fact-res { display: flex; flex-direction: column; gap: 6px }
+.mod-tareas .fact-res { margin-top: 8px; max-height: 260px; overflow-y: auto }
+.mod-tareas .fact { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--s-linea, #e2e2de); border-radius: 10px; font-size: 13px }
+.mod-tareas .fact-info { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.mod-tareas .fact-info small { color: var(--s-suave, #6b6a64); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mod-tareas .fact-imp { font-weight: 700; white-space: nowrap }
+.mod-tareas .fact-imp.neg { color: #0F6E56 }
+.mod-tareas .fact-ver { font-size: 12px; color: var(--s-oro, #b8956a); text-decoration: none; font-weight: 600 }
+.mod-tareas .fact-add { border: none; background: #1D9E75; color: #fff; border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer }
+/* Pestañas de fase: solo en el móvil */
+.mod-tareas .fases-movil { display: none }
+
+/* ── Móvil ── */
+@media (max-width: 700px) {
+  .mod-tareas .cab { border-radius: 0; margin-bottom: 8px }
+  .mod-tareas .resumen { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px }
+  .mod-tareas .resumen::-webkit-scrollbar { display: none }
+  .mod-tareas .kpi { min-width: 84px; flex-shrink: 0; padding: 6px 10px }
+  .mod-tareas .kpi b { font-size: 16px }
+  .mod-tareas .kpi.ancho { min-width: 150px }
+  .mod-tareas .filtros { padding: 0 12px; gap: 6px }
+  .mod-tareas .filtros input[type=search] { flex-basis: 100%; font-size: 16px }
+  .mod-tareas .filtros select { flex: 1 1 45%; min-width: 0; font-size: 14px }
+  .mod-tareas .cuerpo { padding: 0 12px 24px }
+  .mod-tareas .fases-movil { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px }
+  .mod-tareas .fases-movil::-webkit-scrollbar { display: none }
+  .mod-tareas .fases-movil button { flex-shrink: 0; border: 1px solid var(--s-linea, #e2e2de); background: var(--s-papel, #fff); border-radius: 999px; padding: 7px 12px; font-size: 13px; border-bottom: 3px solid var(--fase); cursor: pointer }
+  .mod-tareas .fases-movil button.on { background: var(--fase); color: #fff; border-color: var(--fase); font-weight: 600 }
+  .mod-tareas .fases-movil button b { font-weight: 700; margin-left: 2px }
+  .mod-tareas .tablero { display: block; overflow: visible }
+  .mod-tareas .columna { display: none; min-height: 0 }
+  .mod-tareas .columna.movil-on { display: block }
+  .mod-tareas .tarjeta { padding: 11px 12px }
+  .mod-tareas .tarjeta .ok-btn, .mod-tareas .ok-btn { width: 30px; height: 30px; font-size: 15px }
+  .mod-tareas .t-tit { font-size: 15px }
+  .mod-tareas .tabla { font-size: 12.5px }
+  .mod-tareas .tabla th:nth-child(2), .mod-tareas .tabla td:nth-child(2), .mod-tareas .tabla th:nth-child(3), .mod-tareas .tabla td:nth-child(3), .mod-tareas .tabla th:nth-child(7), .mod-tareas .tabla td:nth-child(7) { display: none }
+  .mod-tareas .grande { padding: 10px 12px }
+  .mod-tareas .g-hija .h-resp { display: none }
+  .mod-tareas .g-hija { padding: 9px 2px }
+  .mod-tareas #tr-modal { padding: 0; align-items: stretch }
+  .mod-tareas .ventana { max-width: none; max-height: none; height: 100%; border-radius: 0 }
+  .mod-tareas .v-cab { padding-top: calc(12px + env(safe-area-inset-top)) }
+  .mod-tareas .v-pie { padding-bottom: calc(10px + env(safe-area-inset-bottom)); flex-wrap: wrap }
+  .mod-tareas .rejilla { grid-template-columns: 1fr 1fr }
+  .mod-tareas .rejilla label.doble { grid-column: 1 / -1 }
+  .mod-tareas .rejilla input, .mod-tareas .rejilla select, .mod-tareas .v-cuerpo textarea, .mod-tareas .ch-nuevo input, .mod-tareas input.titulo { font-size: 16px }
+}

@@ -1677,6 +1677,11 @@ app.get('/chat', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'chat.html'));
 });
 
+// Tareas (dic 2026): misma pantalla en la app móvil y en el panel — public/tareas.html.
+app.get('/tareas', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'tareas.html'));
+});
+
 // Incidencias (oct 2026): misma pantalla en la app y en el panel — public/incidencias.html.
 app.get('/incidencias', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'incidencias.html'));

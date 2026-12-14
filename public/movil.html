@@ -380,6 +380,7 @@ var ICONOS = {
   rutas: '<svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
   archivo: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
   extras: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  tareas: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>',
   incidencias: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20.5h20L12 3Z"/><path d="M12 9.5v4.5"/><path d="M12 17.2h.01"/></svg>',
   repostaje: '<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/></svg>',
   inventario: '<svg viewBox="0 0 24 24"><path d="M3 4h18v5H3z"/><path d="M5 9v11h14V9"/><path d="M9 13h6"/></svg>',
@@ -413,6 +414,7 @@ var BOTONES = [
   { id: 'extras', titulo: 'Bolsa de horas', sub: 'Horas, domingos, festivos, descansos y vacaciones', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaBolsa(); } },
   { id: 'isabella', titulo: 'Servicios Isabella', sub: 'Registrar un servicio al grupo Isabella', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaIsabella(); } },
   { id: 'ayuda', titulo: 'Ayuda', sub: 'Manual de tu puesto y dudas sobre cómo se hace algo', roles: ['Direccion', 'Contabilidad', 'Logistica', 'Comercial', 'Trabajador'], href: '/ayuda' },
+  { id: 'tareas', titulo: 'Tareas', sub: 'Tablero del equipo: tus tareas, fases y plazos', roles: ['Direccion', 'Contabilidad', 'Logistica', 'Comercial'], href: '/tareas' },
   { id: 'incidencias', titulo: 'Incidencias', sub: 'Registrar y seguir lo que va pasando', roles: ['Direccion', 'Contabilidad', 'Logistica', 'Comercial'], href: '/incidencias' },
   // Próximamente (oct 2026): se ven ya en el inicio y se van construyendo
   { id: 'repostaje', titulo: 'Repostaje', sub: 'Km, litros y quién reposta', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaRepostaje(); } },
