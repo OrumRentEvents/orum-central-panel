@@ -9,13 +9,13 @@ var PINES = {
 };
 var TAB_NOMBRES = { lavanderia: 'Lavandería', office: 'Office', almacen: 'Almacén' };
 // Nombre en pantalla de las subpestañas (la clave interna sigue sin tilde)
-var SUBTAB_NOMBRES = { 'Por dia': 'Por día', 'Logistica': 'Logística' };
+var SUBTAB_NOMBRES = { 'Por dia': 'Por día', 'Logistica': 'Logística', 'Historico': 'Histórico' };
 var TAB_SUBTABS = {
-  lavanderia: ['Por proyecto', 'Por material', 'Por dia'],
-  office: ['Por proyecto', 'Por material', 'Por dia'],
-  almacen: ['Por proyecto', 'Por material', 'Por dia', 'Servicios', 'Logistica']
+  lavanderia: ['Por proyecto', 'Por material', 'Por dia', 'Historico'],
+  office: ['Por proyecto', 'Por material', 'Por dia', 'Historico'],
+  almacen: ['Por proyecto', 'Por material', 'Por dia', 'Servicios', 'Logistica', 'Historico']
 };
-var CON_BUSCADOR = { 'Por proyecto': 'Buscar cliente o nº de proyecto...', 'Por material': 'Buscar material (p. ej. silla, mantel, copa)...', 'Por dia': 'Buscar material o cliente...' };
+var CON_BUSCADOR = { 'Por proyecto': 'Buscar cliente o nº de proyecto...', 'Por material': 'Buscar material (p. ej. silla, mantel, copa)...', 'Por dia': 'Buscar material o cliente...', 'Historico': 'Buscar cliente o nº de proyecto (también pedidos antiguos)...' };
 var ICONO_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>';
 var diaElegido = null; // 'YYYY-MM-DD'
 
@@ -205,7 +205,7 @@ function cargarDatos(tab) {
   });
 }
 
-function recargar() { datosCache = {}; cargarDatos(tabActiva); }
+function recargar() { datosCache = {}; histCache = {}; cargarDatos(tabActiva); }
 var buscadorAbierto = window.innerWidth >= 900; // en pantallas grandes el buscador está abierto
 
 function renderizar(data) {
@@ -223,6 +223,7 @@ function renderizar(data) {
   else if (subtabActiva === 'Por dia') html += renderPorDia(data);
   else if (subtabActiva === 'Servicios') html += renderServicios(data);
   else if (subtabActiva === 'Logistica') html += renderLogistica(data);
+  else if (subtabActiva === 'Historico') html += renderHistorico();
   document.getElementById('app-body').innerHTML = html;
 }
 document.getElementById('vistas').addEventListener('click', function(e) {
@@ -287,6 +288,99 @@ function renderPorProyecto(data) {
   });
   if (!html) return '<div class="loading">No hay proyectos</div>';
   return html;
+}
+
+// ── Histórico (incidencia #37): pedidos que ya salieron, por fecha de recogida,
+// para comprobar las devoluciones. Solo consulta. Con búsqueda (2+ letras) el
+// servidor busca en todos los pedidos antiguos.
+var histCache = {};      // 'zona|búsqueda' -> respuesta
+var histAbiertos = {};   // id de proyecto -> true/false (desplegado a mano)
+var histCargando = {}, histTimer = null;
+var NOMBRES_GRUPO_HIST = { 'VUELVE HOY': 'Vuelve hoy', 'VUELVE MAÑANA': 'Vuelve mañana', 'PRÓXIMOS DÍAS': 'Vuelve en los próximos días', 'VOLVIÓ AYER': 'Volvió ayer', 'ÚLTIMOS 7 DÍAS': 'Volvió en los últimos 7 días', 'HACE MÁS DE UNA SEMANA': 'Volvió hace más de una semana' };
+function urlHistorico(tab, q) {
+  var base = perfilActivo.sesion ? '/api/preparacion/historico?vista=' + tab : '/api/preparacion-publica/historico?token=' + perfilActivo.token + '&vista=' + tab;
+  return base + '&q=' + encodeURIComponent(q) + '&t=' + Date.now();
+}
+function busquedaHistorico() { var q = (filtroTexto || '').trim(); return q.length >= 2 ? q : ''; }
+function cargarHistorico(tab, q) {
+  var k = tab + '|' + q;
+  if (histCargando[k]) return;
+  histCargando[k] = true;
+  fetch(urlHistorico(tab, q)).then(function(r) { return r.json(); }).then(function(d) {
+    histCargando[k] = false;
+    d._t = Date.now();
+    histCache[k] = d;
+    if (tab === tabActiva && subtabActiva === 'Historico' && busquedaHistorico() === q) pintarHistorico();
+  }).catch(function() { histCargando[k] = false; histCache[k] = { error: 'Error de conexión' }; if (subtabActiva === 'Historico') pintarHistorico(); });
+}
+function pintarHistorico() { if (subtabActiva === 'Historico') document.getElementById('app-body').innerHTML = renderHistorico(); }
+function fechaCorta(f) { var p = String(f || '').split(' ')[0].split('/'); return p.length === 3 ? p[0] + '/' + p[1] : (f || ''); }
+function renderHistorico() {
+  var q = busquedaHistorico(), k = tabActiva + '|' + q, d = histCache[k];
+  if (!d) {
+    // Mientras se escribe se espera un momento antes de buscar en el servidor
+    clearTimeout(histTimer);
+    var tab = tabActiva;
+    if (q) histTimer = setTimeout(function() { cargarHistorico(tab, q); }, 350); else cargarHistorico(tab, q);
+    return '<div class="loading">' + (q ? 'Buscando…' : 'Cargando histórico…') + '</div>';
+  }
+  if (d.error) return '<div class="loading">Error: ' + esc(d.error) + '</div>';
+  // Pasados 5 minutos se vuelve a pedir por detrás (se sigue viendo lo que había)
+  if (d._t && Date.now() - d._t > 300000) cargarHistorico(tabActiva, q);
+  var lista = d.proyectos || [];
+  if (!lista.length) return '<div class="loading">' + (q ? 'No hay pedidos que coincidan con «' + esc(q) + '»' : 'No hay pedidos recientes') + '</div>';
+  var h = '<div class="hist-info">' + (q ? d.total + ' pedido' + (d.total === 1 ? '' : 's') + ' encontrado' + (d.total === 1 ? '' : 's') + (d.total > lista.length ? ' (se ven los ' + lista.length + ' más recientes)' : '')
+    : 'Pedidos que ya salieron, según cuándo vuelven. Busca por cliente o nº para ver pedidos más antiguos.') + '</div>';
+  (d.grupos || []).forEach(function(g) {
+    var delGrupo = lista.filter(function(p) { return p.grupo === g; });
+    if (!delGrupo.length) return;
+    h += '<div class="periodo-header">' + esc(NOMBRES_GRUPO_HIST[g] || g) + ' (' + delGrupo.length + ')</div>';
+    delGrupo.forEach(function(p) {
+      var abierto = histAbiertos[p.id] !== undefined ? histAbiertos[p.id] : (p.dias === 0 || (q && lista.length <= 3));
+      h += tarjetaHistorico(p, abierto, d.contenedores_office || CONTENEDORES);
+    });
+  });
+  return h;
+}
+function contenedoresTexto(pz, catalogo) {
+  var partes = [];
+  Object.keys(pz || {}).forEach(function(z) {
+    var c = (pz[z] && pz[z].contenedores) || {};
+    (catalogo || []).forEach(function(t) { if (+c[t.id]) partes.push(t.nombre + ': ' + c[t.id]); });
+  });
+  return partes.join(' · ');
+}
+function tarjetaHistorico(p, abierto, catalogo) {
+  var num = String(p.numero || ''), pz = p.prep_zona || {};
+  var vuelta = (p.dias >= 0 ? 'Vuelve ' : 'Volvió ') + fechaCorta(p.recogida_fecha);
+  var h = '<div class="hist-card' + (abierto ? ' abierta' : '') + '" data-hist="' + esc(p.id) + '">';
+  h += '<div class="hist-top"><span class="card-numero">#' + esc(num) + '</span><button class="copy-btn" data-num="' + esc(num) + '">copiar</button>';
+  h += '<span class="hist-fechas">Salió ' + esc(fechaCorta(p.entrega_fecha)) + ' · ' + esc(vuelta) + (p.recogida_hora ? ' ' + esc(p.recogida_hora) : '') + '</span></div>';
+  h += '<div class="card-cliente">' + esc(p.cliente || '-') + '</div>';
+  var nArt = p.lineas.length, cont = contenedoresTexto(pz, catalogo);
+  if (!abierto) {
+    h += '<div class="hist-resumen">' + nArt + ' artículo' + (nArt === 1 ? '' : 's') + (cont ? ' · ' + esc(cont) : '') + ' · ver detalle ›</div>';
+  } else {
+    var fam = null;
+    h += '<table class="hist-tabla">';
+    p.lineas.forEach(function(l) {
+      if (!zonaActual() && l.familia !== fam) { fam = l.familia; h += '<tr class="hist-fam"><td colspan="2">' + esc(fam) + '</td></tr>'; }
+      h += '<tr><td>' + esc(l.articulo) + '</td><td class="hist-cant">' + esc(l.cantidad) + '</td></tr>';
+    });
+    h += '</table>';
+    if (cont) h += '<div class="hist-cont">' + esc(cont) + '</div>';
+  }
+  h += quienTexto(p) + '</div>';
+  return h;
+}
+function alternarHistorico(id) {
+  var d = histCache[tabActiva + '|' + busquedaHistorico()];
+  var p = d && (d.proyectos || []).filter(function(x) { return String(x.id) === String(id); })[0];
+  if (!p) return;
+  var q = busquedaHistorico(), lista = d.proyectos || [];
+  var abierto = histAbiertos[p.id] !== undefined ? histAbiertos[p.id] : (p.dias === 0 || (q && lista.length <= 3));
+  histAbiertos[p.id] = !abierto;
+  pintarHistorico();
 }
 
 function fechaOrden(p) { return (p.fecha_entrega || '').split('/').reverse().join('-') + ' ' + (p.entrega_hora || ''); }
@@ -884,6 +978,8 @@ function mostrarToast(msg) {
 }
 
 document.addEventListener('click', function(e) {
+  var histCard = e.target.closest('[data-hist]');
+  if (histCard && !e.target.closest('.copy-btn')) { alternarHistorico(histCard.getAttribute('data-hist')); return; }
   var card = e.target.closest('.proyecto-card');
   var copyBtn = e.target.closest('.copy-btn');
   var famHeader = e.target.closest('.familia-header');

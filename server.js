@@ -1470,6 +1470,74 @@ app.get('/api/preparacion', requiereLogin, bloquearComercial, async (req, res) =
   }
 });
 
+// ── Histórico de Preparación (incidencia #37, dic 2026) ──
+// Pedidos que ya salieron, para que Lavandería y Office comprueben las
+// devoluciones. Se ordenan por la fecha de recogida (cuando vuelve el
+// material). Sin búsqueda: recogidas de 30 días atrás a 14 por delante; con
+// búsqueda (cliente o nº de proyecto): cualquier pedido ya entregado.
+const GRUPOS_HISTORICO = ['VUELVE HOY', 'VUELVE MAÑANA', 'PRÓXIMOS DÍAS', 'VOLVIÓ AYER', 'ÚLTIMOS 7 DÍAS', 'HACE MÁS DE UNA SEMANA'];
+function grupoHistorico(dias) {
+  if (dias === 0) return 'VUELVE HOY';
+  if (dias === 1) return 'VUELVE MAÑANA';
+  if (dias > 1) return 'PRÓXIMOS DÍAS';
+  if (dias === -1) return 'VOLVIÓ AYER';
+  if (dias >= -7) return 'ÚLTIMOS 7 DÍAS';
+  return 'HACE MÁS DE UNA SEMANA';
+}
+async function construirHistoricoPreparacion(vista, busqueda) {
+  const [proyectosResp, equipmentResp, prepZona] = await Promise.all([
+    llamarOrumCentral('proyectos'), llamarOrumCentral('equipment'), leerPreparacionZona()
+  ]);
+  const area = (vista === 'lavanderia' || vista === 'office') ? vista : null;
+  const q = normalizarTexto(busqueda || '');
+  const hoy0 = inicioDelDia(new Date()).getTime();
+  const lineasPorProyecto = {};
+  (equipmentResp.data || []).forEach(e => {
+    if (area === 'lavanderia' && !familiaPerteneceA(e.familia, FAMILIAS_LAVANDERIA)) return;
+    if (area === 'office' && !familiaPerteneceA(e.familia, FAMILIAS_OFFICE)) return;
+    const pid = String(e.proyecto_id), art = e.articulo || 'Sin artículo', fam = e.familia || 'Sin familia';
+    const porArt = lineasPorProyecto[pid] = lineasPorProyecto[pid] || {};
+    const k = fam + '|' + art;
+    if (!porArt[k]) porArt[k] = { familia: fam, articulo: art, cantidad: 0 };
+    porArt[k].cantidad += parseFloat(e.cantidad) || 0;
+  });
+  const items = [];
+  (proyectosResp.data || []).forEach(p => {
+    if (p.cancelado === 'SI' || ESTADOS_EXCLUIR_NOMBRE.includes(normalizarTexto(p.estado))) return;
+    const pid = String(p.id), lineas = lineasPorProyecto[pid];
+    if (!lineas) return;
+    const entrega = parsearFechaDDMMYYYY(p.entrega_fecha);
+    if (!entrega || inicioDelDia(entrega).getTime() > hoy0) return; // todavía no ha salido
+    const recogida = parsearFechaDDMMYYYY(p.recogida_fecha) || entrega;
+    const dias = Math.round((inicioDelDia(recogida).getTime() - hoy0) / 86400000);
+    if (q) {
+      if (normalizarTexto(p.cliente).indexOf(q) === -1 && String(p.numero || '').indexOf(q) === -1) return;
+    } else if (dias < -30 || dias > 14) return;
+    const pz = prepZona[pid] || {};
+    items.push({
+      id: p.id, numero: p.numero, cliente: p.cliente, estado: p.estado,
+      entrega_fecha: p.entrega_fecha, recogida_fecha: p.recogida_fecha || p.entrega_fecha, recogida_hora: p.recogida_hora || '',
+      dias, grupo: grupoHistorico(dias),
+      lineas: Object.values(lineas).map(l => ({ familia: l.familia, articulo: l.articulo, cantidad: Math.round(l.cantidad * 100) / 100 }))
+        .sort((a, b) => a.familia.localeCompare(b.familia, 'es') || a.articulo.localeCompare(b.articulo, 'es')),
+      prep_zona: area ? { [area]: pz[area] } : pz
+    });
+  });
+  // Lo que vuelve: el más cercano primero; lo que ya volvió: el más reciente primero
+  items.sort((a, b) => (a.dias >= 0 && b.dias >= 0) ? a.dias - b.dias : b.dias - a.dias);
+  const limite = 80;
+  return { vista, area, busqueda: busqueda || '', grupos: GRUPOS_HISTORICO, proyectos: items.slice(0, limite), total: items.length, limite, contenedores_office: CONTENEDORES_OFFICE };
+}
+app.get('/api/preparacion/historico', requiereLogin, bloquearComercial, async (req, res) => {
+  try {
+    const vista = VISTA_PREPARACION_POR_ROL[req.session.usuario.rol] || req.query.vista || 'almacen';
+    res.json(await construirHistoricoPreparacion(vista, String(req.query.q || '').slice(0, 60)));
+  } catch (err) {
+    console.error('Error en /api/preparacion/historico:', err);
+    res.status(500).json({ error: 'Error al cargar el histórico: ' + err.message });
+  }
+});
+
 // Marcar / desmarcar un artículo como preparado en Lavandería u Office. La
 // zona marca lo suyo; Dirección y Logística (almacén) pueden corregir ambas.
 // La cantidad se toma de Supabase en ese momento (no del navegador).
@@ -1660,6 +1728,19 @@ app.get('/api/preparacion-publica', async (req, res) => {
   } catch (err) {
     console.error('Error en /api/preparacion-publica:', err);
     res.status(500).json({ error: 'Error al construir vista: ' + err.message });
+  }
+});
+
+app.get('/api/preparacion-publica/historico', async (req, res) => {
+  const perfil = TOKENS_PREPARACION[req.query.token || ''];
+  if (!perfil) return res.status(401).json({ error: 'Acceso no autorizado' });
+  try {
+    const vistasPermitidas = { lavanderia: ['lavanderia'], office: ['office'], almacen: ['almacen', 'lavanderia', 'office'] };
+    const vista = (vistasPermitidas[perfil] || []).includes(req.query.vista) ? req.query.vista : perfil;
+    res.json(await construirHistoricoPreparacion(vista, String(req.query.q || '').slice(0, 60)));
+  } catch (err) {
+    console.error('Error en /api/preparacion-publica/historico:', err);
+    res.status(500).json({ error: 'Error al cargar el histórico: ' + err.message });
   }
 });
 

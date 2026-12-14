@@ -258,3 +258,16 @@
 .mod-preparacion .app-header .chat-btn { font-size: 0; gap: 0; width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 10px }
 .mod-preparacion .app-header .chat-btn svg { width: 18px; height: 18px }
 .mod-preparacion .app-header .chat-badge { position: absolute; top: -6px; right: -6px; font-size: 11px }
+
+/* Histórico (incidencia #37): pedidos que ya salieron, por fecha de recogida */
+.mod-preparacion .hist-info { font-size: 12px; color: var(--s-suave, #6b6a64); margin: 2px 0 12px }
+.mod-preparacion .hist-card { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; cursor: pointer }
+.mod-preparacion .hist-card.abierta { border: 1.5px solid var(--s-oro, #b08d62) }
+.mod-preparacion .hist-top { display: flex; align-items: center; gap: 6px }
+.mod-preparacion .hist-fechas { margin-left: auto; font-size: 11px; color: var(--s-suave, #6b6a64); white-space: nowrap }
+.mod-preparacion .hist-resumen { font-size: 12px; color: var(--s-suave, #6b6a64); margin-top: 2px }
+.mod-preparacion .hist-tabla { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px }
+.mod-preparacion .hist-tabla td { padding: 5px 2px; border-top: 0.5px solid var(--s-linea, #eceae4) }
+.mod-preparacion .hist-tabla .hist-cant { text-align: right; font-weight: 600; white-space: nowrap; padding-left: 12px }
+.mod-preparacion .hist-tabla .hist-fam td { font-size: 10px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--s-suave, #6b6a64); padding-top: 9px }
+.mod-preparacion .hist-cont { font-size: 12px; color: var(--s-suave, #6b6a64); margin-top: 6px }
