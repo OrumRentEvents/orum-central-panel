@@ -1,0 +1,176 @@
+/* Panel de Tareas (public/pantallas/tareas.js). Colores del panel (--s-*) con los de siempre de respaldo. */
+.mod-tareas, .mod-tareas * { box-sizing: border-box; margin: 0; padding: 0 }
+.mod-tareas { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--s-tinta, #1a1a18); min-height: 60vh }
+.mod-tareas button, .mod-tareas input, .mod-tareas select, .mod-tareas textarea { font-family: inherit; color: inherit }
+.mod-tareas .oculto { display: none !important }
+.mod-tareas .gris { color: var(--s-suave, #6b6a64); font-size: 12.5px }
+.mod-tareas .cab { background: var(--s-fuerte, #1a1a18); color: #fff; padding: 12px 16px 8px; border-radius: 14px; margin-bottom: 12px }
+.mod-tareas .cab-top { display: flex; align-items: center; gap: 10px }
+.mod-tareas .cab h1 { font-size: 16px; font-weight: 600; flex: 1; color: #fff }
+.mod-tareas .cab button { background: transparent; border: 0.5px solid rgba(255,255,255,.35); color: #fff; font-size: 12.5px; padding: 6px 12px; border-radius: 8px; cursor: pointer }
+.mod-tareas .cab button.nueva { background: #fff; color: #1a1a18; font-weight: 600; border-color: #fff }
+.mod-tareas .tabs { display: flex; gap: 4px; margin-top: 8px }
+.mod-tareas .tabs button { border: none; background: transparent; color: rgba(255,255,255,.7); font-size: 13.5px; padding: 6px 12px; border-radius: 6px; cursor: pointer }
+.mod-tareas .tabs button.on { background: rgba(255,255,255,.18); color: #fff; font-weight: 600 }
+
+/* Resumen */
+.mod-tareas .resumen { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px }
+.mod-tareas .kpi { background: var(--s-papel, #fff); border: 1px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 8px 12px; min-width: 92px; display: flex; flex-direction: column; gap: 2px; border-top: 3px solid var(--fase, var(--s-linea, #e2e2de)) }
+.mod-tareas .kpi span { font-size: 11.5px; color: var(--s-suave, #6b6a64) }
+.mod-tareas .kpi b { font-size: 18px; font-weight: 700 }
+.mod-tareas .kpi b small { font-size: 12px; font-weight: 500; color: var(--s-suave, #6b6a64) }
+.mod-tareas .kpi.ancho { min-width: 170px }
+.mod-tareas .kpi.rojo.activo { --fase: #D93025; background: #FCEBEB; color: #A32D2D }
+.mod-tareas .kpi.ambar.activo { --fase: #E8A317; background: #FDF3DC; color: #854F0B }
+.mod-tareas .kpi.pasado b { color: #A32D2D }
+.mod-tareas .f-pendiente { --fase: #8a8780 }
+.mod-tareas .f-en_curso { --fase: #2F7DD1 }
+.mod-tareas .f-revision { --fase: #8E5BD0 }
+.mod-tareas .f-bloqueada { --fase: #D93025 }
+.mod-tareas .f-hecha { --fase: #1D9E75 }
+
+/* Filtros */
+.mod-tareas .filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px }
+.mod-tareas .filtros input[type=search], .mod-tareas .filtros select { padding: 7px 10px; font-size: 13.5px; border: 1px solid var(--s-borde, #d8d4c8); border-radius: 8px; background: var(--s-campo, #fff) }
+.mod-tareas .filtros input[type=search] { flex: 1; min-width: 180px }
+.mod-tareas .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--s-suave, #6b6a64); cursor: pointer }
+
+.mod-tareas .cargando, .mod-tareas .vacio { text-align: center; padding: 3rem 1rem; color: var(--s-suave, #6b6a64); font-size: 14px }
+
+/* Tablero */
+.mod-tareas .tablero { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 12px; align-items: start }
+.mod-tareas .columna { background: var(--s-cabeza, #f3f2ee); border: 1px solid var(--s-linea, #e2e2de); border-radius: 14px; padding: 8px; border-top: 4px solid var(--fase); min-height: 200px; transition: background .15s }
+.mod-tareas .columna.sobre { background: var(--s-hover, #faf8f2); outline: 2px dashed var(--fase); outline-offset: -2px }
+.mod-tareas .col-cab { display: flex; align-items: center; gap: 6px; padding: 4px 4px 8px; font-size: 13px; font-weight: 600 }
+.mod-tareas .col-cab span { flex: 1 }
+.mod-tareas .col-cab b { font-size: 11.5px; background: var(--s-papel, #fff); border-radius: 10px; padding: 1px 8px; color: var(--s-suave, #6b6a64) }
+.mod-tareas .col-mas { border: none; background: transparent; font-size: 18px; line-height: 1; width: 24px; height: 24px; border-radius: 6px; cursor: pointer; color: var(--s-suave, #6b6a64) }
+.mod-tareas .col-mas:hover { background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18) }
+.mod-tareas .col-lista { display: flex; flex-direction: column; gap: 8px; min-height: 40px }
+.mod-tareas .col-vacia { font-size: 12px; color: var(--s-suave, #9a988f); text-align: center; padding: 14px 0 }
+.mod-tareas .marcador { height: 4px; border-radius: 2px; background: var(--fase) }
+.mod-tareas .tarjeta { background: var(--s-papel, #fff); border: 1px solid var(--s-linea, #e2e2de); border-radius: 10px; padding: 9px 10px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); border-left: 3px solid transparent }
+.mod-tareas .tarjeta:hover { border-color: var(--s-oro, #b8956a) }
+.mod-tareas .tarjeta[draggable=true] { cursor: grab }
+.mod-tareas .tarjeta.arrastrando { opacity: .4 }
+.mod-tareas .tarjeta.av-vencida { border-left-color: #D93025; background: linear-gradient(90deg, rgba(217,48,37,.07), transparent 60%), var(--s-papel, #fff) }
+.mod-tareas .tarjeta.av-pronto { border-left-color: #E8A317; background: linear-gradient(90deg, rgba(232,163,23,.09), transparent 60%), var(--s-papel, #fff) }
+.mod-tareas .t-etqs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 5px }
+.mod-tareas .t-tit { font-size: 13.5px; font-weight: 600; line-height: 1.35; word-break: break-word }
+.mod-tareas .t-pie { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px }
+.mod-tareas .t-pie .esp { flex: 1 }
+.mod-tareas .avatar { width: 22px; height: 22px; border-radius: 50%; background: var(--s-oro, #b8956a); color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0 }
+.mod-tareas .resp { color: var(--s-suave, #6b6a64); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px }
+.mod-tareas .t-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 11.5px; color: var(--s-suave, #6b6a64) }
+.mod-tareas .t-meta .ok { color: #0F6E56; font-weight: 600 }
+.mod-tareas .pasado { color: #A32D2D !important; font-weight: 600 }
+.mod-tareas .fecha { font-size: 11.5px; padding: 1px 7px; border-radius: 10px; background: var(--s-cabeza, #f0efe9); color: var(--s-suave, #5f5e5a); white-space: nowrap }
+.mod-tareas .fecha.vencida { background: #D93025; color: #fff; font-weight: 600 }
+.mod-tareas .fecha.pronto { background: #F6C453; color: #5a3a00; font-weight: 600 }
+.mod-tareas .area, .mod-tareas .prio, .mod-tareas .fase { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 10px; white-space: nowrap }
+.mod-tareas .area { background: #EEE; color: #555 }
+.mod-tareas .a-comercial { background: #FDE9DF; color: #A2461E }
+.mod-tareas .a-almacen { background: #E6F1FB; color: #185FA5 }
+.mod-tareas .a-administracion { background: #EFE7FA; color: #6A3FA8 }
+.mod-tareas .a-naves { background: #E1F5EE; color: #0F6E56 }
+.mod-tareas .a-sistemas { background: #ECEBE6; color: #4a4943 }
+.mod-tareas .prio.baja { background: #F0EFEA; color: #6b6a64 }
+.mod-tareas .prio.media { background: #E6F1FB; color: #185FA5 }
+.mod-tareas .prio.alta { background: #FDF3DC; color: #854F0B }
+.mod-tareas .prio.urgente { background: #FCEBEB; color: #A32D2D }
+.mod-tareas .fase { background: var(--s-cabeza, #f0efe9); border: 1px solid var(--fase); color: var(--s-tinta, #1a1a18) }
+
+/* Lista */
+.mod-tareas .tabla-caja { overflow-x: auto; border: 1px solid var(--s-linea, #e2e2de); border-radius: 12px; background: var(--s-papel, #fff) }
+.mod-tareas .tabla { width: 100%; border-collapse: collapse; font-size: 13px }
+.mod-tareas .tabla th { text-align: left; background: var(--s-cabeza, #f7f7f5); padding: 9px 10px; font-weight: 600; font-size: 12px; color: var(--s-suave, #6b6a64); white-space: nowrap; cursor: pointer; user-select: none }
+.mod-tareas .tabla th.on { color: var(--s-tinta, #1a1a18) }
+.mod-tareas .tabla td { padding: 8px 10px; border-top: 1px solid var(--s-linea, #e2e2de); vertical-align: middle }
+.mod-tareas .tabla .num { text-align: right; white-space: nowrap }
+.mod-tareas .tabla td.tit { font-weight: 600; min-width: 220px }
+.mod-tareas .tabla tr[data-id] { cursor: pointer }
+.mod-tareas .tabla tr[data-id]:hover td { background: var(--s-hover, #faf8f2) }
+.mod-tareas .tabla tr.av-vencida td:first-child { box-shadow: inset 3px 0 #D93025 }
+.mod-tareas .tabla tr.av-pronto td:first-child { box-shadow: inset 3px 0 #E8A317 }
+
+/* Ficha (va en la capa flotante: .pantalla-capa.mod-tareas) */
+.mod-tareas #tr-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px }
+.mod-tareas #tr-modal.oculto { display: none }
+.mod-tareas .velo { position: absolute; inset: 0; background: rgba(0,0,0,.4) }
+.mod-tareas .ventana { position: relative; width: 100%; max-width: 720px; max-height: 92vh; display: flex; flex-direction: column; background: var(--s-papel, #fff); color: var(--s-tinta, #1a1a18); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3); overflow: hidden }
+.mod-tareas .v-cab { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--s-linea, #e2e2de); font-size: 14px }
+.mod-tareas .v-cab b { flex: 1 }
+.mod-tareas .v-cab .x { border: none; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--s-suave, #6b6a64) }
+.mod-tareas .v-cuerpo { padding: 14px 16px; overflow-y: auto; flex: 1 }
+.mod-tareas .v-pie { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--s-linea, #e2e2de) }
+.mod-tareas .v-pie .esp { flex: 1 }
+.mod-tareas input.titulo { width: 100%; font-size: 18px; font-weight: 600; padding: 8px 10px; border: 1px solid var(--s-borde, #d8d4c8); border-radius: 10px; background: var(--s-campo, #fff); margin-bottom: 12px }
+.mod-tareas .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px }
+.mod-tareas .rejilla label, .mod-tareas label.bloque { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--s-suave, #6b6a64) }
+.mod-tareas .rejilla input, .mod-tareas .rejilla select, .mod-tareas .v-cuerpo textarea, .mod-tareas .ch-nuevo input { width: 100%; padding: 7px 9px; font-size: 14px; font-weight: 400; border: 1px solid var(--s-borde, #d8d4c8); border-radius: 8px; background: var(--s-campo, #fff); color: var(--s-tinta, #1a1a18) }
+.mod-tareas .bloque { margin-bottom: 14px }
+.mod-tareas .sub { font-size: 12.5px; font-weight: 600; margin-bottom: 6px }
+.mod-tareas .sub span { color: var(--s-suave, #6b6a64); font-weight: 500 }
+.mod-tareas .ch-item { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 13.5px; border-bottom: 1px solid var(--s-linea, #efeee9) }
+.mod-tareas .ch-item span { flex: 1 }
+.mod-tareas .ch-item.hecho span { text-decoration: line-through; color: var(--s-suave, #6b6a64) }
+.mod-tareas .ch-item input { width: 17px; height: 17px; accent-color: #1D9E75 }
+.mod-tareas .ch-quitar { border: none; background: none; color: var(--s-suave, #9a988f); font-size: 16px; cursor: pointer }
+.mod-tareas .ch-nuevo { display: flex; gap: 6px; margin-top: 8px; align-items: flex-start }
+.mod-tareas .ch-nuevo button { border: 1px solid var(--s-borde, #d8d4c8); background: var(--s-cabeza, #f3f2ee); border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; white-space: nowrap }
+.mod-tareas .seg { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto }
+.mod-tareas .com { background: var(--s-cabeza, #f6f5f1); border-radius: 10px; padding: 7px 10px }
+.mod-tareas .com-cab { display: flex; justify-content: space-between; font-size: 12px; gap: 8px }
+.mod-tareas .com-cab span { color: var(--s-suave, #6b6a64) }
+.mod-tareas .com-txt { font-size: 13.5px; margin-top: 2px; white-space: pre-wrap; word-break: break-word }
+.mod-tareas .evento { font-size: 11.5px; color: var(--s-suave, #6b6a64); padding: 0 2px }
+.mod-tareas .pie-info { margin-top: 4px }
+.mod-tareas .btn { border: none; border-radius: 8px; padding: 8px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer }
+.mod-tareas .btn.pri { background: #1D9E75; color: #fff }
+.mod-tareas .btn.sec { background: var(--s-cabeza, #f0efe9); color: var(--s-tinta, #1a1a18) }
+.mod-tareas .btn.peli { background: none; color: #A32D2D; padding: 8px 4px }
+.mod-tareas .btn:disabled { opacity: .5 }
+.mod-tareas #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1a1a18; color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 20px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 1100 }
+.mod-tareas #toast.show { opacity: 1 }
+@media (max-width: 700px) { .mod-tareas .tablero { grid-template-columns: repeat(5, 82vw); scroll-snap-type: x mandatory } .mod-tareas .columna { scroll-snap-align: start } }
+/* Dentro del panel (sistema.css aplana la cabecera de las pantallas) */
+.pantalla.modp.mod-tareas .cab { border-radius: 0 }
+.pantalla.modp.mod-tareas .cab-top { margin-left: auto }
+.pantalla.modp.mod-tareas .cab button.nueva { background: var(--s-oro, #b8956a); border-color: var(--s-oro, #b8956a); color: #fff; font-weight: 600 }
+.pantalla.modp.mod-tareas .cuerpo { max-width: none }
+/* Subtareas y tareas grandes (14 dic 2026) */
+.mod-tareas .t-padre { font-size: 11px; color: var(--s-suave, #6b6a64); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mod-tareas .avance { margin: 8px 0 10px }
+.mod-tareas .avance.corta { margin: 6px 0 0 }
+.mod-tareas .av-txt { display: flex; justify-content: space-between; font-size: 12px; color: var(--s-suave, #6b6a64); margin-bottom: 4px }
+.mod-tareas .av-txt b { color: var(--s-tinta, #1a1a18) }
+.mod-tareas .avance.corta .av-txt { font-size: 11px }
+.mod-tareas .av-barra { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--s-cabeza, #ecebe6) }
+.mod-tareas .avance.corta .av-barra { height: 5px }
+.mod-tareas .av-barra i { display: block; height: 100%; background: var(--fase) }
+.mod-tareas .nota { font-size: 12.5px; color: var(--s-suave, #6b6a64); margin-bottom: 12px; line-height: 1.45 }
+.mod-tareas .grande { background: var(--s-papel, #fff); border: 1px solid var(--s-linea, #e2e2de); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; max-width: 1000px }
+.mod-tareas .grande.av-vencida { border-left: 4px solid #D93025 }
+.mod-tareas .grande.av-pronto { border-left: 4px solid #E8A317 }
+.mod-tareas .g-cab { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; cursor: pointer }
+.mod-tareas .g-tit b { font-size: 15px }
+.mod-tareas .g-datos { font-size: 12.5px; color: var(--s-suave, #6b6a64) }
+.mod-tareas .g-totales { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--s-suave, #6b6a64); margin-bottom: 8px }
+.mod-tareas .g-totales b { color: var(--s-tinta, #1a1a18) }
+.mod-tareas .g-fase { display: inline-flex; align-items: center; gap: 4px }
+.mod-tareas .g-fase i { width: 8px; height: 8px; border-radius: 50%; background: var(--fase) }
+.mod-tareas .g-hijas { display: flex; flex-direction: column; border-top: 1px solid var(--s-linea, #efeee9); margin-bottom: 8px }
+.mod-tareas .g-hija { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--s-linea, #efeee9); font-size: 13px; cursor: pointer }
+.mod-tareas .g-hija:hover { background: var(--s-hover, #faf8f2) }
+.mod-tareas .g-hija .h-tit { flex: 1; min-width: 0 }
+.mod-tareas .g-hija.hecha .h-tit { text-decoration: line-through; color: var(--s-suave, #6b6a64) }
+.mod-tareas .g-hija .h-resp { color: var(--s-suave, #6b6a64); font-size: 12px; white-space: nowrap }
+.mod-tareas .g-hija.av-vencida { box-shadow: inset 3px 0 #D93025 }
+.mod-tareas .g-hija.av-pronto { box-shadow: inset 3px 0 #E8A317 }
+.mod-tareas .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--fase); flex-shrink: 0 }
+.mod-tareas .fecha.vacia { background: none }
+.mod-tareas .g-mas { border: 1px dashed var(--s-borde, #d8d4c8); background: none; border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--s-suave, #6b6a64); margin-top: 6px }
+.mod-tareas .g-mas:hover { color: var(--s-tinta, #1a1a18); border-color: var(--s-oro, #b8956a) }
+.mod-tareas .rejilla label.doble { grid-column: span 2 }
+.mod-tareas .sueltas { margin-top: 6px }
+@media (max-width: 600px) { .mod-tareas .g-hija .h-resp { display: none } .mod-tareas .rejilla label.doble { grid-column: auto } }

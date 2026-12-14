@@ -17,7 +17,7 @@
   // Orden definitivo de la barra lateral (16 nov 2026). Solo módulos principales;
   // sus apartados van en la barra horizontal del módulo.
   const AREAS = [
-    { nombre: 'Principal', ids: ['resumen', 'proyectos'] },
+    { nombre: 'Principal', ids: ['resumen', 'proyectos', 'tareas'] },
     { nombre: 'Gestión', ids: ['fin', 'per', 'comercial', 'analisis'] },
     { nombre: 'Operaciones', ids: ['log', 'vehiculos', 'mantenimiento', 'recuperacion', 'incidencias'] },
     { nombre: 'Sistema', ids: ['config'] }
@@ -41,7 +41,7 @@
   // ── Fotografías por módulo (configuración central) ──
   // Fondo general: public/img/modulos/fondos/<archivo>.webp (cambia solo al cambiar de módulo,
   // no entre sus apartados). Tarjeta del Resumen: public/img/modulos/botones/<archivo>.webp.
-  const FOTO_MODULO = { resumen: 'resumen', proyectos: 'proyectos', fin: 'financiero', per: 'personal', comercial: 'comercial',
+  const FOTO_MODULO = { resumen: 'resumen', proyectos: 'proyectos', tareas: 'resumen', fin: 'financiero', per: 'personal', comercial: 'comercial',
     analisis: 'analisis', log: 'logistica', vehiculos: 'vehiculos', mantenimiento: 'mantenimiento', recuperacion: 'material_recuperado',
     incidencias: 'incidencias', config: 'configuracion', calendario: 'resumen', chat: 'resumen', ayuda: 'resumen', 'mi-perfil': 'resumen' };
   const urlFondo = archivo => `/img/modulos/fondos/${archivo}.webp`;
@@ -397,6 +397,7 @@
     pon('vehiculos', leer('vehiculos'));
     pon('per', (Number(leer('solicitudes')) + Number(leer('fichajes'))) || '');
     pon('recuperacion', leer('recuperacion'));
+    pon('tareas', leer('tareas'));
     const chatN = ((document.querySelector('#chat-globo .chat-globo-badge') || {}).textContent || '').trim();
     const chat = $('g-chat-n');
     if (chat) { chat.textContent = chatN; chat.hidden = !chatN || chatN === '0'; }
@@ -413,6 +414,7 @@
   const DESCRIPCION = {
     resumen: 'Lo importante de hoy de un vistazo',
     proyectos: 'Eventos, estados y material de cada proyecto',
+    tareas: 'Tablero de tareas del equipo: fases, responsables y plazos',
     fin: 'Cobros, contabilidad, tesorería e informes',
     per: 'Nóminas, horas, extras y análisis del personal',
     comercial: 'Presupuestos, leads y seguimiento comercial',

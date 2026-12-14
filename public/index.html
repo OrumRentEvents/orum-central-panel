@@ -185,7 +185,7 @@
 <script src="rutas-plan.js?v=12"></script>
 <script src="proveedores.js?v=10"></script>
 <script src="holded-glass.js?v=6"></script>
-<script src="glass.js?v=25"></script>
+<script src="glass.js?v=26"></script>
 <link rel="stylesheet" href="apariencia.css?v=4">
 <script src="configuracion.js?v=4"></script>
 <link rel="stylesheet" href="sistema.css?v=12">
@@ -205,6 +205,8 @@
 <script src="pantallas/ayuda.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/perfil.css?v=2">
 <script src="pantallas/perfil.js?v=1"></script>
+<link rel="stylesheet" href="pantallas/tareas.css?v=1">
+<script src="pantallas/tareas.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/incidencias.css?v=1">
 <script src="pantallas/incidencias.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/calendario.css?v=1">
@@ -354,6 +356,7 @@ async function mostrarApp() {
   document.getElementById('app-screen').style.display = 'block';
   cargarMisAccesos();
   if (usuarioActual.rol !== 'Comercial' && typeof actualizarContadorVehiculos === 'function') actualizarContadorVehiculos();
+  if (['Direccion', 'Logistica', 'Contabilidad', 'Comercial'].includes(usuarioActual.rol)) { actualizarContadorTareas(); setInterval(actualizarContadorTareas, 5 * 60 * 1000); }
   if (['Direccion', 'Logistica', 'Contabilidad'].includes(usuarioActual.rol)) { actualizarContadorRecuperacion(); setInterval(actualizarContadorRecuperacion, 5 * 60 * 1000); }
   if (ROLES_INCIDENCIAS.includes(usuarioActual.rol)) { actualizarContadorIncidencias(); setInterval(actualizarContadorIncidencias, 5 * 60 * 1000); }
   if (usuarioActual.rol !== 'Comercial') cargarVehiculosFacturas();
@@ -735,6 +738,7 @@ const ICONOS_MENU = {
   refresh: '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M3 16v-4h4"/><path d="M21 8v4h-4"/></svg>',
   calendario: '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18"/><path d="M8 2.5v4"/><path d="M16 2.5v4"/></svg>',
   ayuda: '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.4-2.5 3.9"/><path d="M12 17.2h.01"/></svg>',
+  tareas: '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>',
   gear: '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
 };
 function iconoMenuHtml(nombre) {
@@ -839,6 +843,8 @@ const MENU = [
       // Incidencias de tipo Vehículo (la misma pantalla de Incidencias, filtrada)
       { id: 'veh-incidencias', label: 'Incidencias', rolesPermitidos: ROLES_INCIDENCIAS, onClick: () => cargarIncidencias({ tipo: 'vehiculo', menu: 'veh-incidencias' }) },
   ]},
+  // Panel de Tareas (dic 2026): tablero tipo Trello de todo el equipo — public/pantallas/tareas.js, lib/tareas.js
+  { id: 'tareas', icon: 'tareas', group: 'principal', label: 'Tareas', rolesPermitidos: ['Direccion', 'Contabilidad', 'Logistica', 'Comercial'], onClick: () => cargarTareas() },
   // Material perdido que vuelve: Logística confirma el proyecto, Administración quita el cargo — public/recuperacion.html
   // Comercial (nov 2026): solo consulta, y solo lo ya confirmado por Logística
   { id: 'recuperacion', icon: 'box', group: 'operaciones', label: 'Material recuperado', rolesPermitidos: ['Direccion', 'Logistica', 'Contabilidad', 'Comercial'], onClick: () => cargarRecuperacion() },
@@ -890,8 +896,8 @@ function menuSegunRol() {
   return MENU.filter(itemVisibleUsuario);
 }
 function menuSegunRolRestringido() {
-  return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['comercial', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id) || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
-    : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['log', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
+  return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['comercial', 'tareas', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id) || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
+    : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['log', 'tareas', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
         || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
     : MENU.filter(itemVisibleUsuario);
 }
@@ -5372,6 +5378,19 @@ function ponerPantalla(nombre, params) {
   body.innerHTML = '<div id="pantalla-panel"></div>';
   ORUMPantallas.montar(nombre, document.getElementById('pantalla-panel'), { panel: true, params: params || {} });
   const ind = document.getElementById('last-update-indicator'); if (ind) ind.classList.add('cfg-sin-fecha');
+}
+// Panel de Tareas: tablero de todo el equipo (public/pantallas/tareas.js)
+function cargarTareas() {
+  document.getElementById('content-title').textContent = 'Tareas';
+  marcarMenuActivo('menu-item-tareas');
+  ponerPantalla('tareas');
+}
+// Contador en el menú: mis tareas vencidas o que vencen en 3 días
+async function actualizarContadorTareas() {
+  try {
+    const n = (await (await fetch('/api/tareas/contador')).json()).avisos || 0;
+    ponerContadorMenu('tareas', n, 'Tareas tuyas vencidas o por vencer');
+  } catch (e) {}
 }
 function cargarRecuperacion() {
   document.getElementById('content-title').textContent = 'Material recuperado';
