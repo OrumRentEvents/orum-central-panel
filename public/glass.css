@@ -692,3 +692,12 @@ html.glass.oscuro .bl-num.debes { color: #f0bf6a; } html.glass.oscuro .bl-num.de
 /* Campos y botones de filtro de las pantallas de siempre */
 html.glass.oscuro ::placeholder { color: #8E877D; opacity: 1; }
 html.glass.oscuro .pnc-filtro-btn { background: var(--g-campo); border-color: var(--g-linea); }
+
+/* Nueva incidencia desde cualquier pantalla (dic 2026, public/glass.js abrirIncidenciaRapida) */
+#g-nueva-incidencia { position: relative; }
+#g-nueva-incidencia .g-mas-ico { position: absolute; right: 4px; bottom: 2px; font-size: 12px; font-weight: 800; line-height: 1; }
+.g-incidencia-capa { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.g-incidencia-velo { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+.g-incidencia-ventana { position: relative; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; border-radius: 18px; padding: 18px 18px 12px; background: var(--g-tabla, #fff); }
+.g-incidencia-cerrar { position: absolute; top: 8px; right: 10px; border: none; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: var(--g-suave, #6b6a64); z-index: 2; }
+@media (max-width: 700px) { .g-incidencia-capa { padding: 0; } .g-incidencia-ventana { max-width: none; max-height: none; height: 100%; border-radius: 0; padding-top: calc(18px + env(safe-area-inset-top)); } }

@@ -227,6 +227,26 @@
   }
   function abrirMenuMovil(si) { $('g-menu').classList.toggle('movil-abierto', si); $('g-velo-menu').classList.toggle('abierto', si); }
 
+  // Nueva incidencia desde cualquier pantalla (dic 2026): el formulario de Incidencias en
+  // una ventana encima, sin salir de lo que se estaba haciendo. Pregunta si crear también una tarea.
+  function abrirIncidenciaRapida() {
+    if (!window.ORUMPantallas) return abrir('incidencias');
+    cerrarDesplegables();
+    let capa = $('g-incidencia-capa');
+    if (capa) capa.remove();
+    capa = document.createElement('div');
+    capa.id = 'g-incidencia-capa';
+    capa.className = 'g-incidencia-capa';
+    capa.innerHTML = '<div class="g-incidencia-velo"></div><div class="g-incidencia-ventana g-vidrio"><button type="button" class="g-incidencia-cerrar" aria-label="Cerrar">×</button><div id="g-incidencia-pantalla"></div></div>';
+    document.body.appendChild(capa);
+    const cerrar = () => { capa.remove(); document.removeEventListener('keydown', esc1); };
+    const esc1 = e => { if (e.key === 'Escape' && !document.querySelector('.pantalla-capa.mod-incidencias [id*=visor]:not(.oculto)')) cerrar(); };
+    capa.querySelector('.g-incidencia-velo').onclick = cerrar;
+    capa.querySelector('.g-incidencia-cerrar').onclick = cerrar;
+    document.addEventListener('keydown', esc1);
+    ORUMPantallas.montar('incidencias', $('g-incidencia-pantalla'), { panel: true, params: { nueva: '1', origen: 'panel' } });
+  }
+
   function pintarCabecera() {
     const cab = document.querySelector('.g-cabecera');
     const visibles = itemsVisibles().map(i => i.id);
@@ -240,6 +260,7 @@
         <div class="g-resultados g-vidrio" id="g-resultados"></div></label>
       ${visibles.includes('calendario') ? `<button type="button" class="g-pildora g-redondo" data-abrir="calendario" title="Calendario" aria-label="Calendario">${iconoMenuHtml('calendario')}</button>` : ''}
       ${visibles.includes('chat') ? `<button type="button" class="g-pildora g-redondo" id="g-chat" title="Chat" aria-label="Chat">${iconoMenuHtml('chat')}<span class="g-num" id="g-chat-n" hidden></span></button>` : ''}
+      ${visibles.includes('incidencias') ? `<button type="button" class="g-pildora g-redondo" id="g-nueva-incidencia" title="Registrar una incidencia (desde cualquier pantalla)" aria-label="Nueva incidencia">${iconoMenuHtml('alert')}<span class="g-mas-ico">+</span></button>` : ''}
       <button type="button" class="g-pildora g-redondo" id="g-campana" title="Incidencias asignadas a ti" aria-label="Incidencias">${ICO.campana}<span class="g-num" id="g-campana-n" hidden></span></button>
       <div class="g-perfil">
         <button type="button" class="g-pildora" id="g-perfil-btn" style="padding-left:5px" aria-haspopup="true"><span class="g-avatar">${esc(ini)}</span><span class="g-nombre">${esc(nombre.split(/\s+/)[0])}</span>${ICO.abajo}</button>
@@ -258,6 +279,7 @@
     $('g-buscar-boton').onclick = () => { const c = document.querySelector('.g-cabecera'); c.classList.toggle('buscando'); if (c.classList.contains('buscando')) $('g-buscar-input').focus(); };
     $('g-hamburguesa').onclick = () => { if (window.matchMedia('(max-width: 980px)').matches) abrirMenuMovil(true); else $('g-plegar').click(); };
     $('g-campana').onclick = () => abrir(visibles.includes('incidencias') ? 'incidencias' : 'resumen');
+    if ($('g-nueva-incidencia')) $('g-nueva-incidencia').onclick = abrirIncidenciaRapida;
     $('g-perfil-btn').onclick = e => { e.stopPropagation(); const m = $('g-perfil-menu'); const a = !m.classList.contains('abierto'); cerrarDesplegables(); m.classList.toggle('abierto', a); };
     $('g-tema').onclick = () => { const o = !tienePref('oscuro'); ponerPref('oscuro', o); document.documentElement.classList.toggle('oscuro', o); pintarCabecera(); };
     $('g-salir').onclick = () => cerrarSesion();

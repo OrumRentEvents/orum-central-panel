@@ -158,6 +158,7 @@ function htmlTarjeta(t) {
     (D.permisos.editar ? btnCompletar(t) : '') +
     '<div class="t-etqs">' + htmlAreas(t) + (t.prioridad === 'alta' || t.prioridad === 'urgente' ? '<span class="prio ' + t.prioridad + '">' + esc(D.prioridades[t.prioridad]) + '</span>' : '') + '</div>' +
     (t.padre_titulo ? '<div class="t-padre" title="Subtarea de">↳ ' + esc(t.padre_titulo) + '</div>' : '') +
+    (t.incidencia_id ? '<div class="t-padre" title="Creada desde una incidencia">⚠ Incidencia #' + t.incidencia_id + '</div>' : '') +
     '<div class="t-tit">' + esc(t.titulo) + '</div>' +
     (t.progreso && t.progreso.subtareas ? htmlBarra(t.progreso, true) : '') +
     '<div class="t-pie">' +

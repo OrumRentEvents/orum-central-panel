@@ -151,6 +151,8 @@ function abrirNueva(pre) {
     '<div class="campo"><label for="n-veh">Vehículo (opcional)</label><select id="n-veh">' + vehs + '</select></div>' +
     '<div class="campo"><label>Responsables</label>' + chipsResponsables('n-resp', []) + '<div class="ayuda">Puedes elegir varios. Si no eliges ninguno, lo decide Dirección.</div></div>' +
     '<div class="campo"><label>Fotos (hasta ' + MAX_FOTOS + ')</label><div class="fotos" id="n-fotos"></div></div>' +
+    // Dic 2026: ¿crear también una tarea en el panel de Tareas? (misma descripción, responsables y prioridad)
+    '<div class="campo"><label>¿Crear también una tarea?</label><div class="chips" id="n-tarea"><button type="button" data-tarea="no" class="on">No</button><button type="button" data-tarea="si">Sí, crear tarea</button></div><div class="ayuda">Se crea en Tareas con esta descripción, sus responsables y su prioridad, enlazada a la incidencia.</div></div>' +
     '<div class="error" id="n-error"></div>' +
     '<button class="btn peli ancho" id="n-guardar">Registrar incidencia</button>' +
     '<div style="height:8px"></div><button class="btn sec ancho" id="n-cancelar">Cancelar</button>';
@@ -165,6 +167,12 @@ function abrirNueva(pre) {
   document.getElementById('n-prio').onclick = function (e) {
     var b = e.target.closest('[data-prio]'); if (!b) return;
     nueva.prioridad = b.getAttribute('data-prio');
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+  };
+  nueva.crearTarea = false;
+  document.getElementById('n-tarea').onclick = function (e) {
+    var b = e.target.closest('[data-tarea]'); if (!b) return;
+    nueva.crearTarea = b.getAttribute('data-tarea') === 'si';
     [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
   };
   activarChipsResponsables('n-resp');
@@ -207,7 +215,12 @@ function guardarNueva() {
     fotosNueva.forEach(function (f, n) { fd.append('fotos', f.blob, 'foto' + n + '.jpg'); });
     return postForm('/api/incidencias', fd);
   }).then(function (d) {
-    toast('Incidencia registrada');
+    if (!nueva.crearTarea) return d;
+    return fetch('/api/tareas/desde-incidencia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ incidencia_id: d.incidencia.id }) })
+      .then(function (r) { return r.json().then(function (x) { if (!r.ok || x.error) throw new Error(x.error || ('Error ' + r.status)); d.tareaCreada = true; return d; }); })
+      .catch(function (e) { d.tareaError = e.message; return d; });
+  }).then(function (d) {
+    toast(d.tareaCreada ? 'Incidencia registrada y tarea creada' : d.tareaError ? 'Incidencia registrada, pero la tarea no: ' + d.tareaError : 'Incidencia registrada');
     if (desdeAcceso && VOLVER && VOLVER.charAt(0) === '/' && !EMBEBIDO) { setTimeout(function () { location.href = VOLVER; }, 900); return; }
     desdeAcceso = false; abrirFicha(d.incidencia.id);
   }).catch(function (e) { btn.disabled = false; btn.textContent = 'Registrar incidencia'; err.textContent = e.message; });

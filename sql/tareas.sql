@@ -90,3 +90,8 @@ alter table tareas add column if not exists responsables text[] not null default
 update tareas set areas = array[area] where areas = '{}';
 update tareas set responsables = array[responsable] where responsable is not null and responsables = '{}';
 create index if not exists tareas_responsables on tareas using gin (responsables);
+
+-- Tarea desde una incidencia (14 dic 2026, Sergio): al registrar una incidencia se
+-- pregunta si se crea también una tarea; queda enlazada aquí.
+alter table tareas add column if not exists incidencia_id bigint references incidencias(id);
+create index if not exists tareas_incidencia on tareas (incidencia_id);
