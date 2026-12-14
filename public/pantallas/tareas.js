@@ -373,7 +373,13 @@ var modal = $('tr-modal');
 modal.addEventListener('click', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-cerrar')) cerrar(); });
 function alTeclado(e) { if (!raiz.isConnected) return window.removeEventListener('keydown', alTeclado); if (e.key === 'Escape' && !modal.classList.contains('oculto')) cerrar(); }
 window.addEventListener('keydown', alTeclado);
-function cerrar() { modal.classList.add('oculto'); abierta = null; }
+// Modo «solo» (14 dic 2026, Sergio): desde una incidencia se abre solo esa tarea en una
+// ventana encima; al cerrarla se vuelve a Incidencias (OPCIONES.alCerrar).
+var SOLO = PARAMS.get('solo') === '1';
+function cerrar() {
+  modal.classList.add('oculto'); abierta = null;
+  if (SOLO && OPCIONES.alCerrar) { var f = OPCIONES.alCerrar; OPCIONES.alCerrar = null; f(); }
+}
 
 function opciones(obj, sel) { return Object.keys(obj).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(obj[k]) + '</option>'; }).join(''); }
 function abrirNueva(estado, padreId) {
@@ -383,7 +389,7 @@ function abrirNueva(estado, padreId) {
 }
 function abrir(id) {
   var t = D.tareas.find(function (x) { return x.id === id; });
-  if (!t) return toast('Esa tarea ya no está en el tablero');
+  if (!t) { toast('Esa tarea ya no está en el tablero'); if (SOLO) cerrar(); return; }
   abierta = JSON.parse(JSON.stringify(t));
   pintarFicha();
   api('GET', '/api/tareas/' + id + '/seguimiento').then(function (d) { if (abierta && abierta.id === id) pintarSeguimiento(d.seguimiento); }).catch(function () {});

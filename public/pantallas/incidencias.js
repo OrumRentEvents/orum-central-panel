@@ -141,7 +141,7 @@ function pintarLista() {
   if (vista !== 'resuelta') lista.sort(function (a, b) { return (b.prioridad === 'urgente' && b.estado !== 'resuelta') - (a.prioridad === 'urgente' && a.estado !== 'resuelta') || new Date(b.creado_en) - new Date(a.creado_en); });
   var resp = '<option value="">Todos los responsables</option>' + OPC.usuarios.map(function (u) { return '<option value="' + esc(u.usuario) + '"' + (filtroResp === u.usuario ? ' selected' : '') + '>' + esc(u.nombre) + (u.usuario === OPC.yo ? ' (yo)' : '') + '</option>'; }).join('');
   var h = '<div class="filtros"><input id="f-texto" type="search" placeholder="Buscar texto, nº, proyecto, vehículo o persona…" value="' + esc(filtroTexto) + '">' +
-    '<select id="f-resp" aria-label="Responsable">' + resp + '</select>' +
+    '<select id="f-filtro-resp" aria-label="Responsable">' + resp + '</select>' +
     // Píldoras que se encienden y apagan (14 dic 2026: Sergio no quería casillas)
     '<button type="button" class="f-pill urg' + (filtroUrg ? ' on' : '') + '" id="f-urg" aria-pressed="' + filtroUrg + '"><span class="pt"></span>Urgentes</button>' +
     '<button type="button" class="f-pill' + (filtroSin ? ' on' : '') + '" id="f-sin" aria-pressed="' + filtroSin + '"><span class="pt"></span>Sin responsable</button></div>';
@@ -159,7 +159,7 @@ function pintarLista() {
   destino.innerHTML = h;
   var ft = document.getElementById('f-texto');
   ft.oninput = function () { filtroTexto = ft.value; var pos = ft.selectionStart; pintarLista(); var n = document.getElementById('f-texto'); n.focus(); n.setSelectionRange(pos, pos); };
-  document.getElementById('f-resp').onchange = function (e) { filtroResp = e.target.value; pintarLista(); };
+  document.getElementById('f-filtro-resp').onchange = function (e) { filtroResp = e.target.value; pintarLista(); };
   document.getElementById('f-urg').onclick = function () { filtroUrg = !filtroUrg; pintarLista(); };
   document.getElementById('f-sin').onclick = function () { filtroSin = !filtroSin; pintarLista(); };
   var tipoOn = destino.querySelector('.tira-tipos button.on');
@@ -219,7 +219,7 @@ function abrirNueva(pre) {
     '<div class="campo"><label>Prioridad</label><div class="chips" id="n-prio"><button type="button" data-prio="normal" class="on">Normal</button><button type="button" data-prio="urgente" class="urg">Urgente</button></div></div>' +
     '<div class="campo"><label for="n-proy">Proyecto (opcional)</label><input type="text" id="n-proy" inputmode="numeric" placeholder="Nº de proyecto, p. ej. 2456" value="' + esc(pre.proyecto || '') + '"><div class="ayuda" id="n-proy-ayuda"></div></div>' +
     '<div class="campo"><label for="n-veh">Vehículo (opcional)</label><select id="n-veh">' + vehs + '</select></div>' +
-    '<div class="campo"><label>Responsables</label>' + chipsResponsables('n-resp', []) + '<div class="ayuda">Puedes elegir varios. Si no eliges ninguno, lo decide Dirección.</div></div>' +
+    '<div class="campo"><label>Responsables</label>' + chipsResponsables('n-resp', [OPC.yo]) + '<div class="ayuda">Puedes elegir varios. Quien la registra queda siempre como responsable.</div></div>' +
     '<div class="campo"><label>Fotos (hasta ' + MAX_FOTOS + ')</label><div class="fotos" id="n-fotos"></div></div>' +
     '<div class="campo"><label>Archivos (PDF, documentos…)</label><div id="n-archivos" class="arch-lista"></div><label class="subir">📎 Añadir archivos<input id="n-arch-input" type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx,.zip"></label><div class="ayuda">Las facturas de proveedor se suben o se asocian desde la incidencia, una vez registrada.</div></div>' +
     // Dic 2026: ¿crear también una tarea en el panel de Tareas? (misma descripción, responsables y prioridad)
@@ -612,14 +612,17 @@ function verDoc(titulo, url, mime) {
 }
 document.getElementById('vd-cerrar').onclick = function () { document.getElementById('visor-doc').classList.add('oculto'); document.getElementById('vd-cuerpo').innerHTML = ''; };
 document.getElementById('visor-doc').onclick = function (e) { if (e.target === this) document.getElementById('vd-cerrar').onclick(); };
-// Abrir su tarea: en el panel, la pantalla Tareas con la tarea abierta; en la app, /tareas
+// Abrir su tarea (14 dic 2026, Sergio): solo esa tarea, en una ventana encima; al cerrarla
+// se sigue en Incidencias. Es la ficha de Tareas (public/pantallas/tareas.js, modo «solo»)
+// montada en un contenedor oculto: su ventana va en la capa flotante de la página.
 function abrirTarea(id) {
-  if (EMBEBIDO && typeof window.cargarTareas === 'function') {
-    var capa = window.document.getElementById('g-incidencia-capa'); if (capa) capa.remove();
-    window.cargarTareas({ id: String(id) });
-    return;
-  }
-  location.href = '/tareas?id=' + id;
+  var d = window.document, cont = d.createElement('div');
+  cont.style.display = 'none';
+  d.body.appendChild(cont);
+  window.ORUMPantallas.montar('tareas', cont, { panel: true, params: { id: String(id), solo: '1' }, alCerrar: function () {
+    setTimeout(function () { cont.remove(); }, 1500);   // deja ver el aviso «Guardada»
+    if (fichaId) recargar(fichaId);
+  } });
 }
 
 // La lista se refresca sola cada 2 minutos si está a la vista y no se está escribiendo
