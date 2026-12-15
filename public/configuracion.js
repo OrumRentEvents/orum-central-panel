@@ -39,6 +39,7 @@
     { id: 'calendario-google', grupo: 'Mi cuenta', icono: 'calendario', titulo: 'Calendario de Google', desc: 'Conectar tu calendario para ver reuniones y visitas', menu: 'calendario', personal: true },
     { id: 'fin-fact-config', grupo: 'Financiero', icono: 'factura', titulo: 'Facturas de proveedores', desc: 'Departamento y tipo de gasto de cada proveedor', menu: 'fin-fact-config' },
     { id: 'fin-cuentas-gasto', grupo: 'Financiero', icono: 'libro', titulo: 'Cuentas de gasto', desc: 'Cuenta contable de cada proveedor para Holded', menu: 'fin-cuentas-gasto' },
+    { id: 'clientes-credito', grupo: 'Financiero', icono: 'moneda', titulo: 'Clientes con crédito', desc: 'Clientes con crédito y su límite (punto azul o morado en Rutas)', menu: 'clientes-credito' },
     { id: 'fin-gastos-anuales', grupo: 'Financiero', icono: 'repetir', titulo: 'Pagos anuales', desc: 'Gastos fijos del año y su vigencia', menu: 'fin-gastos-anuales' },
     { id: 'per-config', grupo: 'Personal', icono: 'personas', titulo: 'Departamentos', desc: 'Departamento de cada persona y fusión de fichas', menu: 'per-config' },
     { id: 'tarifas-extras', grupo: 'Personal', icono: 'moneda', titulo: 'Tarifas de extras', desc: 'Precios por hora, importes fijos y descansos', menu: 'per-aprobar-extras',

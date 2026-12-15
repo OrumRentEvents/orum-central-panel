@@ -342,7 +342,9 @@
   }
   function tituloPago(pg) {
     const d = pg.detalle_pago || {};
-    if (pg.estado_pago === 'azul') return d.motivo || 'Cliente con pago a 30 días';
+    // Clientes con crédito (Configuración → Clientes con crédito)
+    if (pg.estado_pago === 'azul') return 'Cliente con crédito · debe ' + (d.deuda_cliente || 0) + ' € de un límite de ' + (d.limite_credito || 0) + ' €';
+    if (pg.estado_pago === 'morado') return 'Crédito superado · debe ' + (d.deuda_cliente || 0) + ' € y su límite es ' + (d.limite_credito || 0) + ' €. Hablar con Administración antes de sacarlo';
     // Rojo y verde sin cantidades (Sergio, 15 dic 2026); amarillo sí dice lo que falta.
     if (d.es_pnc) {
       if (pg.estado_pago === 'rojo') return 'No pagado · pago al contado sin confirmar en caja';

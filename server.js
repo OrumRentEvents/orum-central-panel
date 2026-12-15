@@ -2442,11 +2442,14 @@ app.get('/api/rutas/material', async (req, res) => {
 //   rojo     → no hay factura emitida (PNC: nada confirmado en Caja)
 //   amarillo → factura emitida pero no cobrada del todo (PNC: confirmado parcial)
 //   verde    → factura emitida y cobrada del todo (PNC: importe esperado ya confirmado en Caja)
-//   azul     → cliente con condición de pago a 30 días (pendiente: el
-//              usuario aún no ha decidido cómo identificar a estos
-//              clientes — la lista de abajo queda vacía a propósito hasta
-//              que la defina; el resto del semáforo ya funciona igual).
-const CLIENTES_PAGO_30_DIAS = []; // TODO: rellenar cuando el usuario decida cómo identificarlos (ver conversación 11 sep 2026)
+//   azul     → cliente con crédito, sin pasar su límite (no cobrado aún)
+//   morado   → cliente con crédito que debe más que su límite (no cobrado aún)
+// Dic 2026: el azul ya no usa una lista fija. Sergio elige en Configuración →
+// Clientes con crédito a quién y con qué límite (lib/clientesCredito.js). Un proyecto
+// de esos clientes que aún no está cobrado sale AZUL si lo que debe el cliente
+// (facturas pendientes) no pasa del límite y MORADO si lo pasa. Cobrado → verde.
+const clientesCredito = require('./lib/clientesCredito');
+const clientesCreditoModulo = clientesCredito.registrar(app, { supabase, requiereLogin, llamarOrumCentral });
 app.get('/api/rutas/estado-pago', async (req, res) => {
   if (req.query.token !== 'ORUMx2026RutasPublic' && !req.session.usuario) {
     return res.status(401).json({ error: 'No autorizado' });
@@ -2459,6 +2462,8 @@ app.get('/api/rutas/estado-pago', async (req, res) => {
       llamarOrumCentral('servicios'),
       llamarOrumCentral('equipment')
     ]);
+    const creditos = await clientesCreditoModulo.leer();
+    const deudas = clientesCredito.deudaPorCliente(facturasResp.data);
     // Proyectos con material de Lavandería / Office (mismas familias que
     // Preparación): la app de Rutas solo deja marcar la casilla de un área
     // si el proyecto lleva material suyo. Las líneas sin familia no cuentan.
@@ -2499,10 +2504,7 @@ app.get('/api/rutas/estado-pago', async (req, res) => {
     proyectos.forEach(p => {
       const esPNC = p.es_abrebotellas === 'SI' || p.es_abrebotellas === true;
       let estadoPago, detallePago;
-      if (CLIENTES_PAGO_30_DIAS.some(c => normalizarTexto(c) === normalizarTexto(p.cliente || ''))) {
-        estadoPago = 'azul';
-        detallePago = { motivo: 'Cliente con pago a 30 días — confirmar con Administración antes de sacar el proyecto' };
-      } else if (esPNC) {
+      if (esPNC) {
         const valorEsperado = parseFloat(p.valor) || 0;
         const confirmado = ncConfirmadoPorNumero[String(p.numero)] || 0;
         if (confirmado <= 0) estadoPago = 'rojo';
@@ -2520,6 +2522,12 @@ app.get('/api/rutas/estado-pago', async (req, res) => {
           estadoPago = pendiente > 0.05 ? 'amarillo' : 'verde';
           detallePago = { es_pnc: false, total_facturado: Math.round(totalFacturado * 100) / 100, pendiente_cobro: Math.round(pendiente * 100) / 100 };
         }
+      }
+      // Cliente con crédito: lo que no está cobrado pasa a azul (dentro del límite) o morado (pasado)
+      const credito = clientesCredito.estadoCredito(p.cliente, creditos, deudas);
+      if (credito && estadoPago !== 'verde') {
+        estadoPago = credito.color;
+        detallePago = { ...detallePago, credito: true, limite_credito: credito.limite, deuda_cliente: credito.deuda };
       }
       const serviciosExtra = serviciosPorProyectoId[String(p.id)] || [];
       resultado[String(p.id)] = { estado_pago: estadoPago, detalle_pago: detallePago, servicios_extra: serviciosExtra, comercial: p.comercial || '',

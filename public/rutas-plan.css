@@ -124,7 +124,7 @@ html.glass.oscuro .rp-chip.activo { background: var(--g-champ); color: #1A1815; 
 .rp-c.error { background: rgba(192,57,43,.13); color: var(--g-rojo); }
 .rp-c.info { background: rgba(91,141,239,.12); color: #2F5FC4; }
 .rp-pago { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
-.rp-pago.verde { background: #2E9D5B; } .rp-pago.amarillo { background: #E0A526; } .rp-pago.rojo { background: var(--g-rojo); } .rp-pago.azul { background: #4A7FE0; }
+.rp-pago.verde { background: #2E9D5B; } .rp-pago.amarillo { background: #E0A526; } .rp-pago.rojo { background: var(--g-rojo); } .rp-pago.azul { background: #4A7FE0; } .rp-pago.morado { background: #8E44AD; }
 
 /* Vehículos */
 .rp-veh { border-radius: 16px; background: var(--g-tabla); border: 1px solid var(--g-linea); overflow: hidden; }
