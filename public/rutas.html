@@ -1947,13 +1947,13 @@ function tituloPago(info){
   var d=info.detalle_pago||{};
   if(info.estado_pago==='azul')return d.motivo||'Cliente con pago a 30 días';
   if(d.es_pnc){
-    if(info.estado_pago==='rojo')return 'PNC — nada confirmado en Caja todavía';
+    if(info.estado_pago==='rojo')return 'No pagado — PNC sin confirmar en Caja';
     if(info.estado_pago==='amarillo')return 'PNC — confirmado en Caja '+euros(d.confirmado_en_caja)+' de '+euros(d.valor_esperado);
-    return 'PNC — importe confirmado en Caja ('+euros(d.confirmado_en_caja)+')';
+    return 'Pagado';
   }
-  if(info.estado_pago==='rojo')return 'Sin factura emitida';
+  if(info.estado_pago==='rojo')return 'No pagado — sin factura emitida';
   if(info.estado_pago==='amarillo')return 'Factura emitida — pendiente de cobro: '+euros(d.pendiente_cobro);
-  return 'Factura emitida y cobrada ('+euros(d.total_facturado)+')';
+  return 'Pagado';
 }
 function abrirModalServicios(proyectoId, numero){
   document.getElementById('modal-servicios-titulo').textContent='Servicios extra'+(numero?' — Proyecto #'+numero:'');

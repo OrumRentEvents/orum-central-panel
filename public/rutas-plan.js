@@ -343,10 +343,15 @@
   function tituloPago(pg) {
     const d = pg.detalle_pago || {};
     if (pg.estado_pago === 'azul') return d.motivo || 'Cliente con pago a 30 días';
-    if (d.es_pnc) return 'Pago al contado · confirmado en caja ' + (d.confirmado_en_caja || 0) + ' € de ' + (d.valor_esperado || 0) + ' €';
-    if (pg.estado_pago === 'rojo') return 'Sin factura';
+    // Rojo y verde sin cantidades (Sergio, 15 dic 2026); amarillo sí dice lo que falta.
+    if (d.es_pnc) {
+      if (pg.estado_pago === 'rojo') return 'No pagado · pago al contado sin confirmar en caja';
+      if (pg.estado_pago === 'amarillo') return 'Pago al contado · confirmado en caja ' + (d.confirmado_en_caja || 0) + ' € de ' + (d.valor_esperado || 0) + ' €';
+      return 'Pagado';
+    }
+    if (pg.estado_pago === 'rojo') return 'No pagado · sin factura';
     if (pg.estado_pago === 'amarillo') return 'Pendiente de cobro: ' + (d.pendiente_cobro || 0) + ' €';
-    return 'Cobrado';
+    return 'Pagado';
   }
   const tipoCorto = t => t === 'ENTREGA' ? 'Entrega' : t === 'RECOGIDA' ? 'Recogida' : (t ? t[0] + t.slice(1).toLowerCase() : 'Otro');
   const tipoClase = t => t === 'ENTREGA' ? 'ent' : t === 'RECOGIDA' ? 'rec' : 'otro';
