@@ -1,7 +1,7 @@
 // Calendario: la misma pantalla en el panel (sin iframe) y en la página suelta /calendario.
 // Es el código de siempre de la página; public/pantallas.js le da un «document»
 // limitado a su contenedor y liga los onclick="…" a estas funciones.
-ORUMPantallas.definir("calendario", "<div class=\"cab\">\n  <div class=\"cab-top\">\n    <button id=\"btn-volver\" class=\"oculto\">&lsaquo; Inicio</button>\n    <h1>Calendario</h1>\n    <button id=\"btn-actualizar\">Actualizar</button>\n  </div>\n  <div class=\"tabs oculto\" id=\"tabs\"><button data-pest=\"calendario\" class=\"on\">Calendario</button><button data-pest=\"turnos\">Turnos</button></div>\n</div>\n<div class=\"cuerpo\" id=\"cuerpo\"><div class=\"cargando\">Cargando…</div></div>\n<div id=\"ventana-cont\"></div>\n<div id=\"toast\"></div>", function (raiz, document, setInterval, PARAMS_PANTALLA, OPCIONES, CAPA) {
+ORUMPantallas.definir("calendario", "<div class=\"cab\">\n  <div class=\"cab-top\">\n    <button id=\"btn-volver\" class=\"oculto\">&lsaquo; Inicio</button>\n    <h1>Calendario</h1>\n    <button id=\"btn-actualizar\">Actualizar</button>\n  </div>\n  <div class=\"tabs oculto\" id=\"tabs\"><button data-pest=\"calendario\" class=\"on\">Calendario</button><button data-pest=\"cuadrante\">Cuadrante</button><button data-pest=\"turnos\">Horario habitual</button></div>\n</div>\n<div class=\"cuerpo\" id=\"cuerpo\"><div class=\"cargando\">Cargando…</div></div>\n<div id=\"ventana-cont\"></div>\n<div id=\"toast\"></div>", function (raiz, document, setInterval, PARAMS_PANTALLA, OPCIONES, CAPA) {
 // Calendario (nov 2026). Reuniones y visitas vienen de Google Calendar de cada
 // usuario (se crean en Google; aquí solo se ven), vacaciones y descansos de la
 // Bolsa de horas, turnos de las tablas de turnos y citas de taller de Vehículos.
@@ -63,12 +63,12 @@ function arrancar(u) {
   try { var f = JSON.parse(localStorage.getItem('orum_calendario_filtros') || 'null'); if (f && Array.isArray(f.activos)) { activos = f.activos; if (!f.permisos && activos.length) activos.push('permiso'); } } catch (e) {}
   cargar();
 }
-document.getElementById('btn-actualizar').onclick = function () { pestana === 'turnos' ? cargarTurnos() : cargar(); };
+document.getElementById('btn-actualizar').onclick = function () { pestana === 'turnos' ? cargarTurnos() : pestana === 'cuadrante' ? cargarCuadrante() : cargar(); };
 document.getElementById('tabs').addEventListener('click', function (e) {
   var b = e.target.closest('[data-pest]'); if (!b) return;
   pestana = b.getAttribute('data-pest');
   [].forEach.call(document.querySelectorAll('#tabs button'), function (x) { x.classList.toggle('on', x === b); });
-  pestana === 'turnos' ? cargarTurnos() : pintar();
+  pestana === 'turnos' ? cargarTurnos() : pestana === 'cuadrante' ? cargarCuadrante() : pintar();
 });
 
 // ── Rango que se ve ──
@@ -340,6 +340,172 @@ function quitarCambio(clave, fecha) {
   pedir('/api/calendario/turnos/dia?clave=' + encodeURIComponent(clave) + '&fecha=' + fecha, 'DELETE').then(function () { cerrarVentana(); toast('Vuelve a su horario'); cargar(); })
     .catch(function (e) { document.getElementById('v-err').textContent = e.message; });
 }
+
+// ── Cuadrante semanal (16 dic 2026): personas × días; se elige un turno y se pinta ──
+// Cada celda guardada es un turno de ese día (turnos_dia). lib/calendario.js
+var C = null, CQ = { lunes: lunesDe(hoyISO()), pincel: null, area: '', pendientes: {}, temporizador: null, guardando: false };
+var COLOR_TURNO = { 'Mañana': '#2F6FDB', 'Tarde': '#8E5BD0', 'Partido': '#1D9E75', 'Noche': '#3B3F8F' };
+function claveTurno(t) { return t.libre ? 'libre' : [t.entrada, t.salida, t.entrada2 || '', t.salida2 || ''].join('|'); }
+function nombrePlantilla(t) {
+  if (!t || t.libre) return null;
+  var p = (C.plantillas || []).filter(function (x) { return x.nombre && claveTurno(x) === claveTurno(t); })[0];
+  return p ? p.nombre : null;
+}
+function colorTurno(t) { var n = nombrePlantilla(t); return n ? COLOR_TURNO[n] : '#B7892E'; }
+function minutosT(t) {
+  if (!t || t.libre) return 0;
+  var m = function (a, b) { if (!a || !b) return 0; var x = a.split(':'), y = b.split(':'); return ((+y[0] * 60 + +y[1]) - (+x[0] * 60 + +x[1]) + 1440) % 1440; };
+  return m(t.entrada, t.salida) + m(t.entrada2, t.salida2);
+}
+function horasTxt(min) { var h = Math.floor(min / 60), m = min % 60; return h + (m ? ':' + String(m).padStart(2, '0') : '') + ' h'; }
+function cargarCuadrante() {
+  if (!C) document.getElementById('cuerpo').innerHTML = '<div class="cargando">Cargando…</div>';
+  return pedir('/api/calendario/cuadrante?semana=' + CQ.lunes).then(function (d) { C = d; CQ.lunes = d.lunes; pintarCuadrante(); })
+    .catch(function (e) { document.getElementById('cuerpo').innerHTML = '<div class="cargando">No se ha podido cargar: ' + esc(e.message) + '</div>'; });
+}
+function moverCuadrante(n) { guardarPendientes(true).then(function () { CQ.lunes = n === 0 ? lunesDe(hoyISO()) : sumar(CQ.lunes, 7 * n); cargarCuadrante(); }); }
+function celdaDe(p, i) { var k = p.clave + '|' + C.dias[i]; return k in CQ.pendientes ? { fecha: C.dias[i], turno: CQ.pendientes[k] && !CQ.pendientes[k].quitar ? Object.assign({ cambio: true }, CQ.pendientes[k]) : null, ausencia: p.dias[i].ausencia, pendiente: true } : p.dias[i]; }
+function textoCorto(t) { return t.libre ? 'Libre' : t.entrada + '–' + t.salida + (t.entrada2 ? '<br>' + t.entrada2 + '–' + t.salida2 : ''); }
+function pintarCuadrante() {
+  var hoy = hoyISO(), ed = C.puede_editar;
+  var areas = []; C.personas.forEach(function (p) { if (p.area && areas.indexOf(p.area) === -1) areas.push(p.area); });
+  var gente = C.personas.filter(function (p) { return !CQ.area || p.area === CQ.area; });
+  var fin = C.dias[6], ini = C.dias[0];
+  var titulo = 'Semana del ' + deISO(ini).getDate() + (ini.slice(5, 7) !== fin.slice(5, 7) ? ' de ' + deISO(ini).toLocaleDateString('es-ES', { month: 'long' }) : '') + ' al ' + deISO(fin).getDate() + ' de ' + deISO(fin).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  var h = '<div class="barra"><button class="btn" onclick="moverCuadrante(-1)">‹</button><button class="btn" onclick="moverCuadrante(0)">Esta semana</button><button class="btn" onclick="moverCuadrante(1)">›</button><div class="titulo">' + esc(titulo) + '</div>' +
+    '<span class="cq-estado" id="cq-estado"></span>' +
+    (ed ? '<button class="btn" onclick="copiarSemanaAnterior()">Copiar semana anterior</button><button class="btn pri" onclick="publicarCuadrante()">Publicar y avisar</button>' : '') + '</div>';
+  if (ed) {
+    var pinceles = C.plantillas.map(function (t, i) {
+      var k = 'p' + i, on = CQ.pincel === k;
+      return '<button class="cq-pincel' + (on ? ' on' : '') + '" style="--c:' + colorTurno(t) + '" onclick="elegirPincel(\'' + k + '\')"><i></i><b>' + esc(t.nombre || 'Otro') + '</b> ' + esc(t.entrada + '–' + t.salida + (t.entrada2 ? ' / ' + t.entrada2 + '–' + t.salida2 : '')) + '</button>';
+    }).join('') +
+      '<button class="cq-pincel' + (CQ.pincel === 'libre' ? ' on' : '') + '" style="--c:#9a988f" onclick="elegirPincel(\'libre\')"><i></i><b>Libre</b></button>' +
+      '<button class="cq-pincel' + (CQ.pincel === 'otro' ? ' on' : '') + '" style="--c:#B7892E" onclick="pincelOtro()"><i></i><b>Otro horario…</b>' + (CQ.otro ? ' ' + esc(CQ.otro.entrada + '–' + CQ.otro.salida + (CQ.otro.entrada2 ? ' / ' + CQ.otro.entrada2 + '–' + CQ.otro.salida2 : '')) : '') + '</button>' +
+      '<button class="cq-pincel' + (CQ.pincel === 'borrar' ? ' on' : '') + '" style="--c:#A32D2D" onclick="elegirPincel(\'borrar\')"><i></i><b>Quitar cambio</b></button>';
+    h += '<div class="cq-pinceles">' + pinceles + '</div><div class="nota">' + (CQ.pincel ? 'Toca las casillas para poner ese turno (puedes arrastrar). Se guarda solo.' : 'Elige un turno de arriba y toca las casillas. Sin turno elegido, tocar una casilla la abre para editarla.') + ' «Quitar cambio» devuelve el día a su horario habitual.</div>';
+  }
+  if (areas.length > 1) h += '<div class="filtros"><button class="cq-area' + (!CQ.area ? ' on' : '') + '" onclick="filtrarArea(\'\')">Todos</button>' + areas.map(function (a) { return '<button class="cq-area' + (CQ.area === a ? ' on' : '') + '" onclick=\'filtrarArea(' + esc(JSON.stringify(a)) + ')\'>' + esc(a) + '</button>'; }).join('') + '</div>';
+  var trabajan = [0, 0, 0, 0, 0, 0, 0];
+  h += '<div class="envoltura-tabla cq-env"><table class="cq"><thead><tr><th class="cq-nombre">Trabajador</th>' + C.dias.map(function (f, i) {
+    return '<th class="' + (f === hoy ? 'hoy' : '') + '">' + DIAS_CORTOS[i] + ' <span>' + deISO(f).getDate() + '</span></th>';
+  }).join('') + '<th class="cq-total">Horas</th></tr></thead><tbody>';
+  gente.forEach(function (p) {
+    var total = 0;
+    h += '<tr><td class="cq-nombre"><b>' + esc(nombreCorto(p.nombre)) + '</b><div class="area">' + esc(p.area || '') + (p.con_usuario ? '' : ' · <span title="No tiene usuario: no ve su horario en el móvil">sin usuario</span>') + '</div></td>';
+    C.dias.forEach(function (f, i) {
+      var c = celdaDe(p, i), t = c.turno, a = c.ausencia, dentro = '', cls = 'cq-celda' + (f === hoy ? ' hoy' : '') + (ed ? ' ed' : '');
+      if (t && !t.libre) { total += minutosT(t); trabajan[i]++; }
+      if (a) dentro = '<div class="cq-aus ' + esc(a.tipo) + '">' + esc(a.tipo === 'vacaciones' ? 'Vacaciones' : a.tipo === 'permiso' ? 'Permiso' : 'Descanso') + (a.medio ? ' ½' : '') + '</div>';
+      if (t) dentro += '<div class="cq-turno' + (t.libre ? ' libre' : '') + (t.cambio ? '' : ' fijo') + (c.pendiente ? ' pend' : '') + '" style="--c:' + (t.libre ? '#9a988f' : colorTurno(t)) + '" title="' + esc((nombrePlantilla(t) || '') + (t.cambio ? '' : ' (horario habitual)') + (t.nota ? ' · ' + t.nota : '')) + '">' + textoCorto(t) + '</div>';
+      else if (!a) dentro += '<div class="cq-vacio">' + (ed ? '+' : '—') + '</div>';
+      h += '<td class="' + cls + '" data-k="' + esc(p.clave) + '" data-i="' + i + '">' + dentro + '</td>';
+    });
+    h += '<td class="cq-total">' + (total ? horasTxt(total) : '—') + '</td></tr>';
+  });
+  h += '</tbody><tfoot><tr><td class="cq-nombre">Trabajan</td>' + trabajan.map(function (n) { return '<td>' + (n || '—') + '</td>'; }).join('') + '<td></td></tr></tfoot></table></div>';
+  if (!gente.length) h += '<div class="cargando">No hay nadie en la plantilla de la Bolsa de horas.</div>';
+  h += '<div class="nota" style="margin-top:10px">Los turnos con borde discontinuo son su horario habitual (pestaña «Horario habitual»). Cada uno ve su horario en Mi perfil del móvil y en la tablet de fichaje al fichar.</div>';
+  document.getElementById('cuerpo').innerHTML = h;
+  estadoGuardado();
+  if (ed) activarPintado();
+}
+function elegirPincel(k) { CQ.pincel = CQ.pincel === k ? null : k; pintarCuadrante(); }
+function filtrarArea(a) { CQ.area = a; pintarCuadrante(); }
+function pincelOtro() {
+  var o = CQ.otro || {};
+  ventana('<h2>Otro horario</h2><div class="sub">Para pintar un horario que no está en la lista.</div>' +
+    '<div class="dos"><div class="campo"><label>Entrada</label><input type="time" id="o-e" value="' + (o.entrada || '') + '"></div><div class="campo"><label>Salida</label><input type="time" id="o-s" value="' + (o.salida || '') + '"></div></div>' +
+    '<div class="dos"><div class="campo"><label>Entrada tarde (partido)</label><input type="time" id="o-e2" value="' + (o.entrada2 || '') + '"></div><div class="campo"><label>Salida tarde</label><input type="time" id="o-s2" value="' + (o.salida2 || '') + '"></div></div>' +
+    '<div class="error" id="v-err"></div><div class="pie"><button class="btn" onclick="cerrarVentana()">Cancelar</button><button class="btn pri" onclick="usarOtro()">Usar este horario</button></div>');
+}
+function usarOtro() {
+  var v = function (id) { return document.getElementById(id).value; };
+  if (!v('o-e') || !v('o-s')) { document.getElementById('v-err').textContent = 'Pon entrada y salida'; return; }
+  if (!!v('o-e2') !== !!v('o-s2')) { document.getElementById('v-err').textContent = 'En partido, pon entrada y salida de la tarde'; return; }
+  CQ.otro = { entrada: v('o-e'), salida: v('o-s'), entrada2: v('o-e2') || null, salida2: v('o-s2') || null, libre: false };
+  CQ.pincel = 'otro'; cerrarVentana(); pintarCuadrante();
+}
+function valorPincel() {
+  if (CQ.pincel === 'libre') return { libre: true };
+  if (CQ.pincel === 'borrar') return { quitar: true };
+  if (CQ.pincel === 'otro') return CQ.otro;
+  var t = C.plantillas[+String(CQ.pincel).slice(1)];
+  return t ? { entrada: t.entrada, salida: t.salida, entrada2: t.entrada2 || null, salida2: t.salida2 || null, libre: false } : null;
+}
+function activarPintado() {
+  var tabla = document.querySelector('.cq');
+  var aplicar = function (td) {
+    if (!td || !td.classList.contains('cq-celda')) return;
+    var clave = td.getAttribute('data-k'), i = +td.getAttribute('data-i');
+    if (!CQ.pincel) { editarCelda(clave, i); return; }
+    var v = valorPincel(); if (!v) return;
+    CQ.pendientes[clave + '|' + C.dias[i]] = v;
+    pintarCuadrante(); programarGuardado();
+  };
+  // Al pintar se vuelve a dibujar la tabla: el arrastre se guarda en CQ para que siga
+  tabla.addEventListener('pointerdown', function (e) {
+    var td = e.target.closest('td.cq-celda'); if (!td) return;
+    CQ.arrastrando = !!CQ.pincel;
+    if (CQ.arrastrando && td.releasePointerCapture) try { td.releasePointerCapture(e.pointerId); } catch (x) {}
+    aplicar(td);
+  });
+  tabla.addEventListener('pointerover', function (e) {
+    if (!CQ.arrastrando || !(e.buttons & 1)) return;
+    var td = e.target.closest('td.cq-celda'); if (!td) return;
+    var k = td.getAttribute('data-k') + '|' + C.dias[+td.getAttribute('data-i')];
+    if (JSON.stringify(CQ.pendientes[k]) === JSON.stringify(valorPincel())) return;
+    aplicar(td);
+  });
+}
+function editarCelda(clave, i) {
+  var p = C.personas.filter(function (x) { return x.clave === clave; })[0], c = celdaDe(p, i), t = c.turno || {};
+  ventana('<h2>' + esc(nombreCorto(p.nombre)) + '</h2><div class="sub">' + esc(textoDia(C.dias[i])) + (t.entrada || t.libre ? (t.cambio ? ' · cambio de ese día' : ' · su horario habitual') : '') + '</div>' +
+    '<div class="campo"><label style="display:flex;gap:6px;align-items:center;font-size:14px;color:#1a1a18;"><input type="checkbox" id="e-libre"' + (t.libre ? ' checked' : '') + '> Libre ese día</label></div>' +
+    '<div class="dos"><div class="campo"><label>Entrada</label><input type="time" id="e-e" value="' + (t.entrada || '') + '"></div><div class="campo"><label>Salida</label><input type="time" id="e-s" value="' + (t.salida || '') + '"></div></div>' +
+    '<div class="dos"><div class="campo"><label>Entrada tarde (partido)</label><input type="time" id="e-e2" value="' + (t.entrada2 || '') + '"></div><div class="campo"><label>Salida tarde</label><input type="time" id="e-s2" value="' + (t.salida2 || '') + '"></div></div>' +
+    '<div class="campo"><label>Nota (opcional)</label><input type="text" id="e-nota" value="' + esc(t.nota || '') + '"></div>' +
+    '<div class="error" id="v-err"></div><div class="pie">' + (t.cambio ? '<button class="btn peli" onclick=\'celdaManual(' + esc(JSON.stringify(clave)) + ',' + i + ',true)\'>Volver a su horario</button>' : '') +
+    '<button class="btn" onclick="cerrarVentana()">Cancelar</button><button class="btn pri" onclick=\'celdaManual(' + esc(JSON.stringify(clave)) + ',' + i + ')\'>Guardar</button></div>');
+}
+function celdaManual(clave, i, quitar) {
+  var v = function (id) { return document.getElementById(id).value.trim(); }, libre = document.getElementById('e-libre').checked;
+  var val = quitar ? { quitar: true } : libre ? { libre: true, nota: v('e-nota') } : { entrada: v('e-e'), salida: v('e-s'), entrada2: v('e-e2') || null, salida2: v('e-s2') || null, libre: false, nota: v('e-nota') };
+  if (!quitar && !libre && (!val.entrada || !val.salida)) { document.getElementById('v-err').textContent = 'Pon entrada y salida, o marca «Libre»'; return; }
+  CQ.pendientes[clave + '|' + C.dias[i]] = val;
+  cerrarVentana(); pintarCuadrante(); guardarPendientes();
+}
+function programarGuardado() { clearTimeout(CQ.temporizador); estadoGuardado(); CQ.temporizador = setTimeout(guardarPendientes, 900); }
+function estadoGuardado() {
+  var el = document.getElementById('cq-estado'); if (!el) return;
+  var n = Object.keys(CQ.pendientes).length;
+  el.textContent = CQ.guardando ? 'Guardando…' : n ? n + ' sin guardar' : CQ.guardadoEn ? 'Guardado' : '';
+}
+function guardarPendientes(silencio) {
+  clearTimeout(CQ.temporizador);
+  var ks = Object.keys(CQ.pendientes);
+  if (!ks.length || CQ.guardando) return Promise.resolve();
+  var envio = ks.map(function (k) { var p = k.split('|'); return Object.assign({ clave: p[0], fecha: p[1] }, CQ.pendientes[k]); });
+  CQ.guardando = true; estadoGuardado();
+  return pedir('/api/calendario/cuadrante', 'PUT', { celdas: envio }).then(function () {
+    ks.forEach(function (k) { delete CQ.pendientes[k]; });
+    CQ.guardando = false; CQ.guardadoEn = Date.now(); D = null;
+    return silencio ? null : cargarCuadrante();
+  }).catch(function (e) { CQ.guardando = false; estadoGuardado(); toast(e.message); });
+}
+function copiarSemanaAnterior() {
+  if (!confirm('¿Copiar en esta semana los turnos de la semana anterior? Se sobrescriben los de esta semana.')) return;
+  guardarPendientes(true).then(function () {
+    return pedir('/api/calendario/cuadrante/copiar', 'POST', { desde: sumar(CQ.lunes, -7), hacia: CQ.lunes });
+  }).then(function (r) { toast(r.guardados ? 'Semana copiada' : 'La semana anterior no tenía turnos'); cargarCuadrante(); }).catch(function (e) { toast(e.message); });
+}
+function publicarCuadrante() {
+  guardarPendientes(true).then(function () { return pedir('/api/calendario/cuadrante/publicar', 'POST', { semana: CQ.lunes }); })
+    .then(function (r) { toast(r.avisados ? 'Avisados ' + r.avisados + ' trabajadores en el móvil' : 'Guardado. Nadie con usuario tiene turno esta semana'); })
+    .catch(function (e) { toast(e.message); });
+}
+document.addEventListener('pointerup', function () { CQ.arrastrando = false; });
+window.addEventListener('beforeunload', function () { if (Object.keys(CQ.pendientes).length) guardarPendientes(true); });
 
 // ── Ventana ──
 function ventana(html) {

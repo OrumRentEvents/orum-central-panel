@@ -231,7 +231,7 @@ const chatModulo = require('./lib/chat').registrar(app, { supabase, requiereLogi
 // Bolsa de horas: horas, festivos, descansos y vacaciones de la plantilla — lib/bolsa.js
 const bolsaModulo = require('./lib/bolsa').registrar(app, { supabase, requiereLogin, datosExtras: () => datosExtrasParaBolsa(), crearExtras: (u, datos, estado) => crearRegistrosExtras(u, datos, estado) });
 // Calendario (nov 2026): Google Calendar + vacaciones/descansos de la Bolsa + turnos + citas de taller
-const calendarioModulo = require('./lib/calendario').registrar(app, { supabase, requiereLogin, datosExtras: () => datosExtrasParaBolsa() });
+const calendarioModulo = require('./lib/calendario').registrar(app, { supabase, requiereLogin, datosExtras: () => datosExtrasParaBolsa(), enviarPush: (u, c) => enviarPushUsuarios(u, c) });
 // Perfil del trabajador (dic 2026): sus saldos, calendario y solicitudes; aprueba Sergio — lib/trabajador.js
 async function enviarPushUsuarios(usuarios, contenido) {
   const { data, error } = await supabase.from('avisos_suscripciones').select('*').in('usuario', usuarios);
