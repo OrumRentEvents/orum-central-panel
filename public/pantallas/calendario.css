@@ -130,3 +130,14 @@
 .mod-calendario .cq-aus { border-radius: 6px; font-size: 11px; font-weight: 600; padding: 2px 4px; margin-bottom: 3px; color: #fff; background: var(--vacaciones) }
 .mod-calendario .cq-aus.descanso { background: var(--descanso) } .mod-calendario .cq-aus.permiso { background: var(--permiso) }
 .mod-calendario .cq tfoot td { background: var(--s-cabeza, #f7f6f2); font-weight: 600; color: var(--s-suave, #6b6a64); font-size: 12px; border-bottom: none }
+.mod-calendario .cq-pincel.sin-nombre b { font-weight: 500; font-style: italic; color: var(--s-gris, #6b6b66) }
+.mod-calendario .cq-gestion { border: 1px dashed var(--s-linea, #cfcfca); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; color: var(--s-tinta, #1a1a18) }
+.mod-calendario .cq .cq-total .cq-dsc { font-size: 10.5px; font-weight: 400; color: var(--s-gris, #8a8880) }
+.cq-hlista { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; max-height: 52vh; overflow: auto }
+.cq-hfila { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #e6e5e0; border-radius: 10px }
+.cq-hfila > i { width: 12px; height: 12px; border-radius: 50%; flex: none }
+.cq-hfila .cq-hnom { flex: 1; display: flex; flex-direction: column; font-size: 13.5px }
+.cq-hfila .cq-hnom span { font-size: 12px; color: #6b6b66 }
+.cq-colores { display: flex; gap: 8px; flex-wrap: wrap }
+.cq-color { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #d8d7d2; cursor: pointer }
+.cq-color.on { box-shadow: 0 0 0 2px #1a1a18 }

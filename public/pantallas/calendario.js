@@ -344,14 +344,16 @@ function quitarCambio(clave, fecha) {
 // ── Cuadrante semanal (16 dic 2026): personas × días; se elige un turno y se pinta ──
 // Cada celda guardada es un turno de ese día (turnos_dia). lib/calendario.js
 var C = null, CQ = { lunes: lunesDe(hoyISO()), pincel: null, area: '', pendientes: {}, temporizador: null, guardando: false };
-var COLOR_TURNO = { 'Mañana': '#2F6FDB', 'Tarde': '#8E5BD0', 'Partido': '#1D9E75', 'Noche': '#3B3F8F' };
 function claveTurno(t) { return t.libre ? 'libre' : [t.entrada, t.salida, t.entrada2 || '', t.salida2 || ''].join('|'); }
-function nombrePlantilla(t) {
+function plantillaDe(t) {
   if (!t || t.libre) return null;
-  var p = (C.plantillas || []).filter(function (x) { return x.nombre && claveTurno(x) === claveTurno(t); })[0];
-  return p ? p.nombre : null;
+  return (C.plantillas || []).filter(function (x) { return x.nombre && claveTurno(x) === claveTurno(t); })[0] || null;
 }
-function colorTurno(t) { var n = nombrePlantilla(t); return n ? COLOR_TURNO[n] : '#B7892E'; }
+function nombrePlantilla(t) { var p = plantillaDe(t); return p ? p.nombre : null; }
+function colorTurno(t) { var p = plantillaDe(t); return p && p.color ? p.color : '#B7892E'; }
+function horarioTxt(t) { return t.entrada + '–' + t.salida + (t.entrada2 ? ' / ' + t.entrada2 + '–' + t.salida2 : ''); }
+// Horas que cuentan: el turno menos el descanso incluido de la persona (turno partido: el hueco ya es el descanso)
+function minutosNetos(t, descanso) { var m = minutosT(t); return m && !t.entrada2 ? Math.max(0, m - (descanso || 0)) : m; }
 function minutosT(t) {
   if (!t || t.libre) return 0;
   var m = function (a, b) { if (!a || !b) return 0; var x = a.split(':'), y = b.split(':'); return ((+y[0] * 60 + +y[1]) - (+x[0] * 60 + +x[1]) + 1440) % 1440; };
@@ -378,30 +380,31 @@ function pintarCuadrante() {
   if (ed) {
     var pinceles = C.plantillas.map(function (t, i) {
       var k = 'p' + i, on = CQ.pincel === k;
-      return '<button class="cq-pincel' + (on ? ' on' : '') + '" style="--c:' + colorTurno(t) + '" onclick="elegirPincel(\'' + k + '\')"><i></i><b>' + esc(t.nombre || 'Otro') + '</b> ' + esc(t.entrada + '–' + t.salida + (t.entrada2 ? ' / ' + t.entrada2 + '–' + t.salida2 : '')) + '</button>';
+      return '<button class="cq-pincel' + (on ? ' on' : '') + (t.nombre ? '' : ' sin-nombre') + '" style="--c:' + colorTurno(t) + '" onclick="elegirPincel(\'' + k + '\')"' + (t.nombre ? '' : ' title="Horario sin nombre: pónselo en «Horarios»"') + '><i></i><b>' + esc(t.nombre || 'Sin nombre') + '</b> ' + esc(horarioTxt(t)) + '</button>';
     }).join('') +
       '<button class="cq-pincel' + (CQ.pincel === 'libre' ? ' on' : '') + '" style="--c:#9a988f" onclick="elegirPincel(\'libre\')"><i></i><b>Libre</b></button>' +
       '<button class="cq-pincel' + (CQ.pincel === 'otro' ? ' on' : '') + '" style="--c:#B7892E" onclick="pincelOtro()"><i></i><b>Otro horario…</b>' + (CQ.otro ? ' ' + esc(CQ.otro.entrada + '–' + CQ.otro.salida + (CQ.otro.entrada2 ? ' / ' + CQ.otro.entrada2 + '–' + CQ.otro.salida2 : '')) : '') + '</button>' +
-      '<button class="cq-pincel' + (CQ.pincel === 'borrar' ? ' on' : '') + '" style="--c:#A32D2D" onclick="elegirPincel(\'borrar\')"><i></i><b>Quitar cambio</b></button>';
+      '<button class="cq-pincel' + (CQ.pincel === 'borrar' ? ' on' : '') + '" style="--c:#A32D2D" onclick="elegirPincel(\'borrar\')"><i></i><b>Quitar cambio</b></button>' +
+      '<button class="cq-gestion" onclick="gestionarHorarios()">✎ Horarios</button>';
     h += '<div class="cq-pinceles">' + pinceles + '</div><div class="nota">' + (CQ.pincel ? 'Toca las casillas para poner ese turno (puedes arrastrar). Se guarda solo.' : 'Elige un turno de arriba y toca las casillas. Sin turno elegido, tocar una casilla la abre para editarla.') + ' «Quitar cambio» devuelve el día a su horario habitual.</div>';
   }
   if (areas.length > 1) h += '<div class="filtros"><button class="cq-area' + (!CQ.area ? ' on' : '') + '" onclick="filtrarArea(\'\')">Todos</button>' + areas.map(function (a) { return '<button class="cq-area' + (CQ.area === a ? ' on' : '') + '" onclick=\'filtrarArea(' + esc(JSON.stringify(a)) + ')\'>' + esc(a) + '</button>'; }).join('') + '</div>';
   var trabajan = [0, 0, 0, 0, 0, 0, 0];
   h += '<div class="envoltura-tabla cq-env"><table class="cq"><thead><tr><th class="cq-nombre">Trabajador</th>' + C.dias.map(function (f, i) {
     return '<th class="' + (f === hoy ? 'hoy' : '') + '">' + DIAS_CORTOS[i] + ' <span>' + deISO(f).getDate() + '</span></th>';
-  }).join('') + '<th class="cq-total">Horas</th></tr></thead><tbody>';
+  }).join('') + '<th class="cq-total" title="Horas de trabajo: el turno menos el descanso incluido de cada uno (Fichajes → Quién ficha)">Horas</th></tr></thead><tbody>';
   gente.forEach(function (p) {
-    var total = 0;
+    var total = 0, bruto = 0, dsc = p.descanso_min == null ? 30 : p.descanso_min;
     h += '<tr><td class="cq-nombre"><b>' + esc(nombreCorto(p.nombre)) + '</b><div class="area">' + esc(p.area || '') + (p.con_usuario ? '' : ' · <span title="No tiene usuario: no ve su horario en el móvil">sin usuario</span>') + '</div></td>';
     C.dias.forEach(function (f, i) {
       var c = celdaDe(p, i), t = c.turno, a = c.ausencia, dentro = '', cls = 'cq-celda' + (f === hoy ? ' hoy' : '') + (ed ? ' ed' : '');
-      if (t && !t.libre) { total += minutosT(t); trabajan[i]++; }
+      if (t && !t.libre) { total += minutosNetos(t, dsc); bruto += minutosT(t); trabajan[i]++; }
       if (a) dentro = '<div class="cq-aus ' + esc(a.tipo) + '">' + esc(a.tipo === 'vacaciones' ? 'Vacaciones' : a.tipo === 'permiso' ? 'Permiso' : 'Descanso') + (a.medio ? ' ½' : '') + '</div>';
       if (t) dentro += '<div class="cq-turno' + (t.libre ? ' libre' : '') + (t.cambio ? '' : ' fijo') + (c.pendiente ? ' pend' : '') + '" style="--c:' + (t.libre ? '#9a988f' : colorTurno(t)) + '" title="' + esc((nombrePlantilla(t) || '') + (t.cambio ? '' : ' (horario habitual)') + (t.nota ? ' · ' + t.nota : '')) + '">' + textoCorto(t) + '</div>';
       else if (!a) dentro += '<div class="cq-vacio">' + (ed ? '+' : '—') + '</div>';
       h += '<td class="' + cls + '" data-k="' + esc(p.clave) + '" data-i="' + i + '">' + dentro + '</td>';
     });
-    h += '<td class="cq-total">' + (total ? horasTxt(total) : '—') + '</td></tr>';
+    h += '<td class="cq-total"' + (bruto !== total ? ' title="' + esc(horasTxt(bruto) + ' de turno menos ' + dsc + ' min de descanso cada día') + '"' : '') + '>' + (total ? horasTxt(total) : '—') + (bruto ? '<div class="cq-dsc">' + (dsc ? dsc + ' min desc.' : 'sin descanso') + '</div>' : '') + '</td></tr>';
   });
   h += '</tbody><tfoot><tr><td class="cq-nombre">Trabajan</td>' + trabajan.map(function (n) { return '<td>' + (n || '—') + '</td>'; }).join('') + '<td></td></tr></tfoot></table></div>';
   if (!gente.length) h += '<div class="cargando">No hay nadie en la plantilla de la Bolsa de horas.</div>';
@@ -414,7 +417,8 @@ function elegirPincel(k) { CQ.pincel = CQ.pincel === k ? null : k; pintarCuadran
 function filtrarArea(a) { CQ.area = a; pintarCuadrante(); }
 function pincelOtro() {
   var o = CQ.otro || {};
-  ventana('<h2>Otro horario</h2><div class="sub">Para pintar un horario que no está en la lista.</div>' +
+  ventana('<h2>Otro horario</h2><div class="sub">Para pintar un horario que no está en la lista. Si le pones nombre, se guarda en la lista para todos.</div>' +
+    '<div class="campo"><label>Nombre (opcional)</label><input id="o-n" maxlength="40" placeholder="Ej.: Almacén, Montaje, Lavandería…"></div>' +
     '<div class="dos"><div class="campo"><label>Entrada</label><input type="time" id="o-e" value="' + (o.entrada || '') + '"></div><div class="campo"><label>Salida</label><input type="time" id="o-s" value="' + (o.salida || '') + '"></div></div>' +
     '<div class="dos"><div class="campo"><label>Entrada tarde (partido)</label><input type="time" id="o-e2" value="' + (o.entrada2 || '') + '"></div><div class="campo"><label>Salida tarde</label><input type="time" id="o-s2" value="' + (o.salida2 || '') + '"></div></div>' +
     '<div class="error" id="v-err"></div><div class="pie"><button class="btn" onclick="cerrarVentana()">Cancelar</button><button class="btn pri" onclick="usarOtro()">Usar este horario</button></div>');
@@ -423,8 +427,66 @@ function usarOtro() {
   var v = function (id) { return document.getElementById(id).value; };
   if (!v('o-e') || !v('o-s')) { document.getElementById('v-err').textContent = 'Pon entrada y salida'; return; }
   if (!!v('o-e2') !== !!v('o-s2')) { document.getElementById('v-err').textContent = 'En partido, pon entrada y salida de la tarde'; return; }
-  CQ.otro = { entrada: v('o-e'), salida: v('o-s'), entrada2: v('o-e2') || null, salida2: v('o-s2') || null, libre: false };
-  CQ.pincel = 'otro'; cerrarVentana(); pintarCuadrante();
+  var t = { entrada: v('o-e'), salida: v('o-s'), entrada2: v('o-e2') || null, salida2: v('o-s2') || null, libre: false };
+  var nombre = v('o-n').trim();
+  if (nombre) {
+    pedir('/api/calendario/plantillas', 'POST', Object.assign({ nombre: nombre }, t)).then(function () {
+      cerrarVentana(); toast('Horario «' + nombre + '» guardado');
+      return recargarPlantillas(t);
+    }).catch(function (e) { document.getElementById('v-err').textContent = e.message; });
+    return;
+  }
+  CQ.otro = t; CQ.pincel = 'otro'; cerrarVentana(); pintarCuadrante();
+}
+// Vuelve a leer la lista de horarios sin perder lo pintado; si se pasa un horario, queda elegido como pincel
+function recargarPlantillas(elegir) {
+  return pedir('/api/calendario/cuadrante?semana=' + CQ.lunes).then(function (d) {
+    C.plantillas = d.plantillas; C.colores = d.colores;
+    if (elegir) { var i = -1; C.plantillas.forEach(function (x, j) { if (i < 0 && x.nombre && claveTurno(x) === claveTurno(elegir)) i = j; }); CQ.pincel = i >= 0 ? 'p' + i : null; }
+    else if (CQ.pincel && CQ.pincel.charAt(0) === 'p') CQ.pincel = null;
+    pintarCuadrante();
+  });
+}
+function gestionarHorarios() {
+  var filas = C.plantillas.map(function (t, i) {
+    return '<div class="cq-hfila"><i style="background:' + colorTurno(t) + '"></i><div class="cq-hnom"><b>' + esc(t.nombre || 'Sin nombre') + '</b><span>' + esc(horarioTxt(t)) + (t.entrada2 ? ' · partido' : '') + '</span></div>' +
+      '<button class="btn" onclick="editarHorario(' + i + ')">' + (t.id ? 'Cambiar' : 'Ponerle nombre') + '</button>' +
+      (t.id ? '<button class="btn" onclick="quitarHorario(' + i + ')">Quitar</button>' : '') + '</div>';
+  }).join('');
+  ventana('<h2>Horarios</h2><div class="sub">Los horarios con nombre salen arriba para pintar el cuadrante. Quitar uno no borra los turnos ya puestos.</div>' +
+    '<div class="cq-hlista">' + (filas || '<div class="nota">Todavía no hay horarios.</div>') + '</div>' +
+    '<div class="error" id="v-err"></div><div class="pie"><button class="btn" onclick="cerrarVentana()">Cerrar</button><button class="btn pri" onclick="editarHorario(-1)">+ Nuevo horario</button></div>');
+}
+function editarHorario(i) {
+  var t = i >= 0 ? C.plantillas[i] : {}, colores = C.colores || [];
+  var color = t.color || colores[(C.plantillas.filter(function (x) { return x.id; }).length) % (colores.length || 1)] || '#B7892E';
+  CQ.colorNuevo = color;
+  ventana('<h2>' + (t.id ? 'Cambiar horario' : i >= 0 ? 'Ponerle nombre' : 'Nuevo horario') + '</h2>' +
+    '<div class="campo"><label>Nombre</label><input id="h-n" maxlength="40" value="' + esc(t.nombre || '') + '" placeholder="Ej.: Almacén, Montaje, Lavandería…"></div>' +
+    '<div class="dos"><div class="campo"><label>Entrada</label><input type="time" id="h-e" value="' + (t.entrada || '') + '"></div><div class="campo"><label>Salida</label><input type="time" id="h-s" value="' + (t.salida || '') + '"></div></div>' +
+    '<div class="dos"><div class="campo"><label>Entrada tarde (partido)</label><input type="time" id="h-e2" value="' + (t.entrada2 || '') + '"></div><div class="campo"><label>Salida tarde</label><input type="time" id="h-s2" value="' + (t.salida2 || '') + '"></div></div>' +
+    '<div class="campo"><label>Color</label><div class="cq-colores">' + colores.map(function (c) { return '<button type="button" class="cq-color' + (c === color ? ' on' : '') + '" style="background:' + c + '" onclick="elegirColor(this,\'' + c + '\')"></button>'; }).join('') + '</div></div>' +
+    (t.id ? '<div class="nota">Si cambias las horas, los turnos ya puestos se quedan como estaban.</div>' : '') +
+    '<div class="error" id="v-err"></div><div class="pie"><button class="btn" onclick="gestionarHorarios()">Volver</button><button class="btn pri" onclick="guardarHorario(' + i + ')">Guardar</button></div>');
+  setTimeout(function () { var n = document.getElementById('h-n'); if (n) n.focus(); }, 50);
+}
+function elegirColor(b, c) { CQ.colorNuevo = c; [].forEach.call(document.querySelectorAll('.cq-color'), function (x) { x.classList.toggle('on', x === b); }); }
+function guardarHorario(i) {
+  var v = function (id) { return document.getElementById(id).value; }, err = document.getElementById('v-err');
+  var t = i >= 0 ? C.plantillas[i] : {};
+  if (!v('h-n').trim()) { err.textContent = 'Ponle un nombre'; return; }
+  if (!v('h-e') || !v('h-s')) { err.textContent = 'Pon entrada y salida'; return; }
+  if (!!v('h-e2') !== !!v('h-s2')) { err.textContent = 'En partido, pon entrada y salida de la tarde'; return; }
+  pedir('/api/calendario/plantillas', 'POST', { id: t.id || null, nombre: v('h-n').trim(), entrada: v('h-e'), salida: v('h-s'), entrada2: v('h-e2') || null, salida2: v('h-s2') || null, color: CQ.colorNuevo })
+    .then(function () { toast('Horario guardado'); return recargarPlantillas(); }).then(gestionarHorarios)
+    .catch(function (e) { err.textContent = e.message; });
+}
+function quitarHorario(i) {
+  var t = C.plantillas[i]; if (!t || !t.id) return;
+  if (CQ.quitarPend !== t.id) { CQ.quitarPend = t.id; document.getElementById('v-err').textContent = 'Pulsa otra vez «Quitar» para quitar «' + t.nombre + '» de la lista.'; return; }
+  CQ.quitarPend = null;
+  pedir('/api/calendario/plantillas/' + t.id, 'DELETE').then(function () { toast('Horario quitado'); return recargarPlantillas(); }).then(gestionarHorarios)
+    .catch(function (e) { document.getElementById('v-err').textContent = e.message; });
 }
 function valorPincel() {
   if (CQ.pincel === 'libre') return { libre: true };
