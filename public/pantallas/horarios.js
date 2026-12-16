@@ -125,11 +125,15 @@ function estadoPersona(p) {
   if (!p.semana.length && !p.rotacion) return '<span class="h-chip ambar">Sin horario</span>';
   return '<span class="h-chip verde">Listo</span>';
 }
+var SOLO_SIN = false;
+function sinAcceso(p) { return p.ficha && (!p.usuario || !p.con_pin); }
+function filtrarPersonas(f) { return PERSONAS.filter(function (p) { return (!f || (p.nombre + ' ' + p.area).toLowerCase().indexOf(f) !== -1) && (!SOLO_SIN || sinAcceso(p)); }); }
+function soloSinAcceso() { SOLO_SIN = !SOLO_SIN; pintarPersonas(); }
 function pintarPersonas() {
   var filtro = (el('h-buscar') && el('h-buscar').value || '').toLowerCase();
-  var lista = PERSONAS.filter(function (p) { return !filtro || (p.nombre + ' ' + p.area).toLowerCase().indexOf(filtro) !== -1; });
+  var lista = filtrarPersonas(filtro), nSin = PERSONAS.filter(sinAcceso).length;
   var p = PERSONAS.filter(function (x) { return x.clave === SEL; })[0];
-  var h = '<div class="h-fila"><section class="h-caja h-lista"><div class="h-caja-cab"><input id="h-buscar" placeholder="Buscar persona o área" value="' + esc(filtro) + '" oninput="pintarListaPersonas()"></div><div id="h-lista-p">' + listaPersonas(lista) + '</div></section>';
+  var h = '<div class="h-fila"><section class="h-caja h-lista"><div class="h-caja-cab"><input id="h-buscar" placeholder="Buscar persona o área" value="' + esc(filtro) + '" oninput="pintarListaPersonas()">' + (nSin || SOLO_SIN ? '<button class="h-btn' + (SOLO_SIN ? ' pri' : '') + '" style="white-space:nowrap" onclick="soloSinAcceso()">Sin PIN (' + nSin + ')</button>' : '') + '</div><div id="h-lista-p">' + listaPersonas(lista) + '</div></section>';
   h += '<section class="h-caja h-ficha" id="h-ficha">' + (p ? fichaPersona(p) : '<p class="h-nota" style="padding:14px">No hay nadie en la plantilla.</p>') + '</section></div>';
   el('h-cuerpo').innerHTML = h;
 }
@@ -140,7 +144,7 @@ function listaPersonas(lista) {
 }
 function pintarListaPersonas() {
   var f = el('h-buscar').value.toLowerCase();
-  el('h-lista-p').innerHTML = listaPersonas(PERSONAS.filter(function (p) { return !f || (p.nombre + ' ' + p.area).toLowerCase().indexOf(f) !== -1; }));
+  el('h-lista-p').innerHTML = listaPersonas(filtrarPersonas(f));
 }
 function elegirPersona(c) { SEL = c; el('h-ficha').innerHTML = fichaPersona(persona(c)); pintarListaPersonas(); }
 function fichaPersona(p) {
@@ -159,14 +163,72 @@ function fichaPersona(p) {
   // Fichaje
   h += '<div class="h-tarjeta"><label>Fichaje</label>' + (sergio ? '<label class="h-check"><input type="checkbox"' + (p.ficha ? ' checked' : '') + ' onchange=\'cambiarFicha(' + js(p.clave) + ', this)\'> Ficha (tablet o móvil)</label>' : '<b>' + (p.ficha ? 'Ficha' : 'No ficha') + '</b>') +
     '<small>' + (p.usuario ? 'Usuario «' + esc(p.usuario) + '»' + (p.con_pin ? ' con PIN' : ' <b style="color:#A32D2D">sin PIN</b>') + (p.usuario_activo ? '' : ' (desactivado)') + '.' : '<b style="color:#A32D2D">Sin usuario</b>: no puede fichar.') + ' El PIN es el de su usuario de ORUM Central.</small>' +
-    (sergio ? '<button class="h-btn" onclick="irAUsuarios()">' + (p.usuario ? 'Cambiar PIN en Usuarios' : 'Crear usuario') + '</button>' : '') + '</div>';
+    (sergio ? '<div class="h-botones">' + (p.usuario ? '<button class="h-btn pri" onclick=\'formAcceso(' + js(p.clave) + ')\'>' + (p.con_pin ? 'Cambiar PIN' : 'Poner PIN') + '</button><button class="h-btn no" onclick=\'desenlazar(' + js(p.clave) + ')\'>Desenlazar</button>' : '<button class="h-btn pri" onclick=\'formAcceso(' + js(p.clave) + ')\'>Dar acceso con PIN</button>') + '</div>' : '') + '</div>';
   h += '</div>';
   if (R.puede.ausencias) h += '<div class="h-botones" style="margin-top:14px"><button class="h-btn pri" onclick=\'formAusencia(null,' + js({ clave: p.clave }) + ')\'>+ Apuntar ausencia</button></div>';
   return h;
 }
-function irAUsuarios() {
-  var m = window.document.getElementById('menu-item-usuarios');
-  if (m) m.click(); else toast('Está en Sistema → Usuarios');
+// Usuario y PIN desde la ficha (Sergio): crear el usuario, enlazar uno que ya existe o cambiar el PIN.
+// Usa la misma API que Sistema → Usuarios (/api/usuarios).
+var USUARIOS = null;
+function sinAcentos(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function usuarioSugerido(nombre) {
+  var p = String(nombre || '').split(','), ape = (p[0] || '').trim().split(/\s+/)[0], nom = (p.length > 1 ? p[1] : p[0]).trim().split(/\s+/)[0];
+  var u = sinAcentos(nom + (p.length > 1 && ape ? '.' + ape : '')).replace(/[^a-z0-9._-]/g, '');
+  return u.slice(0, 30);
+}
+function formAcceso(c) {
+  var p = persona(c);
+  pedir('/api/usuarios').then(function (d) {
+    USUARIOS = d.data || [];
+    var h = '<h2>' + (p.usuario ? (p.con_pin ? 'Cambiar PIN' : 'Poner PIN') : 'Dar acceso con PIN') + '</h2><p class="h-nota">' + esc(completo(p.nombre)) + ' · ' + esc(p.area) + '</p>';
+    if (p.usuario) {
+      h += '<p class="h-nota">Usuario «' + esc(p.usuario) + '». Con el PIN ficha en la tablet y entra en el móvil.</p>' +
+        '<div class="h-campo"><label>PIN nuevo (4 cifras, distinto al de los demás)</label><input id="h-pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></div>';
+    } else {
+      var libres = USUARIOS.filter(function (u) { return !u.trabajador_clave && u.rol !== 'Fichaje'; });
+      h += '<label class="h-check"><input type="radio" name="h-modo" value="nuevo" checked onchange="modoAcceso()"> Crear un usuario nuevo</label>' +
+        '<label class="h-check"><input type="radio" name="h-modo" value="existe" onchange="modoAcceso()"' + (libres.length ? '' : ' disabled') + '> Ya tiene usuario en ORUM Central: enlazarlo' + (libres.length ? '' : ' (no hay ninguno libre)') + '</label>' +
+        '<div id="h-nuevo"><div class="h-dos"><div class="h-campo"><label>Usuario</label><input id="h-us" maxlength="30" value="' + esc(usuarioSugerido(p.nombre)) + '"></div>' +
+        '<div class="h-campo"><label>Rol</label><select id="h-rol">' + (d.roles || ['Trabajador']).filter(function (r) { return r !== 'Fichaje'; }).map(function (r) { return '<option' + (r === 'Trabajador' ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select></div></div>' +
+        '<p class="h-nota">Trabajador: solo ficha y ve su perfil en el móvil, sin contraseña. Para otro rol, ponle la contraseña luego en Sistema → Usuarios.</p></div>' +
+        '<div id="h-existe" style="display:none"><div class="h-campo"><label>Usuario</label><select id="h-ue">' + libres.map(function (u) { return '<option value="' + esc(u.usuario) + '">' + esc(u.nombre + ' (' + u.usuario + ', ' + u.rol + ')' + (u.tiene_pin ? ' · ya tiene PIN' : '')) + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="h-campo"><label id="h-pin-l">PIN (4 cifras, distinto al de los demás)</label><input id="h-pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></div>';
+    }
+    h += '<div class="h-error" id="h-err"></div><div class="h-pie"><button class="h-btn" onclick="cerrar()">Cancelar</button><button class="h-btn pri" id="h-ok" onclick=\'guardarAcceso(' + js(c) + ')\'>Guardar</button></div>';
+    ventana(h);
+  }).catch(function (e) { toast(e.message); });
+}
+function modoAcceso() {
+  var ex = document.querySelector('input[name="h-modo"]:checked').value === 'existe';
+  el('h-nuevo').style.display = ex ? 'none' : ''; el('h-existe').style.display = ex ? '' : 'none';
+  el('h-pin-l').textContent = ex ? 'PIN (déjalo vacío si ya tiene uno y no quieres cambiarlo)' : 'PIN (4 cifras, distinto al de los demás)';
+}
+function guardarAcceso(c) {
+  var p = persona(c), pin = el('h-pin').value.trim(), err = el('h-err'), r;
+  err.textContent = '';
+  if (pin && !/^\d{4}$/.test(pin)) { err.textContent = 'El PIN tiene que ser de 4 cifras'; return; }
+  if (p.usuario) {
+    if (!pin) { err.textContent = 'Escribe el PIN nuevo'; return; }
+    r = pedir('/api/usuarios/' + encodeURIComponent(p.usuario), 'PUT', { pin: pin });
+  } else if (document.querySelector('input[name="h-modo"]:checked').value === 'existe') {
+    var ue = el('h-ue').value, u = USUARIOS.filter(function (x) { return x.usuario === ue; })[0];
+    if (!u) { err.textContent = 'Elige el usuario'; return; }
+    if (!pin && !u.tiene_pin) { err.textContent = 'Ese usuario no tiene PIN: ponle uno'; return; }
+    var b = { trabajador_clave: c }; if (pin) b.pin = pin;
+    r = pedir('/api/usuarios/' + encodeURIComponent(ue), 'PUT', b);
+  } else {
+    if (!pin) { err.textContent = 'Ponle un PIN para que pueda fichar'; return; }
+    r = pedir('/api/usuarios', 'POST', { usuario: el('h-us').value.trim().toLowerCase(), nombre: completo(p.nombre), rol: el('h-rol').value, pin: pin, trabajador_clave: c });
+  }
+  el('h-ok').disabled = true;
+  r.then(function () { cerrar(); toast('Acceso guardado'); PERSONAS = null; cargarPersonas().then(pintarPersonas); })
+    .catch(function (e) { err.textContent = e.message; el('h-ok').disabled = false; });
+}
+function desenlazar(c) {
+  var p = persona(c);
+  if (!confirm('¿Desenlazar el usuario «' + p.usuario + '» de ' + completo(p.nombre) + '? El usuario no se borra, pero dejará de fichar como esta persona.')) return;
+  pedir('/api/usuarios/' + encodeURIComponent(p.usuario), 'PUT', { trabajador_clave: '' }).then(function () { toast('Desenlazado'); PERSONAS = null; cargarPersonas().then(pintarPersonas); }).catch(function (e) { toast(e.message); });
 }
 function persona(c) { return PERSONAS.filter(function (x) { return x.clave === c; })[0]; }
 function cambiarDescanso(c, sel) {
