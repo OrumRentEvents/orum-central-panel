@@ -8,7 +8,7 @@ var P = null, CAL = {}, mes = null, elegido = null, F = null, FI = null, FI_EN =
 var FICHAJES = { entrada: 'Entrada', pausa: 'Pausa', vuelta: 'Vuelta', salida: 'Salida' };
 var AVISOS = { sin_salida: 'Sin salida', mas_de_9h: 'Más de 9 h', sin_pausa: 'Más de 6 h sin pausa', descanso_corto: 'Menos de 12 h de descanso' };
 var EST_CORR = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada', cancelada: 'Cancelada' };
-var TIPOS = { vacaciones: 'Vacaciones', descanso: 'Descanso', permiso: 'Permiso' };
+var TIPOS = { vacaciones: 'Vacaciones', descanso: 'Descanso', permiso: 'Permiso', baja: 'Baja', medico: 'Cita médica', asuntos: 'Asuntos propios', falta: 'Falta', otro: 'Ausencia' };
 var ESTADOS = { pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada', cancelada: 'Cancelada', anulada: 'Anulada' };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function el(id) { return document.getElementById(id); }

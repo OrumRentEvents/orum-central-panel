@@ -50,6 +50,9 @@
       if (nodo.nodeType !== 1) return;
       var todos = [nodo].concat([].slice.call(nodo.querySelectorAll('*')));
       todos.forEach(function (el) {
+        // Una pantalla dentro de otra (p. ej. el Cuadrante dentro de Horarios): sus onclick son suyos
+        var duena = el.closest('.pantalla');
+        if (duena && duena !== raiz && duena !== capa && raiz.contains(duena)) return;
         [].slice.call(el.attributes).forEach(function (a) {
           if (a.name.slice(0, 2) !== 'on') return;
           var codigo = a.value, tipo = a.name;

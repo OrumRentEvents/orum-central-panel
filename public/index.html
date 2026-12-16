@@ -190,13 +190,15 @@
 <script src="configuracion.js?v=5"></script>
 <link rel="stylesheet" href="sistema.css?v=12">
 <script src="actividad-modulo.js?v=2"></script>
-<script src="pantallas.js?v=2"></script>
+<script src="pantallas.js?v=3"></script>
 <script src="incidencia-boton.js?v=2"></script>
 <script src="avisos-banda.js?v=4"></script>
 <link rel="stylesheet" href="pantallas/solicitudes.css?v=1">
 <script src="pantallas/solicitudes.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/fichajes.css?v=1">
-<script src="pantallas/fichajes.js?v=4"></script>
+<script src="pantallas/fichajes.js?v=5"></script>
+<link rel="stylesheet" href="pantallas/horarios.css?v=1">
+<script src="pantallas/horarios.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/recuperacion.css?v=1">
 <script src="pantallas/recuperacion.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/mantenimiento.css?v=1">
@@ -204,14 +206,14 @@
 <link rel="stylesheet" href="pantallas/ayuda.css?v=1">
 <script src="pantallas/ayuda.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/perfil.css?v=2">
-<script src="pantallas/perfil.js?v=1"></script>
+<script src="pantallas/perfil.js?v=2"></script>
 <script src="subir-factura.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/tareas.css?v=5">
 <script src="pantallas/tareas.js?v=7"></script>
 <link rel="stylesheet" href="pantallas/incidencias.css?v=2">
 <script src="pantallas/incidencias.js?v=4"></script>
-<link rel="stylesheet" href="pantallas/calendario.css?v=3">
-<script src="pantallas/calendario.js?v=4"></script>
+<link rel="stylesheet" href="pantallas/calendario.css?v=4">
+<script src="pantallas/calendario.js?v=5"></script>
 <link rel="stylesheet" href="pantallas/chat.css?v=2">
 <script src="pantallas/chat.js?v=2"></script>
 <link rel="stylesheet" href="pantallas/preparacion.css?v=2">
@@ -779,7 +781,7 @@ const MENU = [
       { id: 'per-bolsa', label: 'Bolsa de horas', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarBolsaHoras('per-bolsa') },
       { id: 'per-solicitudes', label: 'Solicitudes', soloUsuario: 'sergio', onClick: () => cargarSolicitudes() },
       // Fichaje (dic 2026): registro de jornada de todos — public/fichajes.html
-      { id: 'per-fichajes', label: 'Fichajes', soloUsuario: 'sergio', onClick: () => cargarFichajes('per-fichajes') },
+      { id: 'per-fichajes', label: 'Horarios', soloUsuario: 'sergio', onClick: () => cargarHorarios('per-fichajes') },
       { id: 'per-extras', label: 'Extras', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarPersonal('extras') },
       { id: 'per-analisis', label: 'Análisis', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarPersonal('analisis') },
       { id: 'per-historico', label: 'Histórico de personal', rolesPermitidos: ['Direccion', 'Contabilidad'], onClick: () => cargarPersonal('historico') },
@@ -827,7 +829,7 @@ const MENU = [
       // para corregir un registro desde Aprobar y pagar. Dirección/Contabilidad: Personal.
       { id: 'log-bolsa', label: 'Bolsa de horas', rolesPermitidos: ['Logistica'], onClick: () => cargarBolsaHoras('log-bolsa') },
       // Fichaje (dic 2026): Leo ve y corrige al personal de Logística
-      { id: 'log-fichajes', label: 'Fichajes', soloUsuario: 'leo', onClick: () => cargarFichajes('log-fichajes') },
+      { id: 'log-fichajes', label: 'Horarios', soloUsuario: 'leo', onClick: () => cargarHorarios('log-fichajes') },
       // Facturas Proveedores para mirar (24 nov 2026, usuario): Logística no las
       // cambia (el servidor lo impide: soloLecturaLogistica). El resto las tiene en Financiero.
       { id: 'log-facturas', label: 'Facturas Proveedores', rolesPermitidos: ['Logistica'], onClick: () => cargarFacturasProveedores() },
@@ -5478,6 +5480,12 @@ function cargarFichajes(id) {
   document.getElementById('content-title').textContent = (id === 'log-fichajes' ? 'Logística' : 'Personal') + ' · Fichajes';
   marcarMenuActivo('menu-item-' + id);
   ponerPantalla('fichajes');
+}
+// Horarios (dic 2026): pantalla única de horarios, fichajes, cuadrante y ausencias — public/pantallas/horarios.js
+function cargarHorarios(id, params) {
+  document.getElementById('content-title').textContent = (id === 'log-fichajes' ? 'Logística' : 'Personal') + ' · Horarios';
+  marcarMenuActivo('menu-item-' + id);
+  ponerPantalla('horarios', params || {});
 }
 // Correcciones de fichaje por revisar (Sergio y Leo)
 async function actualizarContadorFichajes() {

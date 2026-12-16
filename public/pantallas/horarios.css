@@ -1,0 +1,108 @@
+/* Horarios (dic 2026): pantalla única de horarios en el panel. Colores del panel (--s-*). */
+.mod-horarios, .mod-horarios * { box-sizing: border-box }
+.mod-horarios { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--s-tinta, #1a1a18); font-size: 14px }
+.mod-horarios button, .mod-horarios input, .mod-horarios select { font-family: inherit; font-size: 14px }
+.mod-horarios .h-arriba { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px }
+.mod-horarios .h-pest { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 }
+.mod-horarios .h-pest button { padding: 9px 16px; border-radius: 20px; border: 0.5px solid var(--s-linea, #d8d4c8); background: var(--s-papel, #fff); cursor: pointer; font-weight: 500; color: var(--s-tinta, #1a1a18) }
+.mod-horarios .h-pest button.on { background: var(--s-fuerte, #1a1a18); color: #fff; border-color: var(--s-fuerte, #1a1a18) }
+.mod-horarios .h-pest .n, .mod-horarios .h-sub .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: #C0392B; color: #fff; font-size: 11.5px; line-height: 18px; text-align: center }
+.mod-horarios .h-sub { display: flex; gap: 6px; margin-bottom: 12px }
+.mod-horarios .h-sub button { padding: 7px 14px; border-radius: 8px; border: 0.5px solid var(--s-linea, #d8d4c8); background: var(--s-papel, #fff); cursor: pointer; color: var(--s-tinta, #1a1a18) }
+.mod-horarios .h-sub button.on { background: #EAF6F1; border-color: #1D9E75; color: #0F6E50; font-weight: 600 }
+.mod-horarios .h-btn { display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; font-size: 13px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px; background: var(--s-papel, #fff); cursor: pointer; color: var(--s-tinta, #1a1a18); white-space: nowrap }
+.mod-horarios .h-btn.pri { background: #1D9E75; color: #fff; border-color: #1D9E75 }
+.mod-horarios .h-btn.no { color: #A32D2D }
+.mod-horarios .h-btn:disabled { opacity: .5 }
+.mod-horarios .h-mini { border: 0.5px solid var(--s-linea, #d8d4c8); background: #fff; border-radius: 6px; font-size: 11px; padding: 2px 6px; cursor: pointer; margin-top: 4px }
+.mod-horarios .h-mini.no { color: #A32D2D }
+.mod-horarios .h-cargando { padding: 40px; text-align: center; color: var(--s-suave, #6b6a64) }
+.mod-horarios .h-nota { color: var(--s-suave, #6b6a64); font-size: 12.5px; line-height: 1.45 }
+.mod-horarios .h-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px }
+.mod-horarios .h-kpi { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; padding: 12px 14px }
+.mod-horarios .h-kpi div { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--s-suave, #6b6a64) }
+.mod-horarios .h-kpi i { width: 10px; height: 10px; border-radius: 50% }
+.mod-horarios .h-kpi b { display: block; font-size: 26px; margin-top: 4px }
+.mod-horarios .h-fila { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start }
+.mod-horarios .h-caja { background: var(--s-papel, #fff); border: 0.5px solid var(--s-linea, #e2e2de); border-radius: 12px; overflow: hidden }
+.mod-horarios .h-ancha { flex: 999 1 560px; min-width: 0 }
+.mod-horarios .h-lado { flex: 1 1 300px; min-width: 0 }
+.mod-horarios .h-lista { flex: 1 1 320px; min-width: 0; max-height: 75vh; overflow-y: auto }
+.mod-horarios .h-ficha { flex: 999 1 520px; min-width: 0; padding: 16px 18px }
+.mod-horarios .h-caja-cab { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 0.5px solid var(--s-linea, #efeee9) }
+.mod-horarios .h-caja-cab h2 { font-size: 15px; margin: 0 }
+.mod-horarios .h-caja-cab span { font-size: 12.5px; color: var(--s-suave, #6b6a64) }
+.mod-horarios .h-caja-cab input { width: 100%; padding: 8px 10px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px }
+.mod-horarios .h-titulo { font-size: 15px; margin: 22px 0 10px }
+.mod-horarios .h-tabla { overflow-x: auto }
+.mod-horarios table { width: 100%; border-collapse: collapse; font-size: 13.5px }
+.mod-horarios th { text-align: left; font-weight: 600; color: var(--s-suave, #6b6a64); font-size: 12px; padding: 9px 12px; border-bottom: 0.5px solid var(--s-linea, #e2e2de); white-space: nowrap }
+.mod-horarios td { padding: 9px 12px; border-bottom: 0.5px solid var(--s-linea, #efeee9); vertical-align: middle }
+.mod-horarios tr:last-child td { border-bottom: none }
+.mod-horarios td small { display: block; font-size: 12px; color: var(--s-suave, #6b6a64) }
+.mod-horarios .h-der { text-align: right; white-space: nowrap }
+.mod-horarios .h-chip { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap }
+.mod-horarios .h-chip.verde { background: #E3F4EC; color: #0F6E50 } .mod-horarios .h-chip.ambar { background: #FCEFD9; color: #8A5A0B }
+.mod-horarios .h-chip.rojo { background: #FBE3E1; color: #A32D2D } .mod-horarios .h-chip.azul { background: #E3ECFA; color: #24508F }
+.mod-horarios .h-chip.gris { background: #EEEBE5; color: #5E5B54 }
+.mod-horarios .h-aviso { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-top: 0.5px solid var(--s-linea, #efeee9) }
+.mod-horarios .h-aviso:first-of-type { border-top: none }
+.mod-horarios .h-aviso > i { width: 10px; height: 10px; border-radius: 50%; flex: none }
+.mod-horarios .h-aviso > i.rojo { background: #C0392B } .mod-horarios .h-aviso > i.ambar { background: #D9A441 } .mod-horarios .h-aviso > i.azul { background: #2F6FDB }
+.mod-horarios .h-aviso > div { flex: 1; min-width: 0 } .mod-horarios .h-aviso small { display: block; color: var(--s-suave, #6b6a64); font-size: 12px }
+.mod-horarios .h-persona { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; border-top: 0.5px solid var(--s-linea, #efeee9); background: #fff; padding: 10px 14px; cursor: pointer; color: var(--s-tinta, #1a1a18) }
+.mod-horarios .h-persona span:first-child { flex: 1; min-width: 0 }
+.mod-horarios .h-persona small { display: block; font-size: 12px; color: var(--s-suave, #6b6a64); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mod-horarios .h-persona.on { background: #EAF6F1 }
+.mod-horarios .h-ficha-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px }
+.mod-horarios .h-ficha-cab h2 { margin: 0; font-size: 19px } .mod-horarios .h-ficha-cab .h-area { color: var(--s-suave, #6b6a64); flex: 1 }
+.mod-horarios .h-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px }
+.mod-horarios .h-tarjeta { border: 0.5px solid var(--s-linea, #e6e3dc); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start }
+.mod-horarios .h-tarjeta > label:not(.h-check) { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--s-suave, #6b6a64); font-weight: 600 }
+.mod-horarios .h-tarjeta small { color: var(--s-suave, #6b6a64); font-size: 12.5px; line-height: 1.4 }
+.mod-horarios .h-tarjeta select { padding: 7px 10px; border: 0.5px solid var(--s-linea, #d8d4c8); border-radius: 8px; background: #fff }
+.mod-horarios .h-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100% }
+.mod-horarios .h-semana div { background: var(--s-cabeza, #f7f6f2); border-radius: 8px; padding: 6px 2px; text-align: center; font-size: 11.5px }
+.mod-horarios .h-semana small { display: block; font-size: 11px } .mod-horarios .h-semana b { font-weight: 600 }
+.mod-horarios .h-botones { display: flex; gap: 8px; flex-wrap: wrap }
+.mod-horarios .h-check { display: flex; align-items: center; gap: 6px; font-size: 13.5px; text-transform: none; letter-spacing: 0; color: var(--s-tinta, #1a1a18); font-weight: 400 }
+.mod-horarios .h-barra { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px }
+.mod-horarios .h-barra .h-nota { flex: 1; min-width: 240px }
+.mod-horarios .h-doc { display: inline-block; font-size: 12.5px; color: #0F6E50; text-decoration: none; margin: 2px 6px 2px 0 }
+.mod-horarios .h-ajustes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start }
+.mod-horarios .h-linea { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 0.5px solid var(--s-linea, #efeee9) }
+.mod-horarios .h-linea:first-of-type { border-top: none }
+.mod-horarios .h-linea i { width: 11px; height: 11px; border-radius: 50%; flex: none }
+.mod-horarios .h-linea span { flex: 1; color: var(--s-suave, #6b6a64); font-size: 13px }
+.mod-horarios .h-enlace { background: #EAF6F1; border-radius: 10px; padding: 10px 12px; font-size: 13px }
+.mod-horarios .h-enlace input { width: 100%; margin: 8px 0; padding: 8px; font-size: 13px; border: 0.5px solid #cfe5db; border-radius: 6px }
+.mod-horarios .h-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #1a1a18; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: .2s; z-index: 2000 }
+.mod-horarios .h-toast.show { opacity: 1; transform: translateX(-50%) }
+.mod-horarios .h-velo { position: fixed; inset: 0; background: rgba(20, 20, 18, .45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1500 }
+.mod-horarios .h-ventana { background: #fff; border-radius: 14px; padding: 18px 20px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; color: #1a1a18 }
+.mod-horarios .h-ventana.ancha { max-width: 860px }
+.mod-horarios .h-ventana h2 { margin: 0; font-size: 17px }
+.mod-horarios .h-sub2 { font-size: 13px; color: #6b6a64 }
+.mod-horarios .h-campo { display: flex; flex-direction: column; gap: 4px; flex: 1 }
+.mod-horarios .h-campo label { font-size: 12.5px; color: #6b6a64 }
+.mod-horarios .h-campo input, .mod-horarios .h-campo select, .mod-horarios .h-rapido select, .mod-horarios .h-rot select { padding: 8px 10px; border: 0.5px solid #d8d4c8; border-radius: 8px; background: #fff; width: 100% }
+.mod-horarios .h-dos { display: flex; gap: 10px }
+.mod-horarios .h-dias { display: flex; flex-direction: column; gap: 6px }
+.mod-horarios .h-dia { display: grid; grid-template-columns: 90px 80px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center }
+.mod-horarios .h-dia input[type=time] { padding: 6px; border: 0.5px solid #d8d4c8; border-radius: 6px; min-width: 0 }
+.mod-horarios .h-rapido { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #6b6a64 }
+.mod-horarios .h-rapido select { width: auto; flex: 1 }
+.mod-horarios .h-rot td, .mod-horarios .h-rot th { padding: 4px; text-align: center } .mod-horarios .h-rot select { font-size: 12px; padding: 5px 4px; min-width: 90px }
+.mod-horarios .h-colores { display: flex; gap: 8px; flex-wrap: wrap }
+.mod-horarios .h-color { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #d8d7d2; cursor: pointer }
+.mod-horarios .h-color.on { box-shadow: 0 0 0 2px #1a1a18 }
+.mod-horarios .h-error { color: #A32D2D; font-size: 13px; min-height: 1em }
+.mod-horarios .h-pie { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap }
+@media (max-width: 700px) {
+  .mod-horarios .h-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .mod-horarios .h-dia { grid-template-columns: 1fr 1fr; } .mod-horarios .h-dia b { grid-column: 1 / -1 }
+  .mod-horarios .h-dos { flex-direction: column }
+}
+/* Pantallas de siempre montadas dentro (Cuadrante, Fichajes, Solicitudes) */
+.mod-horarios .mod-calendario, .mod-horarios .mod-fichajes, .mod-horarios .mod-solicitudes { min-height: 0; background: transparent }
+.mod-horarios .mod-calendario .cuerpo, .mod-horarios .mod-fichajes .cuerpo, .mod-horarios .mod-solicitudes .cuerpo { padding-left: 0; padding-right: 0; max-width: none }

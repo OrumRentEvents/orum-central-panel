@@ -129,6 +129,7 @@
 .mod-calendario .cq-vacio { color: #d0cec6; font-size: 16px }
 .mod-calendario .cq-aus { border-radius: 6px; font-size: 11px; font-weight: 600; padding: 2px 4px; margin-bottom: 3px; color: #fff; background: var(--vacaciones) }
 .mod-calendario .cq-aus.descanso { background: var(--descanso) } .mod-calendario .cq-aus.permiso { background: var(--permiso) }
+.mod-calendario .cq-aus.baja, .mod-calendario .cq-aus.medico, .mod-calendario .cq-aus.asuntos, .mod-calendario .cq-aus.otro { background: var(--permiso) } .mod-calendario .cq-aus.falta { background: #A32D2D }
 .mod-calendario .cq tfoot td { background: var(--s-cabeza, #f7f6f2); font-weight: 600; color: var(--s-suave, #6b6a64); font-size: 12px; border-bottom: none }
 .mod-calendario .cq-pincel.sin-nombre b { font-weight: 500; font-style: italic; color: var(--s-gris, #6b6b66) }
 .mod-calendario .cq-gestion { border: 1px dashed var(--s-linea, #cfcfca); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; color: var(--s-tinta, #1a1a18) }
@@ -141,3 +142,5 @@
 .cq-colores { display: flex; gap: 8px; flex-wrap: wrap }
 .cq-color { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #d8d7d2; cursor: pointer }
 .cq-color.on { box-shadow: 0 0 0 2px #1a1a18 }
+.mod-calendario .cq-sug { font-size: 11px; color: #6b6a64; border: 1px dashed #c9c4b9; border-radius: 6px; padding: 2px 4px; margin-top: 3px; line-height: 1.3 }
+.mod-calendario .cq-rot-aviso { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #EEF3FB; border: 1px solid #D3E0F3; color: #24508F; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 13px }

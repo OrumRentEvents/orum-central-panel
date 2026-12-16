@@ -5,6 +5,7 @@ ORUMPantallas.definir("fichajes", "<div class=\"cab\" id=\"cab\"><button id=\"bt
 // Control del fichaje (dic 2026): Sergio ve a todos y Leo al personal de Logística.
 // En el móvil (/fichajes) y en el panel (?embebido=1). API en lib/fichaje.js.
 var EMBEBIDO = PARAMS_PANTALLA.get('embebido') === '1';
+var SOLO = PARAMS_PANTALLA.get('pestanas') ? PARAMS_PANTALLA.get('pestanas').split(',') : null;
 var YO = null, PEST = 'hoy', HOY = null, MES = null, PERSONA = '', C = null, PENDIENTES = 0;
 var FICHAJES = { entrada: 'Entrada', pausa: 'Pausa', vuelta: 'Vuelta', salida: 'Salida' };
 var AVISOS = { sin_salida: 'Sin salida', mas_de_9h: 'Más de 9 h', sin_pausa: 'Más de 6 h sin pausa', descanso_corto: 'Menos de 12 h de descanso' };
@@ -38,12 +39,14 @@ function arrancar(u) {
   YO = u;
   var hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
   MES = hoy.slice(0, 7);
-  ir(PARAMS_PANTALLA.get('pestana') || 'hoy');
+  ir(PARAMS_PANTALLA.get('pestana') || (SOLO ? SOLO[0] : 'hoy'));
 }
 function esSergio() { return String(YO.usuario).toLowerCase() === 'sergio'; }
 function pestanas() {
   var ps = [['hoy', 'Hoy'], ['correcciones', 'Correcciones'], ['registro', 'Registro'], ['horas', 'Horas de más']];
   if (esSergio()) ps.push(['quien', 'Quién ficha']);
+  // Dentro de la pantalla Horarios (?pestanas=registro,correcciones…): solo esas
+  if (SOLO) ps = ps.filter(function (p) { return SOLO.indexOf(p[0]) !== -1; });
   el('pest').innerHTML = ps.map(function (p) { return '<button class="' + (p[0] === PEST ? 'on' : '') + '" onclick="ir(\'' + p[0] + '\')">' + p[1] + (p[0] === 'correcciones' && PENDIENTES ? '<span class="n">' + PENDIENTES + '</span>' : '') + '</button>'; }).join('');
 }
 function ir(p) {

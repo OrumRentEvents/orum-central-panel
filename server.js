@@ -241,6 +241,7 @@ async function enviarPushUsuarios(usuarios, contenido) {
 require('./lib/trabajador').registrar(app, { supabase, requiereLogin, bolsa: bolsaModulo, calendario: calendarioModulo, enviarPush: enviarPushUsuarios });
 // Fichaje (dic 2026): registro de jornada; lo ven y corrigen Sergio y Leo — lib/fichaje.js
 require('./lib/fichaje').registrar(app, { supabase, requiereLogin, bolsa: bolsaModulo, calendario: calendarioModulo, bcrypt, enviarPush: enviarPushUsuarios });
+require('./lib/horarios').registrar(app, { supabase, requiereLogin, bolsa: bolsaModulo, calendario: calendarioModulo });
 // Incidencias: crear, asignar y seguir hasta cerrarla — lib/incidencias.js
 require('./lib/incidencias').registrar(app, { supabase, requiereLogin });
 // Panel de Tareas (dic 2026): tablero tipo Trello de todo el equipo — lib/tareas.js

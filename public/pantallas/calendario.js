@@ -61,6 +61,10 @@ function arrancar(u) {
     if (!EMBEBIDO) history.replaceState(null, '', location.pathname); // en el panel la dirección la limpia el propio panel
   }
   try { var f = JSON.parse(localStorage.getItem('orum_calendario_filtros') || 'null'); if (f && Array.isArray(f.activos)) { activos = f.activos; if (!f.permisos && activos.length) activos.push('permiso'); } } catch (e) {}
+  // Dentro de la pantalla Horarios (?pestana=cuadrante|turnos&solo=1): solo esa parte, sin cabecera ni pestañas
+  var p = PARAMS.get('pestana');
+  if (PARAMS.get('solo') === '1') document.querySelector('.cab').classList.add('oculto');
+  if (p === 'cuadrante' || p === 'turnos') { pestana = p; return p === 'turnos' ? cargarTurnos() : cargarCuadrante(); }
   cargar();
 }
 document.getElementById('btn-actualizar').onclick = function () { pestana === 'turnos' ? cargarTurnos() : pestana === 'cuadrante' ? cargarCuadrante() : cargar(); };
@@ -366,7 +370,7 @@ function cargarCuadrante() {
     .catch(function (e) { document.getElementById('cuerpo').innerHTML = '<div class="cargando">No se ha podido cargar: ' + esc(e.message) + '</div>'; });
 }
 function moverCuadrante(n) { guardarPendientes(true).then(function () { CQ.lunes = n === 0 ? lunesDe(hoyISO()) : sumar(CQ.lunes, 7 * n); cargarCuadrante(); }); }
-function celdaDe(p, i) { var k = p.clave + '|' + C.dias[i]; return k in CQ.pendientes ? { fecha: C.dias[i], turno: CQ.pendientes[k] && !CQ.pendientes[k].quitar ? Object.assign({ cambio: true }, CQ.pendientes[k]) : null, ausencia: p.dias[i].ausencia, pendiente: true } : p.dias[i]; }
+function celdaDe(p, i) { var k = p.clave + '|' + C.dias[i]; return k in CQ.pendientes ? { fecha: C.dias[i], turno: CQ.pendientes[k] && !CQ.pendientes[k].quitar ? Object.assign({ cambio: true }, CQ.pendientes[k]) : null, ausencia: p.dias[i].ausencia, sugerido: p.dias[i].sugerido, pendiente: true } : p.dias[i]; }
 function textoCorto(t) { return t.libre ? 'Libre' : t.entrada + '–' + t.salida + (t.entrada2 ? '<br>' + t.entrada2 + '–' + t.salida2 : ''); }
 function pintarCuadrante() {
   var hoy = hoyISO(), ed = C.puede_editar;
@@ -390,18 +394,23 @@ function pintarCuadrante() {
   }
   if (areas.length > 1) h += '<div class="filtros"><button class="cq-area' + (!CQ.area ? ' on' : '') + '" onclick="filtrarArea(\'\')">Todos</button>' + areas.map(function (a) { return '<button class="cq-area' + (CQ.area === a ? ' on' : '') + '" onclick=\'filtrarArea(' + esc(JSON.stringify(a)) + ')\'>' + esc(a) + '</button>'; }).join('') + '</div>';
   var trabajan = [0, 0, 0, 0, 0, 0, 0];
+  // Rotaciones: lo que propone la rotación y aún no está puesto (días sin cambio a mano)
+  var porAplicar = 0;
+  gente.forEach(function (p) { C.dias.forEach(function (f, i) { var c = celdaDe(p, i); if (difiereRotacion(c)) porAplicar++; }); });
+  if (ed && porAplicar) h += '<div class="cq-rot-aviso"><span>↻ Las rotaciones proponen <b>' + porAplicar + '</b> turno' + (porAplicar === 1 ? '' : 's') + ' distinto' + (porAplicar === 1 ? '' : 's') + ' esta semana (salen en gris debajo).</span><button class="btn pri" onclick="aplicarRotaciones()">Aplicar rotaciones</button></div>';
   h += '<div class="envoltura-tabla cq-env"><table class="cq"><thead><tr><th class="cq-nombre">Trabajador</th>' + C.dias.map(function (f, i) {
     return '<th class="' + (f === hoy ? 'hoy' : '') + '">' + DIAS_CORTOS[i] + ' <span>' + deISO(f).getDate() + '</span></th>';
   }).join('') + '<th class="cq-total" title="Horas de trabajo: el turno menos el descanso incluido de cada uno (Fichajes → Quién ficha)">Horas</th></tr></thead><tbody>';
   gente.forEach(function (p) {
     var total = 0, bruto = 0, dsc = p.descanso_min == null ? 30 : p.descanso_min;
-    h += '<tr><td class="cq-nombre"><b>' + esc(nombreCorto(p.nombre)) + '</b><div class="area">' + esc(p.area || '') + (p.con_usuario ? '' : ' · <span title="No tiene usuario: no ve su horario en el móvil">sin usuario</span>') + '</div></td>';
+    h += '<tr><td class="cq-nombre"><b>' + esc(nombreCorto(p.nombre)) + '</b><div class="area">' + esc(p.area || '') + (p.rotacion ? ' · <span title="Tiene asignada esta rotación">↻ ' + esc(p.rotacion) + '</span>' : '') + (p.con_usuario ? '' : ' · <span title="No tiene usuario: no ve su horario en el móvil">sin usuario</span>') + '</div></td>';
     C.dias.forEach(function (f, i) {
       var c = celdaDe(p, i), t = c.turno, a = c.ausencia, dentro = '', cls = 'cq-celda' + (f === hoy ? ' hoy' : '') + (ed ? ' ed' : '');
       if (t && !t.libre) { total += minutosNetos(t, dsc); bruto += minutosT(t); trabajan[i]++; }
-      if (a) dentro = '<div class="cq-aus ' + esc(a.tipo) + '">' + esc(a.tipo === 'vacaciones' ? 'Vacaciones' : a.tipo === 'permiso' ? 'Permiso' : 'Descanso') + (a.medio ? ' ½' : '') + '</div>';
+      if (a) dentro = '<div class="cq-aus ' + esc(a.tipo) + '">' + esc(a.tipo === 'vacaciones' ? 'Vacaciones' : a.tipo === 'permiso' ? 'Permiso' : a.tipo === 'descanso' ? 'Descanso' : a.tipo === 'asuntos' ? 'Asuntos propios' : 'Ausencia') + (a.medio ? ' ½' : '') + '</div>';
       if (t) dentro += '<div class="cq-turno' + (t.libre ? ' libre' : '') + (t.cambio ? '' : ' fijo') + (c.pendiente ? ' pend' : '') + '" style="--c:' + (t.libre ? '#9a988f' : colorTurno(t)) + '" title="' + esc((nombrePlantilla(t) || '') + (t.cambio ? '' : ' (horario habitual)') + (t.nota ? ' · ' + t.nota : '')) + '">' + textoCorto(t) + '</div>';
-      else if (!a) dentro += '<div class="cq-vacio">' + (ed ? '+' : '—') + '</div>';
+      else if (!a && !difiereRotacion(c)) dentro += '<div class="cq-vacio">' + (ed ? '+' : '—') + '</div>';
+      if (difiereRotacion(c)) dentro += '<div class="cq-sug" title="Lo que propone la rotación ' + esc(c.sugerido.rotacion) + ' (semana ' + c.sugerido.semana + ')">↻ ' + textoCorto(c.sugerido) + '</div>';
       h += '<td class="' + cls + '" data-k="' + esc(p.clave) + '" data-i="' + i + '">' + dentro + '</td>';
     });
     h += '<td class="cq-total"' + (bruto !== total ? ' title="' + esc(horasTxt(bruto) + ' de turno menos ' + dsc + ' min de descanso cada día') + '"' : '') + '>' + (total ? horasTxt(total) : '—') + (bruto ? '<div class="cq-dsc">' + (dsc ? dsc + ' min desc.' : 'sin descanso') + '</div>' : '') + '</td></tr>';
@@ -412,6 +421,18 @@ function pintarCuadrante() {
   document.getElementById('cuerpo').innerHTML = h;
   estadoGuardado();
   if (ed) activarPintado();
+}
+function difiereRotacion(c) {
+  var s = c && c.sugerido; if (!s || c.pendiente) return false;
+  var t = c.turno;
+  if (t && t.cambio) return false; // lo puesto a mano manda
+  return !t || claveTurno(t) !== claveTurno(s);
+}
+function aplicarRotaciones() {
+  guardarPendientes(true).then(function () {
+    return pedir('/api/calendario/cuadrante/rotaciones', 'POST', { semana: CQ.lunes });
+  }).then(function (r) { toast(r.guardados ? 'Rotaciones aplicadas: ' + r.guardados + ' días' : 'No había nada que aplicar'); D = null; cargarCuadrante(); })
+    .catch(function (e) { toast(e.message); });
 }
 function elegirPincel(k) { CQ.pincel = CQ.pincel === k ? null : k; pintarCuadrante(); }
 function filtrarArea(a) { CQ.area = a; pintarCuadrante(); }
