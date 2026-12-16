@@ -113,3 +113,15 @@ test('CSV con BOM, punto y coma y comillas', () => {
   const s = F.csv([['a;b', 'c"d', 'e']]);
   assert.strictEqual(s, '﻿"a;b";"c""d";e\r\n');
 });
+
+test('tablet: turno de hoy y horas esperadas con el descanso incluido', () => {
+  assert.strictEqual(F.turnoTablet(null, 30), null);
+  assert.deepStrictEqual(F.turnoTablet({ libre: true }, 30), { texto: 'Libre', libre: true, objetivo: 0 });
+  const seguido = F.turnoTablet({ entrada: '08:00', salida: '16:30' }, 30);
+  assert.strictEqual(seguido.texto, '08:00–16:30');
+  assert.strictEqual(seguido.objetivo, 8 * 60);
+  // Turno partido: el hueco entre tramos ya es el descanso
+  const partido = F.turnoTablet({ entrada: '08:00', salida: '13:00', entrada2: '15:00', salida2: '18:00' }, 60);
+  assert.strictEqual(partido.objetivo, 8 * 60);
+  assert.strictEqual(partido.texto, '08:00–13:00 y 15:00–18:00');
+});

@@ -149,12 +149,16 @@ function decidir(clave, f, decision) {
 function verQuien() {
   pedir('/api/fichajes/hoy').then(function (d) {
     HOY = d;
-    el('cuerpo').innerHTML = '<p class="nota" style="margin-bottom:10px">Ficha todo el que tiene ficha en la Bolsa de horas. Quita aquí a quien no deba fichar. Para fichar hace falta usuario con PIN (Sistema → Usuarios, enlazado a su ficha).</p>' +
-      '<div class="caja"><table><thead><tr><th>Persona</th><th>Usuario</th><th>Ficha</th></tr></thead><tbody>' + d.personas.map(function (p) {
+    el('cuerpo').innerHTML = '<p class="nota" style="margin-bottom:10px">Ficha todo el que tiene ficha en la Bolsa de horas. Quita aquí a quien no deba fichar. Para fichar (en la tablet o en Mi perfil) cada uno usa el PIN de su usuario de ORUM Central: créalo en Sistema → Usuarios, enlazado a su ficha (para quien solo ficha, rol Trabajador, sin contraseña). El descanso incluido es el que tiene dentro de su turno (30 min si no se cambia).</p>' +
+      '<div class="caja"><table><thead><tr><th>Persona</th><th>Usuario y PIN</th><th>Descanso incluido</th><th>Ficha</th></tr></thead><tbody>' + d.personas.map(function (p) {
         return '<tr><td>' + esc(nombreBonito(p.nombre)) + '<small>' + esc(p.area) + '</small></td><td>' + (p.usuario ? esc(p.usuario) + (p.con_pin ? '' : ' <span class="et ojo">sin PIN</span>') : '<span class="et ojo">sin usuario</span>') + '</td>' +
+          '<td><select onchange="descanso(' + js(p.clave) + ', this)">' + [0, 15, 20, 30, 45, 60, 90].map(function (m) { return '<option value="' + m + '"' + (m === p.descanso_min ? ' selected' : '') + '>' + (m ? m + ' min' : 'Sin descanso') + '</option>'; }).join('') + '</select></td>' +
           '<td><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox"' + (p.exento ? '' : ' checked') + ' onchange="exento(' + js(p.clave) + ', !this.checked, this)"> ' + (p.exento ? 'No ficha' : 'Ficha') + '</label></td></tr>';
       }).join('') + '</tbody></table></div>';
   }).catch(fallo);
+}
+function descanso(clave, sel) {
+  pedir('/api/fichajes/descanso', { clave: clave, minutos: Number(sel.value) }).then(function () { toast('Descanso guardado'); }).catch(function (e) { toast(e.message); verQuien(); });
 }
 function exento(clave, si, caja) {
   var motivo = '';
