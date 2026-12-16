@@ -547,7 +547,8 @@ function guardarPendientes(silencio) {
   clearTimeout(CQ.temporizador);
   var ks = Object.keys(CQ.pendientes);
   if (!ks.length || CQ.guardando) return Promise.resolve();
-  var envio = ks.map(function (k) { var p = k.split('|'); return Object.assign({ clave: p[0], fecha: p[1] }, CQ.pendientes[k]); });
+  // La clave de la persona lleva «|» dentro: la fecha es lo que va tras el último
+  var envio = ks.map(function (k) { var i = k.lastIndexOf('|'); return Object.assign({ clave: k.slice(0, i), fecha: k.slice(i + 1) }, CQ.pendientes[k]); });
   CQ.guardando = true; estadoGuardado();
   return pedir('/api/calendario/cuadrante', 'PUT', { celdas: envio }).then(function () {
     ks.forEach(function (k) { delete CQ.pendientes[k]; });
