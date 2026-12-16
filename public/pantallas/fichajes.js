@@ -154,8 +154,34 @@ function verQuien() {
         return '<tr><td>' + esc(nombreBonito(p.nombre)) + '<small>' + esc(p.area) + '</small></td><td>' + (p.usuario ? esc(p.usuario) + (p.con_pin ? '' : ' <span class="et ojo">sin PIN</span>') : '<span class="et ojo">sin usuario</span>') + '</td>' +
           '<td><select onchange="descanso(' + js(p.clave) + ', this)">' + [0, 15, 20, 30, 45, 60, 90].map(function (m) { return '<option value="' + m + '"' + (m === p.descanso_min ? ' selected' : '') + '>' + (m ? m + ' min' : 'Sin descanso') + '</option>'; }).join('') + '</select></td>' +
           '<td><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox"' + (p.exento ? '' : ' checked') + ' onchange="exento(' + js(p.clave) + ', !this.checked, this)"> ' + (p.exento ? 'No ficha' : 'Ficha') + '</label></td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') + '</tbody></table></div>' +
+      '<h2 style="margin-top:22px">Enlaces de fichaje</h2><p class="nota">Un enlace abre solo el teclado de fichar, sin entrar en ORUM Central. Ponlo en la tablet en modo quiosco. Si se pierde o ya no se usa, anúlalo y deja de funcionar al momento.</p><div id="enlaces" class="nota">Cargando…</div>';
+    verEnlaces();
   }).catch(fallo);
+}
+function verEnlaces() {
+  pedir('/api/fichajes/enlaces').then(function (d) {
+    el('enlaces').innerHTML = (d.enlaces.length ? '<div class="caja"><table><thead><tr><th>Enlace</th><th>Creado</th><th></th></tr></thead><tbody>' + d.enlaces.map(function (e) {
+      return '<tr><td>' + esc(e.nombre) + '</td><td>' + esc(String(e.creado_en).slice(0, 10)) + ' · ' + esc(e.creado_por || '') + '</td><td><button class="btn" style="padding:3px 9px;font-size:12px" onclick="anularEnlace(' + e.id + ',' + js(e.nombre) + ')">Anular</button></td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p>No hay ningún enlace activo.</p>') +
+      '<button class="btn pri" style="margin-top:10px" onclick="crearEnlace()">Crear enlace de fichaje</button><div id="enlace-nuevo"></div>';
+  }).catch(function (e) { el('enlaces').textContent = e.message; });
+}
+function crearEnlace() {
+  var nombre = prompt('Nombre del enlace (por ejemplo «Tablet nave Monda»):', 'Tablet de la nave');
+  if (nombre === null) return;
+  pedir('/api/fichajes/enlaces', { nombre: nombre }).then(function (d) {
+    var url = location.origin + d.ruta;
+    verEnlaces();
+    setTimeout(function () {
+      el('enlace-nuevo').innerHTML = '<div class="caja" style="margin-top:12px;padding:12px"><b>Enlace creado.</b> Cópialo ahora: por seguridad no se vuelve a mostrar (si lo pierdes, crea otro y anula este).<input readonly value="' + esc(url) + '" style="width:100%;margin:8px 0;padding:8px;font-size:13px" onclick="this.select()"><button class="btn" onclick="copiarEnlace(this)">Copiar</button></div>';
+    }, 300);
+  }).catch(function (e) { toast(e.message); });
+}
+function copiarEnlace(b) { var i = b.previousElementSibling; i.select(); try { navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); } toast('Copiado'); }
+function anularEnlace(id, nombre) {
+  if (!confirm('¿Anular el enlace «' + nombre + '»? La tablet que lo use dejará de poder fichar.')) return;
+  pedir('/api/fichajes/enlaces/' + id + '/anular', {}).then(function () { toast('Enlace anulado'); verEnlaces(); }).catch(function (e) { toast(e.message); });
 }
 function descanso(clave, sel) {
   pedir('/api/fichajes/descanso', { clave: clave, minutos: Number(sel.value) }).then(function () { toast('Descanso guardado'); }).catch(function (e) { toast(e.message); verQuien(); });

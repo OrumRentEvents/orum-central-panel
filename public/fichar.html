@@ -142,6 +142,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: none; ba
 // ve su turno y sus contadores en vivo y ficha. Se cierra sola a los 10 s sin tocar.
 // La hora la pone siempre el servidor (lib/fichaje.js); aquí solo se cuenta para mostrarla.
 var CIERRE_S = 10;
+// Enlace de fichaje (/fichaje/<llave>): sin sesión de ORUM Central, la llave va en cada llamada
+var LLAVE = (location.pathname.match(/^\/fichaje\/([A-Za-z0-9_-]{20,80})\/?$/) || [])[1] || '';
 var PIN = '', P = null, PIN_SESION = '', OFFSET = 0, tic = null, cierre = null, quedan = 0, confirmarFin = false, ocupado = false;
 function el(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -153,8 +155,9 @@ function hms(seg) { seg = Math.max(0, Math.floor(seg)); var h = Math.floor(seg /
 function hm(min) { min = Math.round(Math.max(0, min)); var h = Math.floor(min / 60), m = min % 60; return h ? h + ' h ' + (m < 10 ? '0' : '') + m + ' min' : m + ' min'; }
 function horaDe(iso) { return new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }); }
 function pedir(url, cuerpo) {
-  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) })
-    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { entrar(); throw new Error('Reconectando…'); } if (!r.ok || d.error) throw new Error(d.error || ('Error ' + r.status)); return d; }); });
+  var cab = { 'Content-Type': 'application/json' }; if (LLAVE) cab['X-Fichaje-Llave'] = LLAVE;
+  return fetch(url, { method: 'POST', headers: cab, body: JSON.stringify(cuerpo || {}) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { if (LLAVE) { enlaceMalo(d.error); throw new Error(d.error || 'Enlace no válido'); } entrar(); throw new Error('Reconectando…'); } if (!r.ok || d.error) throw new Error(d.error || ('Error ' + r.status)); return d; }); });
 }
 var ICON = {
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
@@ -353,6 +356,7 @@ function arrancar(u) {
   if (u.rol !== 'Fichaje') { el('vista').innerHTML = '<div class="aviso-cab">Esta pantalla es para la tablet de fichaje.<br>Cada uno ficha desde <a style="color:var(--oro)" href="/perfil">Mi perfil</a>.</div>'; el('btn-salir').style.display = 'none'; return; }
   inicio();
 }
+function enlaceMalo(msg) { parar(); P = null; el('vista').innerHTML = '<div class="aviso-cab">' + esc(msg || 'Este enlace de fichaje ya no es válido. Pide uno nuevo a Sergio.') + '</div>'; }
 el('btn-salir').onclick = function () {
   if (!confirm('¿Cerrar la sesión de la tablet? Para volver hará falta el PIN de la tablet.')) return;
   var llave = ''; try { llave = localStorage.getItem('orum_movil_dispositivo') || ''; localStorage.removeItem('orum_movil_dispositivo'); } catch (e) {}
@@ -360,8 +364,11 @@ el('btn-salir').onclick = function () {
 };
 // Teclado físico, por si la tablet tiene uno
 document.addEventListener('keydown', function (e) { if (!P && el('puntos')) { if (/^\d$/.test(e.key)) tecla(e.key); else if (e.key === 'Backspace') tecla('⌫'); } });
-entrar();
+if (LLAVE) { el('btn-salir').style.display = 'none'; inicio(); }
+else {
+  entrar();
+  var reg = document.createElement('script'); reg.src = '/actividad-registro.js'; reg.setAttribute('data-pantalla', 'Tablet de fichaje'); document.body.appendChild(reg);
+}
 </script>
-<script src="/actividad-registro.js" data-pantalla="Tablet de fichaje"></script>
 </body>
 </html>
