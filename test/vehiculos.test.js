@@ -145,3 +145,31 @@ test('kmActuales: con dos lecturas iguales manda la más reciente', () => {
   const diarios = [{ fecha: '2026-09-05', km: 50 }, { fecha: '2026-09-12', km: 40 }];
   assert.equal(v.kmActuales({ km_base: 100000, km_base_fecha: '2026-09-01' }, [{ km: 100000, fecha: '2026-09-10' }], diarios), 100040);
 });
+
+test('validarNoDisponible: vehículo, motivo y fechas', () => {
+  const ok = { vehiculo_id: 3, motivo: 'taller', desde: '2026-12-18', hasta: '2026-12-20' };
+  assert.equal(v.validarNoDisponible(ok), null);
+  assert.equal(v.validarNoDisponible({ ...ok, hasta: null }), null); // hasta nuevo aviso
+  assert.match(v.validarNoDisponible({ ...ok, vehiculo_id: null }), /vehículo/);
+  assert.match(v.validarNoDisponible({ ...ok, motivo: 'vacaciones' }), /motivo/);
+  assert.match(v.validarNoDisponible({ ...ok, desde: '' }), /desde/);
+  assert.match(v.validarNoDisponible({ ...ok, hasta: '2026-12-10' }), /anterior/);
+});
+
+test('periodoCubre y estadoNoDisponible: días incluidos y sin fecha final', () => {
+  const p = { desde: '2026-12-18', hasta: '2026-12-20' };
+  assert.equal(v.periodoCubre(p, '2026-12-18'), true);
+  assert.equal(v.periodoCubre(p, '2026-12-20'), true);
+  assert.equal(v.periodoCubre(p, '2026-12-21'), false);
+  assert.equal(v.periodoCubre({ desde: '2026-12-18', hasta: null }, '2027-03-01'), true);
+  assert.equal(v.estadoNoDisponible(p, '2026-12-19'), 'actual');
+  assert.equal(v.estadoNoDisponible(p, '2026-12-01'), 'proximo');
+  assert.equal(v.estadoNoDisponible(p, '2026-12-25'), 'pasado');
+});
+
+test('nombresVehiculoParada: formatos de Rutas', () => {
+  assert.deepEqual(v.nombresVehiculoParada('FURGO 1, CAMION'), ['FURGO 1', 'CAMION']);
+  assert.deepEqual(v.nombresVehiculoParada('__compartidos_A+B__'), ['A', 'B']);
+  assert.deepEqual(v.nombresVehiculoParada('[L1]'), []);
+  assert.deepEqual(v.nombresVehiculoParada(''), []);
+});

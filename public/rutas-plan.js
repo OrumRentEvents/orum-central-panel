@@ -51,6 +51,10 @@
   const claveTranspale = p => (p.proyecto_id && (p.tipo === 'ENTREGA' || p.tipo === 'RECOGIDA')) ? p.proyecto_id + '_' + p.tipo : p.clave;
   const fechaDe = p => String(p.fecha || '').slice(0, 10);
   const horaOrden = p => (p.hora && /^\d{1,2}:\d{2}/.test(p.hora)) ? p.hora.padStart(5, '0') : '99:99';
+  // Vehículo en el taller, averiado… ese día (Vehículos → No disponibles): no se le asigna nada
+  const noDispDe = (fecha, veh) => (S.d && (S.d.noDisp[fecha] || []).find(x => x.vehiculo === veh)) || null;
+  const fechaCorta = f => f ? String(f).slice(8, 10) + '/' + String(f).slice(5, 7) : '';
+  const txtNoDisp = x => x.texto + (x.hasta ? ' hasta el ' + fechaCorta(x.hasta) : ' hasta nuevo aviso') + (x.nota ? ' · ' + x.nota : '');
   const conductoresDe = (fecha, veh, vu) => ((S.d.cond[fecha + '_' + veh + '_' + vu] || {}).conductores) || [];
 
   function toast(txt, error) {
@@ -124,6 +128,7 @@
         cond: cond.asignaciones ? condMapa : (previo.cond || {}),
         choferes: (cond.choferes && cond.choferes.length) ? cond.choferes : (previo.choferes || []),
         ausencias: cond.ausencias || previo.ausencias || {},
+        noDisp: cond.vehiculos_no_disponibles || previo.noDisp || {},
         estVeh: estVeh.estados ? estVehMapa : (previo.estVeh || {}),
         estPar: estPar.estados ? estParMapa : (previo.estPar || {}),
         pago: pago.estado_pago || previo.pago || {},
@@ -429,7 +434,8 @@
     const ed = puedeEditar();
     let vehs = listaVehiculos(g);
     const conParadas = vehs.filter(v => g[v]);
-    const sinParadas = vehs.filter(v => !g[v]);
+    // Los no disponibles ese día van al final
+    const sinParadas = vehs.filter(v => !g[v]).sort((a, b) => !!noDispDe(S.dia, a) - !!noDispDe(S.dia, b));
     if (S.kpi === 'vehiculos' || S.kpi === 'sincond') vehs = conParadas; else vehs = conParadas.concat(sinParadas);
     if (S.kpi === 'sincond') vehs = vehs.filter(v => Object.keys(g[v]).some(vu => r.sinCondClaves.has(v + '_' + vu)));
     const oculto = S.kpi === 'sin';
@@ -454,10 +460,12 @@
     const estados = [...new Set(nums.map(n => S.d.estVeh[S.dia + '_' + v + '_' + n]).filter(Boolean))];
     const sel = S.sel && S.sel.veh === v;
     const listaVu = nums.length ? nums : [1];
-    return `<article class="rp-veh${abierto ? ' abierto' : ''}${sel ? ' seleccionado' : ''}${unicas.length ? '' : ' vacio'}">
-      <button type="button" class="rp-veh-cab" data-plegar="${esc(clave)}" data-tiene="${unicas.length ? 1 : 0}"${ed && !abierto ? ` data-soltar="${esc(v)}" data-vu="${listaVu[0]}" title="Pulsa para abrir · suelta aquí una parada para añadirla al final de la vuelta ${listaVu[0]}"` : ''}>
+    const nd = noDispDe(S.dia, v);
+    const soltar = ed && !nd; // a un vehículo no disponible no se le sueltan paradas (las que ya tenía sí se pueden mover a otro)
+    return `<article class="rp-veh${abierto ? ' abierto' : ''}${sel ? ' seleccionado' : ''}${unicas.length ? '' : ' vacio'}${nd ? ' no-disp' : ''}"${nd ? ` title="${esc(v)} no está disponible: ${esc(txtNoDisp(nd))}"` : ''}>
+      <button type="button" class="rp-veh-cab" data-plegar="${esc(clave)}" data-tiene="${unicas.length ? 1 : 0}"${soltar && !abierto ? ` data-soltar="${esc(v)}" data-vu="${listaVu[0]}" title="Pulsa para abrir · suelta aquí una parada para añadirla al final de la vuelta ${listaVu[0]}"` : ''}>
         <span class="rp-veh-ico">${ICO.camion}</span>
-        <span class="rp-veh-nombre"><b>${esc(v)}</b><small>${unicas.length ? (condTxt.some(Boolean) ? esc(condTxt.filter(Boolean).join(' · ')) : '') + (faltan ? `<em class="rojo">${faltan === nums.length ? 'Sin conductor' : faltan + ' vuelta(s) sin conductor'}</em>` : '') : 'Sin paradas este día'}</small></span>
+        <span class="rp-veh-nombre"><b>${esc(v)}</b>${nd ? `<em class="rp-nodisp">⛔ No disponible · ${esc(txtNoDisp(nd))}</em>` : ''}<small>${unicas.length ? (condTxt.some(Boolean) ? esc(condTxt.filter(Boolean).join(' · ')) : '') + (faltan ? `<em class="rojo">${faltan === nums.length ? 'Sin conductor' : faltan + ' vuelta(s) sin conductor'}</em>` : '') : 'Sin paradas este día'}</small></span>
         ${unicas.length ? `<span class="rp-p">${unicas.length} ${unicas.length === 1 ? 'parada' : 'paradas'}</span>
         <span class="rp-p ${prep === unicas.length ? 'ok' : 'aviso'}">Prep. ${prep}/${unicas.length}</span>
         <span class="rp-p ${carga === unicas.length ? 'ok' : 'aviso'}">Carga ${carga}/${unicas.length}</span>
@@ -466,7 +474,7 @@
         <span class="rp-girar">${ICO.abajo}</span>
       </button>
       ${abierto ? `<div class="rp-vueltas n${Math.min(listaVu.length, 3)}">${listaVu.map(n => htmlVuelta(v, n, vueltas[n] || [], r, ed)).join('')}</div>
-        ${ed ? `<div class="rp-nueva" data-soltar="${esc(v)}" data-vu="${(nums.length ? Math.max(...nums) : 0) + 1}">+ Nueva vuelta <small>· suelta aquí una parada o elige «Nueva vuelta» al asignar</small></div>` : ''}` : ''}
+        ${soltar ? `<div class="rp-nueva" data-soltar="${esc(v)}" data-vu="${(nums.length ? Math.max(...nums) : 0) + 1}">+ Nueva vuelta <small>· suelta aquí una parada o elige «Nueva vuelta» al asignar</small></div>` : ''}` : ''}
     </article>`;
   }
   function htmlVuelta(v, n, lista, r, ed) {
@@ -738,6 +746,8 @@
     const compartidas = moviendo.filter(p => vehsDe(p).length > 1 && !(vehsDe(p).includes(veh) && vueltaDe(p) === vu));
     if (compartidas.length && !confirm(compartidas.map(p => titulo(p) + ' va en ' + vehsDe(p).join(' + ')).join('\n') + '\n\nAl moverla quedará solo en ' + veh + '. ¿Continuar?')) return;
     const dia = fechaDe(moviendo[0]);
+    const nd = noDispDe(dia, veh);
+    if (nd && moviendo.some(p => !vehsDe(p).includes(veh))) { toast(veh + ' no está disponible ese día (' + txtNoDisp(nd) + '). Elige otro vehículo.', true); pintar(); return; }
     const destino = (((gruposDia(dia)[veh] || {})[vu]) || []).filter(p => !claves.includes(p.clave));
     pos = Math.max(0, Math.min(pos == null ? destino.length : pos, destino.length));
     destino.splice(pos, 0, ...moviendo);
@@ -785,7 +795,7 @@
     const actual = vehsDe(ps[0])[0] || (S.sel && S.sel.veh) || vehs[0];
     modal(`<header><h3>${ps.length > 1 ? 'Asignar ' + ps.length + ' paradas' : 'Asignar parada'}</h3><button type="button" class="rp-icono" data-cerrar aria-label="Cerrar">✕</button></header>
       <p class="rp-sutil">${ps.length > 1 ? ps.slice(0, 4).map(p => esc(titulo(p))).join('<br>') + (ps.length > 4 ? '<br>…' : '') : esc(titulo(ps[0])) + ' · ' + esc(ps[0].hora || '')}</p>
-      <label>Vehículo<select id="rpa-veh">${vehs.map(v => `<option${v === actual ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+      <label>Vehículo<select id="rpa-veh">${vehs.map(v => { const nd = noDispDe(dia, v) && !ps.every(p => vehsDe(p).includes(v)); return `<option value="${esc(v)}"${v === actual && !nd ? ' selected' : ''}${nd ? ' disabled' : ''}>${esc(v)}${nd ? ' — No disponible (' + esc(noDispDe(dia, v).texto.toLowerCase()) + ')' : ''}</option>`; }).join('')}</select></label>
       <label>Vuelta<select id="rpa-vu"></select></label>
       <label>Posición<select id="rpa-pos"></select></label>
       <footer><button type="button" class="rp-btn suave" data-cerrar>Cancelar</button><button type="button" class="rp-btn" id="rpa-ok">Asignar</button></footer>`, velo => {

@@ -2044,6 +2044,18 @@ app.post('/api/rutas/manual', async (req, res) => {
     // seguidos no se pisen.
     const b = req.body || {};
     const action = b.action || 'set_asignacion';
+    // Vehículos marcados como no disponibles (Vehículos → No disponibles): no se
+    // les puede añadir ninguna parada ese día.
+    if (['set_asignacion', 'add_manual', 'update_manual'].includes(action) && b.vehiculo) {
+      let previa = null;
+      const claveP = action === 'set_asignacion' ? b.clave : action === 'update_manual' ? 'MAN_' + b.id : null;
+      if (claveP) {
+        const { data: fila } = await supabase.from('rutas_paradas').select('vehiculo,fecha').eq('clave', String(claveP)).maybeSingle();
+        previa = fila;
+      }
+      const fecha = b.fecha || (previa && previa.fecha);
+      await vehiculosModulo.comprobarDisponibles(b.vehiculo, fecha, previa && previa.vehiculo, previa && previa.fecha);
+    }
     let data;
     if (action === 'set_asignacion') {
       await enColaRutas('asig_' + b.clave, () => rutasGuardado.setAsignacion(b));
@@ -2068,6 +2080,7 @@ app.post('/api/rutas/manual', async (req, res) => {
     if (!data || !data.error) emitirRutas('paradas', {}, req.body.cid);
     res.json(data);
   } catch (err) {
+    if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
     console.error('Error en /api/rutas/manual:', err);
     res.status(500).json({ error: err.message });
   }
@@ -2173,7 +2186,10 @@ app.get('/api/rutas/conductores', async (req, res) => {
     // planificarlo. Si falla, Rutas funciona igual sin el aviso.
     let ausencias = {};
     try { ausencias = await calendarioModulo.ausenciasRutas(desde, hasta, choferes); } catch (e) { console.error('[Rutas] Ausencias:', e.message); }
-    res.json({ ok: true, asignaciones: data.asignaciones, choferes, ausencias });
+    // Igual con los vehículos en el taller, averiados… (Vehículos → No disponibles)
+    let vehiculos_no_disponibles = {};
+    try { vehiculos_no_disponibles = await vehiculosModulo.noDisponiblesRutas(desde, hasta); } catch (e) { console.error('[Rutas] Vehículos no disponibles:', e.message); }
+    res.json({ ok: true, asignaciones: data.asignaciones, choferes, ausencias, vehiculos_no_disponibles });
   } catch (err) {
     console.error('Error en GET /api/rutas/conductores:', err);
     res.status(500).json({ error: err.message });

@@ -177,12 +177,12 @@
 <link rel="stylesheet" href="glass.css?v=16">
 <!-- Apariencia por usuario y Configuración (dic 2026): apariencia.js va lo primero para pintar ya con los colores de cada uno -->
 <script src="apariencia.js?v=1"></script>
-<link rel="stylesheet" href="rutas-plan.css?v=9">
+<link rel="stylesheet" href="rutas-plan.css?v=10">
 <link rel="stylesheet" href="proveedores.css?v=5">
 <link rel="stylesheet" href="holded-glass.css?v=5">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
 <script src="frases-dia.js?v=1"></script>
-<script src="rutas-plan.js?v=13"></script>
+<script src="rutas-plan.js?v=14"></script>
 <script src="proveedores.js?v=10"></script>
 <script src="holded-glass.js?v=6"></script>
 <script src="glass.js?v=28"></script>
@@ -839,6 +839,8 @@ const MENU = [
   { id: 'vehiculos', icon: 'truck', group: 'operaciones', label: 'Vehículos', submenu: [
       { id: 'veh-flota', label: 'Flota', onClick: () => cargarVehiculos() },
       { id: 'veh-vencimientos', label: 'Vencimientos', onClick: () => cargarVencimientosVehiculos() },
+      // Taller, avería, ITV…: no se puede asignar a ninguna ruta (public/vehiculos-disponibilidad.js)
+      { id: 'veh-no-disponibles', label: 'No disponibles', onClick: () => cargarNoDisponiblesVehiculos() },
       { id: 'veh-uso', label: 'Uso', onClick: () => cargarUsoVehiculos() },
       { id: 'veh-repostajes', label: 'Repostajes', onClick: () => cargarRepostajesVehiculos() },
       { id: 'veh-inventario', label: 'Inventario', onClick: () => cargarInventarioVehiculos() },
@@ -8824,7 +8826,8 @@ function filaLead(l) {
 
 comprobarSesion();
 </script>
-<script src="vehiculos.js?v=10"></script>
+<script src="vehiculos.js?v=11"></script>
+<script src="vehiculos-disponibilidad.js?v=1"></script>
 <script src="vehiculos-inventario.js?v=3"></script>
 <script src="bolsa.js"></script>
 <script src="clientes-credito.js"></script>

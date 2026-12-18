@@ -8,6 +8,8 @@ const VEH_PROPIEDAD = { propio: 'Propio', renting: 'Renting', leasing: 'Leasing'
 const VEH_VENC = { itv: 'ITV', seguro: 'Seguro', ivtm: 'IVTM (circulación)', revision: 'Revisión', tacografo: 'Tacógrafo', fin_renting: 'Fin de renting', otro: 'Otro' };
 const VEH_MANT = { mantenimiento: 'Mantenimiento', revision: 'Revisión', itv: 'ITV', reparacion: 'Reparación', neumaticos: 'Neumáticos', averia: 'Avería', limpieza: 'Limpieza', otro: 'Otro' };
 const VEH_DOC = { permiso_circulacion: 'Permiso de circulación', ficha_tecnica: 'Ficha técnica', poliza: 'Póliza de seguro', itv: 'Tarjeta ITV', contrato_renting: 'Contrato de renting', otro: 'Otro' };
+// Vehículo no disponible para Rutas (pestaña «No disponibles», public/vehiculos-disponibilidad.js)
+const VEH_NO_DISP = { taller: 'En taller', averia: 'Averiado', itv: 'En la ITV', roto: 'Roto / siniestro', otro: 'No disponible' };
 const VEH_COLOR = { ok: 'var(--green)', aviso: 'var(--orange)', vencido: 'var(--red)' };
 const VEH_ESTADO_TXT = { ok: 'Al día', aviso: 'Próximo', vencido: 'Vencido' };
 
@@ -169,6 +171,7 @@ function pintarFlota(json) {
       <div class="veh-sub">${vehEsc(vehNombre(v))}${v.nombre_rutas ? ' · Rutas: ' + vehEsc(v.nombre_rutas) : ''}${v.propiedad !== 'propio' ? ' · ' + VEH_PROPIEDAD[v.propiedad] : ''}</div>
       <div style="font-size:12.5px; margin-top:10px;">${v.km_actuales !== null ? vehNum(v.km_actuales) + ' km' : '<span style="color:var(--text-muted)">Km sin registrar</span>'}</div>
       <div style="font-size:12.5px; margin-top:4px;">${linea}</div>
+      ${v.no_disponible ? `<div style="font-size:12px; margin-top:6px; display:inline-block; padding:2px 8px; border-radius:10px; background:#FDECEA; color:#A12B1D; font-weight:600;" title="No se puede asignar a ninguna ruta">⛔ ${vehEsc(VEH_NO_DISP[v.no_disponible.motivo] || 'No disponible')}${v.no_disponible.hasta ? ' hasta el ' + vehFecha(v.no_disponible.hasta).slice(0, 5) : ''}</div><br>` : ''}
       ${v.por_confirmar ? `<div style="font-size:12px; margin-top:6px; display:inline-block; padding:2px 8px; border-radius:10px; background:#FFF0D4; color:#8A5A12; font-weight:600;">🧾 ${v.por_confirmar} ${v.por_confirmar === 1 ? 'factura' : 'facturas'} por confirmar</div>` : ''}
     </div>`;
   }).join('');

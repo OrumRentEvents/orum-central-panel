@@ -514,9 +514,14 @@ function ausenciaDe(fecha,nombre){
 function textoAusencia(a){
   return a.tipo==='vacaciones'?'de vacaciones':a.tipo==='permiso'?'de permiso':(a.medio?'medio día de descanso':'de descanso');
 }
+// Vehículos en el taller, averiados… (Vehículos → No disponibles, dic 2026):
+// { fecha: [{vehiculo, texto, nota, hasta}] }. El servidor no deja asignarles paradas.
+var vehNoDispDia={};
 function bandaAusencias(fecha){
   var l=ausenciasDia[fecha]||[];
-  if(!l.length)return '';
+  var nd=vehNoDispDia[fecha]||[];
+  var bandaVeh=nd.length?'<div class="banda-ausencias" style="background:#FDECEA;border-color:#E8A49B;color:#8E2A1E;">&#9940; <b>Vehículos no disponibles:</b> '+nd.map(function(x){return escNoDisp(x.vehiculo)+' ('+escNoDisp(x.texto.toLowerCase()+(x.nota?': '+x.nota:''))+')';}).join(' &nbsp;·&nbsp; ')+'</div>':'';
+  if(!l.length)return bandaVeh;
   var vac=l.filter(function(a){return a.tipo==='vacaciones';}).map(function(a){return a.chofer;});
   var des=l.filter(function(a){return a.tipo==='descanso';}).map(function(a){return a.chofer+(a.medio?' (medio día)':'');});
   var partes=[];
@@ -524,8 +529,9 @@ function bandaAusencias(fecha){
   if(per.length)partes.push('<b>De permiso:</b> '+per.join(', '));
   if(vac.length)partes.push('<b>De vacaciones:</b> '+vac.join(', '));
   if(des.length)partes.push('<b>De descanso:</b> '+des.join(', '));
-  return '<div class="banda-ausencias">&#128683; '+partes.join(' &nbsp;·&nbsp; ')+'</div>';
+  return bandaVeh+'<div class="banda-ausencias">&#128683; '+partes.join(' &nbsp;·&nbsp; ')+'</div>';
 }
+function escNoDisp(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 // Quién conduce cuando van varios (la lista se guarda en orden alfabético) — clave igual; null = sin marcar
 var conductorPrincipal={};
 // Estado del vehiculo (EN RUTA / FINALIZADO) por vehiculo+vuelta+dia — solo editable por rol logistica
@@ -698,6 +704,7 @@ function load(silencioso){
     // Cargar choferes y asignaciones
     if(dataCond.choferes&&dataCond.choferes.length>0) CHOFERES=dataCond.choferes;
     if(!silencioso||dataCond.ausencias) ausenciasDia=dataCond.ausencias||{};
+    if(!silencioso||dataCond.vehiculos_no_disponibles) vehNoDispDia=dataCond.vehiculos_no_disponibles||{};
     if(!silencioso||dataCond.asignaciones){
       asignacionesConductores={};
       conductorPrincipal={};
@@ -1691,7 +1698,17 @@ function eliminarManual(id){
 
 // ── API ──
 function apiPost(body){
-  return fetch('/api/rutas/manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{clientToken:'ORUMx2026RutasPublic',usuario:NOMBRE_USUARIO}))}).then(function(r){return r.json();});
+  return fetch('/api/rutas/manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},body,{clientToken:'ORUMx2026RutasPublic',usuario:NOMBRE_USUARIO}))}).then(function(r){
+    return r.json().then(function(j){
+      // 409 = vehículo no disponible ese día: se avisa y se recarga lo guardado
+      if(r.status===409){
+        setTimeout(function(){var t=document.getElementById('toast');t.textContent=j.error;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},6000);},150);
+        setTimeout(function(){load();},400);
+        throw new Error(j.error);
+      }
+      return j;
+    });
+  });
 }
 
 // ── MODAL MANUAL ──

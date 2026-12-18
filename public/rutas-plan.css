@@ -130,6 +130,10 @@ html.glass.oscuro .rp-chip.activo { background: var(--g-champ); color: #1A1815; 
 .rp-veh { border-radius: 16px; background: var(--g-tabla); border: 1px solid var(--g-linea); overflow: hidden; }
 .rp-veh.seleccionado { border-color: #A9C1F2; box-shadow: 0 0 0 1px #A9C1F2; }
 .rp-veh.vacio { opacity: .75; }
+/* Vehículo no disponible (taller, avería…): Vehículos → No disponibles */
+.rp-veh.no-disp { border-color: rgba(192,57,43,.35); background: repeating-linear-gradient(135deg, var(--g-tabla), var(--g-tabla) 10px, rgba(192,57,43,.05) 10px, rgba(192,57,43,.05) 20px); }
+.rp-veh.no-disp .rp-veh-ico svg { color: var(--g-rojo); }
+.rp-veh-nombre em.rp-nodisp { margin-left: 0; font-size: 11.5px; font-weight: 600; }
 .rp-veh-cab { width: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border: none; background: transparent; cursor: pointer; text-align: left; }
 .rp-veh-ico svg { width: 24px; height: 24px; color: #5B8DEF; }
 .rp-veh-nombre { display: flex; flex-direction: column; flex: 1; min-width: 120px; }
