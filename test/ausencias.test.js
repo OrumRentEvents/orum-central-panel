@@ -71,3 +71,16 @@ test('turno: el cambio del día manda sobre el semanal', () => {
   assert.strictEqual(t.cambio, true);
   assert.strictEqual(A.turnoDelDia('a', '2026-11-11', semana, []), null);
 });
+
+test('ausenciaDe: por clave y, si se apuntó con otra clave, por el mismo nombre', () => {
+  const lista = [{ clave: 'B1|nominas_gestoria|7', nombre: 'ENRIQUEZ PEREZ, JOSE', tipo: 'vacaciones', medio: false }];
+  assert.strictEqual(A.ausenciaDe(lista, 'B1|nominas_gestoria|7', 'otro').tipo, 'vacaciones');
+  assert.strictEqual(A.ausenciaDe(lista, 'B1|nominas_gestoria|12', 'Enríquez Pérez, José').tipo, 'vacaciones');
+  assert.strictEqual(A.ausenciaDe(lista, 'B1|nominas_gestoria|12', 'ENRIQUEZ PEREZ, ANA'), null);
+  assert.strictEqual(A.ausenciaDe(undefined, 'x', 'y'), null);
+});
+
+test('vacaciones apuntadas en el formulario de extras cuentan como vacaciones', () => {
+  const r = A.ausenciasPorDia({ desde: '2026-12-01', hasta: '2026-12-31', registros: [{ empresa_nif: 'B1', formato_origen: 'f', num_empleado: 3, nombre_trabajador: 'X', tipo: 'Vacaciones', fecha: '2026-12-19', estado: 'aprobado' }] });
+  assert.strictEqual(r['2026-12-19'][0].tipo, 'vacaciones');
+});

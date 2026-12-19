@@ -67,6 +67,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: none; ba
 @media (orientation: portrait), (max-width: 800px) { .chips { justify-content: center; } }
 .chip { font-size: 14px; padding: 7px 13px; border-radius: 999px; background: var(--tarjeta); border: 1px solid var(--borde); color: var(--texto); }
 .chip b { color: var(--oro); font-weight: 600; }
+.chip.chip-aus { background: rgba(80,150,255,.14); border-color: rgba(80,150,255,.45); }
+.chip.chip-aus b { color: #8ec0ff; }
+.aviso-aus { font-size: 17px; line-height: 1.45; padding: 16px 18px; border-radius: 16px; background: rgba(80,150,255,.12); border: 1px solid rgba(80,150,255,.4); color: var(--texto); max-width: 520px; }
 .estado { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 15px; font-weight: 600; padding: 7px 14px; border-radius: 999px; }
 .estado i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
 .estado.fuera { color: var(--suave); background: rgba(255,255,255,.06); }
@@ -231,7 +234,8 @@ function mostrar(p) {
   OFFSET = Date.parse(p.ahora) - Date.now();
   document.body.className = 'st-' + p.estado;
   var n = partes(p.nombre), tu = p.turno;
-  var chips = '<span class="chip">Turno hoy <b>' + (tu ? esc(tu.texto) : 'sin turno') + '</b></span>' +
+  var aus = p.ausencia;
+  var chips = (aus ? '<span class="chip chip-aus">' + (aus.tipo === 'vacaciones' ? '🏖️ ' : '') + '<b>' + esc(aus.texto) + '</b></span>' : '') + '<span class="chip">Turno hoy <b>' + (tu ? esc(tu.texto) : 'sin turno') + '</b></span>' +
     '<span class="chip">Descanso incluido <b>' + (p.descanso_min ? p.descanso_min + ' min' : 'no') + '</b></span>';
   var estado = { fuera: 'Sin fichar', dentro: 'Trabajando', pausa: 'En pausa' }[p.estado];
   if (p.estado === 'fuera' && p.jornada && p.jornada.salida) estado = 'Jornada cerrada a las ' + horaDe(p.jornada.salida);
@@ -246,7 +250,7 @@ function mostrar(p) {
       '<div class="saludo">' + (p.estado === 'pausa' ? 'Disfruta del descanso' : 'Hola') + ', ' + esc(n.nombre) + '</div>' +
       '<div class="nombre">' + esc(n.completo) + '</div><div class="chips">' + chips + '</div>' +
       '<div class="estado ' + p.estado + '"><i></i>' + esc(estado) + '</div>' +
-      '<div class="botones">' + bots + '</div>' +
+      '<div class="botones">' + (bots || (aus && !aus.medio ? '<div class="aviso-aus">' + esc(aus.texto) + ', así que hoy no tienes que fichar. Si vienes a trabajar, pide a tu responsable que quite la ausencia de hoy.</div>' : '')) + '</div>' +
       '<div class="cerrar"><button id="b-cerrar">Cerrar sesión</button><div class="cuenta"><span id="cuenta"></span></div><div class="cuenta-txt" id="cuenta-txt"></div></div>' +
     '</div><div>' + marcador() + '<div class="mini">' + cajaTrabajo() + cajaPausa() + '</div></div></div>';
   el('vista').querySelectorAll('[data-a]').forEach(function (b) { b.addEventListener('click', function () { accion(b.getAttribute('data-a'), b); }); });
