@@ -19,7 +19,7 @@
   const AREAS = [
     { nombre: 'Principal', ids: ['resumen', 'proyectos', 'tareas'] },
     { nombre: 'Gestión', ids: ['fin', 'per', 'comercial', 'analisis'] },
-    { nombre: 'Operaciones', ids: ['log', 'vehiculos', 'mantenimiento', 'recuperacion', 'incidencias'] },
+    { nombre: 'Operaciones', ids: ['log', 'inventario', 'vehiculos', 'mantenimiento', 'recuperacion', 'incidencias'] },
     { nombre: 'Sistema', ids: ['config'] }
   ];
   const AL_PIE = [];
@@ -41,7 +41,7 @@
   // ── Fotografías por módulo (configuración central) ──
   // Fondo general: public/img/modulos/fondos/<archivo>.webp (cambia solo al cambiar de módulo,
   // no entre sus apartados). Tarjeta del Resumen: public/img/modulos/botones/<archivo>.webp.
-  const FOTO_MODULO = { resumen: 'resumen', proyectos: 'proyectos', tareas: 'resumen', fin: 'financiero', per: 'personal', comercial: 'comercial',
+  const FOTO_MODULO = { resumen: 'resumen', proyectos: 'proyectos', tareas: 'resumen', inventario: 'material_recuperado', fin: 'financiero', per: 'personal', comercial: 'comercial',
     analisis: 'analisis', log: 'logistica', vehiculos: 'vehiculos', mantenimiento: 'mantenimiento', recuperacion: 'material_recuperado',
     incidencias: 'incidencias', config: 'configuracion', calendario: 'resumen', chat: 'resumen', ayuda: 'resumen', 'mi-perfil': 'resumen' };
   const urlFondo = archivo => `/img/modulos/fondos/${archivo}.webp`;
@@ -442,6 +442,7 @@
     comercial: 'Presupuestos, leads y seguimiento comercial',
     analisis: 'Material, rutas, conductores e informe mensual',
     log: 'Preparación, rutas, servicios y salidas de almacén',
+    inventario: 'Stock del almacén y pedidos de material',
     mantenimiento: 'Revisión y cuidado del material',
     vehiculos: 'Flota, vencimientos, uso, repostajes e inventario',
     recuperacion: 'Material perdido que vuelve al almacén',

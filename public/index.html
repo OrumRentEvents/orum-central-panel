@@ -217,7 +217,7 @@
 <link rel="stylesheet" href="pantallas/chat.css?v=2">
 <script src="pantallas/chat.js?v=2"></script>
 <link rel="stylesheet" href="pantallas/preparacion.css?v=2">
-<script src="pantallas/preparacion.js?v=2"></script>
+<script src="pantallas/preparacion.js?v=3"></script>
 </head>
 <body>
 <div id="login-screen">
@@ -834,6 +834,8 @@ const MENU = [
       // cambia (el servidor lo impide: soloLecturaLogistica). El resto las tiene en Financiero.
       { id: 'log-facturas', label: 'Facturas Proveedores', rolesPermitidos: ['Logistica'], onClick: () => cargarFacturasProveedores() },
   ]},
+  // Stock común del almacén y pedidos de material — public/almacen.js, lib/almacen.js
+  { id: 'inventario', icon: 'box', group: 'operaciones', label: 'Inventario', rolesPermitidos: ['Direccion', 'Contabilidad', 'Logistica'], onClick: () => cargarAlmacen() },
   { id: 'mantenimiento', icon: 'wrench', group: 'operaciones', label: 'Mantenimiento', onClick: () => cargarMantenimiento() },
   // Módulo Vehículos (public/vehiculos.js): flota, fichas, vencimientos y mantenimientos.
   { id: 'vehiculos', icon: 'truck', group: 'operaciones', label: 'Vehículos', submenu: [
@@ -8829,6 +8831,8 @@ comprobarSesion();
 <script src="vehiculos.js?v=11"></script>
 <script src="vehiculos-disponibilidad.js?v=1"></script>
 <script src="vehiculos-inventario.js?v=3"></script>
+<script src="stock.js?v=1"></script>
+<script src="almacen.js?v=1"></script>
 <script src="bolsa.js"></script>
 <script src="clientes-credito.js"></script>
 <script src="/actividad-registro.js"></script>

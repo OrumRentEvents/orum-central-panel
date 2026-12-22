@@ -244,6 +244,8 @@ require('./lib/fichaje').registrar(app, { supabase, requiereLogin, bolsa: bolsaM
 require('./lib/horarios').registrar(app, { supabase, requiereLogin, bolsa: bolsaModulo, calendario: calendarioModulo });
 // Incidencias: crear, asignar y seguir hasta cerrarla — lib/incidencias.js
 require('./lib/incidencias').registrar(app, { supabase, requiereLogin });
+// Inventario del almacén y pedidos de material — lib/almacen.js
+require('./lib/almacen').registrar(app, { supabase, requiereLogin, bcrypt, enviarPush: enviarPushUsuarios });
 // Panel de Tareas (dic 2026): tablero tipo Trello de todo el equipo — lib/tareas.js
 require('./lib/tareas').registrar(app, { supabase, requiereLogin });
 // Financiero → Informe semanal (No Confirmados / Resto en PDF guardado) — lib/informeSemanalProyectos.js

@@ -1,0 +1,136 @@
+// Inventario del almacén (panel): existencias, pedidos por aprobar y recibir, y
+// movimientos. API en lib/almacen.js. Usa vehApi, vehEsc, vehNum (vehiculos.js).
+let almDatos = null, almVista = 'stock', almMovs = [];
+const ALM_ESTADO = { ok: ['Disponible', 'var(--green)'], reponer: ['Reponer', 'var(--orange)'], agotado: ['Agotado', 'var(--red)'] };
+const ALM_PEDIDO = { pendiente: 'Pendiente de aprobar', pedido: 'Pedido, en camino', recibido: 'En el almacén', rechazado: 'No aprobado' };
+
+async function cargarAlmacen() {
+  document.getElementById('content-title').textContent = 'Inventario del almacén';
+  marcarMenuActivo('menu-item-inventario');
+  const body = document.getElementById('content-body');
+  body.innerHTML = '<p class="loading-text">Cargando inventario...</p>';
+  try {
+    almDatos = await vehApi('/api/almacen');
+    if (almVista === 'movimientos') almMovs = (await vehApi('/api/almacen/movimientos')).movimientos;
+    pintarAlmacen();
+  } catch (err) {
+    body.innerHTML = '<p class="loading-text">Error: ' + vehEsc(err.message) + '</p>';
+  }
+}
+
+function pintarAlmacen() {
+  const d = almDatos, resp = d.responsable;
+  const pend = d.pedidos.filter(p => p.estado === 'pendiente').length, camino = d.pedidos.filter(p => p.estado === 'pedido').length;
+  const tab = (id, t) => `<button class="veh-btn${almVista === id ? ' prim' : ''}" onclick="almVista='${id}'; cargarAlmacen()">${t}</button>`;
+  document.getElementById('content-body').innerHTML = `
+    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem;">
+      ${kpiCard('Artículos', d.articulos.length)}${kpiCard('Para reponer', d.articulos.filter(a => a.estado !== 'ok').length)}${kpiCard('Por aprobar', pend)}${kpiCard('En camino', camino)}
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      ${tab('stock', 'Existencias')}${tab('pedidos', 'Pedidos' + (pend ? ' (' + pend + ')' : ''))}${resp ? tab('movimientos', 'Movimientos') : ''}
+      ${resp ? `<span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;"><button class="veh-btn" onclick="abrirStock({ modo:'coger', alCerrar: cargarAlmacen })">Coger material</button><button class="veh-btn prim" onclick="abrirStock({ modo:'pedir', alCerrar: cargarAlmacen })">Hacer pedido</button><button class="veh-btn" onclick="almFormArticulo(null)">+ Nuevo artículo</button></span>` : ''}
+    </div>
+    <div id="alm-form"></div>
+    ${almVista === 'pedidos' ? almPedidos() : almVista === 'movimientos' ? almMovimientos() : almStock()}`;
+}
+
+function almStock() {
+  const l = almDatos.articulos;
+  return `<div class="veh-seccion veh-tabla-wrap">${l.length ? `<table><thead><tr><th></th><th>Artículo</th><th>Categoría</th><th>Ubicación</th><th>Proveedor</th><th style="text-align:right;">Mín.</th><th style="text-align:right;">Cantidad</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(a => `<tr>
+    <td>${a.foto ? `<img src="${vehEsc(a.foto)}" alt="" style="width:44px; height:44px; object-fit:contain;">` : ''}</td>
+    <td><b>${vehEsc(a.articulo)}</b></td><td>${vehEsc(a.categoria)}</td><td>${vehEsc(a.ubicacion || '—')}</td><td>${vehEsc(a.proveedor || '—')}</td>
+    <td style="text-align:right;">${vehNum(a.minimo)}</td><td style="text-align:right; white-space:nowrap;"><b>${vehNum(a.stock)}</b> ${vehEsc(a.unidad)}${a.en_camino ? `<div class="veh-sub">En camino: ${vehNum(a.en_camino)}</div>` : ''}</td>
+    <td><span class="veh-dot" style="background:${ALM_ESTADO[a.estado][1]};"></span>${ALM_ESTADO[a.estado][0]}</td>
+    <td>${almDatos.responsable ? `<button class="veh-btn mini" onclick="almFormArticulo(${a.id})">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table>`
+    : '<p style="margin:0; font-size:12.5px; color:var(--text-muted);">Todavía no hay artículos. Añádelos con «+ Nuevo artículo».</p>'}</div>`;
+}
+
+function almPedidos() {
+  const resp = almDatos.responsable;
+  return almDatos.pedidos.map(p => `<div class="veh-seccion"><h3>${ALM_PEDIDO[p.estado]} · ${vehEsc(almDatos.areas[p.area] || p.area)}</h3>
+    <div class="veh-sub">Pedido nº ${p.id} de ${vehEsc(p.solicitado_por)}, ${new Date(p.creado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}${p.pedido_por ? ' · aprobado por ' + vehEsc(p.pedido_por) : ''}${p.cerrado_por ? ' · cerrado por ' + vehEsc(p.cerrado_por) : ''}</div>
+    <table><thead><tr><th>Artículo</th><th>Proveedor</th><th style="text-align:right;">Pedido</th><th style="text-align:right;">Recibido</th>${resp && p.estado === 'pedido' ? '<th>Llega ahora</th>' : ''}</tr></thead><tbody>${p.lineas.map(l => `<tr>
+      <td>${vehEsc(l.nombre)}${l.articulo_id ? '' : ' <span class="veh-sub">(no está en la lista)</span>'}</td><td>${vehEsc(l.proveedor || '—')}</td><td style="text-align:right;">${vehNum(l.cantidad)} ${vehEsc(l.unidad)}</td><td style="text-align:right;">${vehNum(l.recibido)}</td>
+      ${resp && p.estado === 'pedido' ? `<td><input class="alm-llega-${p.id}" data-linea="${l.id}" inputmode="decimal" style="width:80px;" value="${Math.max(0, l.cantidad - l.recibido)}"></td>` : ''}</tr>`).join('')}</tbody></table>
+    ${p.tiene_albaran ? `<p><button class="veh-btn mini" onclick="almAlbaran(${p.id})">Ver albarán</button></p>` : ''}
+    ${resp && p.estado === 'pendiente' ? `<div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" onclick="almAccion(${p.id}, 'pedir')">Aprobado y pedido al proveedor</button><button class="veh-btn peligro" onclick="almAccion(${p.id}, 'rechazar')">Rechazar</button></div>` : ''}
+    ${resp && p.estado === 'pedido' ? `<div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px; font-size:12.5px;">
+      <label>Foto o PDF del albarán <input type="file" id="alm-alb-${p.id}" accept="image/jpeg,image/png,application/pdf"></label>
+      <label><input type="checkbox" id="alm-ok-${p.id}"> Albarán comprobado</label>
+      <label><input type="checkbox" id="alm-cerrar-${p.id}"> Lo que falte ya no va a llegar</label>
+      <button class="veh-btn prim" onclick="almRecibir(${p.id})">Meter en el almacén</button></div>` : ''}
+    <div class="veh-error" id="alm-err-${p.id}"></div></div>`).join('') || '<div class="veh-seccion">Todavía no hay pedidos.</div>';
+}
+
+async function almAccion(id, accion) {
+  if (accion === 'rechazar' && !confirm('¿Rechazar este pedido?')) return;
+  try { await vehApi('/api/almacen/pedidos/' + id + '/' + accion, { method: 'POST', body: {} }); await cargarAlmacen(); }
+  catch (err) { vehError('alm-err-' + id, err.message); }
+}
+async function almRecibir(id) {
+  const lineas = {};
+  document.querySelectorAll('.alm-llega-' + id).forEach(i => { lineas[i.dataset.linea] = i.value.trim(); });
+  const form = new FormData();
+  form.append('lineas', JSON.stringify(lineas));
+  form.append('comprobado', document.getElementById('alm-ok-' + id).checked);
+  form.append('cerrar', document.getElementById('alm-cerrar-' + id).checked);
+  const f = document.getElementById('alm-alb-' + id).files[0];
+  if (f) form.append('archivo', f);
+  try { await vehApi('/api/almacen/pedidos/' + id + '/recibir', { method: 'POST', form }); await cargarAlmacen(); }
+  catch (err) { vehError('alm-err-' + id, err.message); }
+}
+async function almAlbaran(id) {
+  const w = window.open('', '_blank');
+  try { const { url } = await vehApi('/api/almacen/pedidos/' + id + '/albaran'); if (w) w.location = url; }
+  catch (err) { if (w) w.close(); vehError('alm-err-' + id, err.message); }
+}
+
+function almMovimientos() {
+  const tipo = { entrada: 'Entrada', uso: 'Cogido', ajuste: 'Recuento' };
+  return `<div class="veh-seccion veh-tabla-wrap"><table><thead><tr><th>Fecha</th><th>Artículo</th><th>Movimiento</th><th style="text-align:right;">Cantidad</th><th>Quién</th><th>Zona</th><th></th></tr></thead><tbody>${almMovs.map(m => `<tr style="${m.anulado_en ? 'opacity:.5; text-decoration:line-through;' : ''}">
+    <td>${new Date(m.creado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${vehEsc(m.articulo)}</td><td>${tipo[m.tipo]}</td><td style="text-align:right;">${vehNum(Number(m.cantidad))}</td><td>${vehEsc(m.persona || '')}</td><td>${vehEsc(almDatos.areas[m.area] || m.area || '')}</td>
+    <td>${m.anulado_en || m.pedido_id ? '' : `<button class="veh-btn mini" onclick="almAnular(${m.id})">Anular</button>`}</td></tr>`).join('')}</tbody></table><div class="veh-error" id="alm-err-mov"></div></div>`;
+}
+async function almAnular(id) {
+  if (!confirm('¿Anular este apunte?')) return;
+  try { await vehApi('/api/almacen/movimientos/' + id, { method: 'DELETE' }); await cargarAlmacen(); }
+  catch (err) { vehError('alm-err-mov', err.message); }
+}
+
+function almFormArticulo(id) {
+  const a = id ? almDatos.articulos.find(x => x.id === id) : { unidad: 'Unidad', minimo: 1, categoria: 'Limpieza office' };
+  const c = (campo, etiqueta, extra) => `<div><label>${etiqueta}</label><input id="alm-a-${campo}" value="${vehEsc(a[campo] == null ? '' : a[campo])}" autocomplete="off" ${extra || ''}></div>`;
+  const cats = [...new Set(almDatos.articulos.map(x => x.categoria))];
+  const form = document.getElementById('alm-form');
+  form.innerHTML = `<div class="veh-seccion"><h3>${id ? 'Editar ' + vehEsc(a.articulo) : 'Nuevo artículo'}</h3><div class="veh-form">
+    ${c('articulo', 'Artículo')}${c('categoria', 'Categoría', 'list="alm-cats"')}${c('unidad', 'Unidad (garrafa, caja…)')}${c('minimo', 'Mínimo (avisa por debajo)', 'inputmode="decimal"')}
+    <div><label>${id ? 'Cantidad contada (vacío = no cambiar)' : 'Cantidad que hay'}</label><input id="alm-a-stock" inputmode="decimal" autocomplete="off"></div>
+    ${c('ubicacion', 'Ubicación')}${c('proveedor', 'Proveedor')}
+    <div><label>Foto</label><input type="file" id="alm-a-foto" accept="image/jpeg,image/png,image/webp"></div>
+  </div><datalist id="alm-cats">${cats.map(x => `<option value="${vehEsc(x)}">`).join('')}</datalist>
+  <div class="veh-error" id="alm-a-error"></div>
+  <div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" id="alm-a-guardar" onclick="almGuardar(${id || 'null'})">Guardar</button><button class="veh-btn" onclick="document.getElementById('alm-form').innerHTML=''">Cancelar</button>
+    ${id ? `<button class="veh-btn peligro" style="margin-left:auto;" onclick="almRetirar(${id})">Retirar</button>` : ''}</div></div>`;
+  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+async function almGuardar(id) {
+  const datos = { areas: id ? almDatos.articulos.find(x => x.id === id).areas : ['office'] };
+  ['articulo', 'categoria', 'unidad', 'minimo', 'stock', 'ubicacion', 'proveedor'].forEach(c => { datos[c] = document.getElementById('alm-a-' + c).value.trim(); });
+  const foto = document.getElementById('alm-a-foto').files[0];
+  const btn = document.getElementById('alm-a-guardar');
+  btn.disabled = true;
+  try {
+    const r = await vehApi('/api/almacen/articulos' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: datos });
+    if (foto) {
+      const form = new FormData();
+      form.append('archivo', foto);
+      await vehApi('/api/almacen/articulos/' + (id || r.id) + '/foto', { method: 'POST', form });
+    }
+    await cargarAlmacen();
+  } catch (err) { btn.disabled = false; vehError('alm-a-error', err.message); }
+}
+async function almRetirar(id) {
+  if (!confirm('¿Retirar este artículo? Su historial se conserva.')) return;
+  try { await vehApi('/api/almacen/articulos/' + id, { method: 'PUT', body: { activo: false } }); await cargarAlmacen(); }
+  catch (err) { vehError('alm-a-error', err.message); }
+}

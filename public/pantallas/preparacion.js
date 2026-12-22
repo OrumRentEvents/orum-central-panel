@@ -1058,6 +1058,14 @@ function entrarConSesion(u) {
   var tablet = ROLES_TABLET.indexOf(u.rol) !== -1;
   document.getElementById('btn-inicio').style.display = tablet || EMBEBIDO ? 'none' : '';
   document.getElementById('btn-salir').style.display = tablet && !EMBEBIDO ? '' : 'none';
+  // Botón Stock (public/stock.js): coger y pedir material. De momento solo Office.
+  if (tabs.indexOf('office') !== -1 && window.abrirStock && !document.getElementById('btn-stock')) {
+    var bs = document.createElement('button');
+    bs.className = 'btn-recargar'; bs.id = 'btn-stock'; bs.textContent = 'Stock';
+    bs.style.fontWeight = '700';
+    bs.onclick = function () { abrirStock({ area: 'office' }); };
+    document.querySelector('.app-header-top').insertBefore(bs, document.getElementById('btn-recargar'));
+  }
   // Botón Chat (public/chat-boton.js): solo si el usuario tiene algún chat
   if (window.ponerBotonChat) ponerBotonChat(document.querySelector('.app-header-top'), { antesDe: document.getElementById('btn-salir'), enPanel: true });
   // Botón «?» de la Ayuda (en el panel ya está en el menú)
@@ -1079,7 +1087,7 @@ function entrarConSesion(u) {
   // Avisos de cambios en proyectos con el botón «Visto» (public/avisos-banda.js)
   if (window.ponerBandaAvisos) ponerBandaAvisos(document.getElementById('vistas'));
   // En el panel no hay cabecera: la hora y los botones van debajo de las zonas
-  if (EMBEBIDO) ['ultima-act', 'btn-personas', 'btn-recargar'].forEach(function(id) { var el = document.getElementById(id); if (el) document.getElementById('zonas-pie').appendChild(el); });
+  if (EMBEBIDO) ['ultima-act', 'btn-stock', 'btn-personas', 'btn-recargar'].forEach(function(id) { var el = document.getElementById(id); if (el) document.getElementById('zonas-pie').appendChild(el); });
   construirTabs();
   cargarDatos(tabActiva);
 }
