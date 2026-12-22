@@ -275,4 +275,4 @@ Cuando se hace la segunda visita, se vuelve a pulsar «✓ Completar» en la mis
 - **Coger material (Office):** en la tablet de Preparación, botón «Stock» → «Cojo material». Se toca la foto, se pone la cantidad y se marca el PIN de fichar.
 - **Pedir material (Office):** «Stock» → «Pido material». El pedido queda pendiente de aprobar.
 - **Responsables (Leo, Jesús, Rafa y Sergio):** menú «Inventario». En «Pedidos» se aprueba («Aprobado y pedido al proveedor»). Cuando llega, se comprueba el albarán, se ajustan las cantidades y «Meter en el almacén»: entonces suma al stock.
-- **Artículos:** «+ Nuevo artículo» con su foto y su mínimo. Para corregir una cantidad, «Editar» → «Cantidad contada».
+- **Artículos:** están separados por familia (Office, Lavandería, Mantenimiento, Almacén); uno compartido puede marcarse en varias y su cantidad es la misma. «+ Nuevo artículo» con su foto y su mínimo. Para corregir una cantidad, «Editar» → «Cantidad contada».

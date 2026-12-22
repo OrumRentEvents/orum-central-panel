@@ -1,6 +1,7 @@
 // Inventario del almacén (panel): existencias, pedidos por aprobar y recibir, y
 // movimientos. API en lib/almacen.js. Usa vehApi, vehEsc, vehNum (vehiculos.js).
-let almDatos = null, almVista = 'stock', almMovs = [];
+let almDatos = null, almVista = 'stock', almMovs = [], almFamilia = 'office';
+const almDeFamilia = () => almDatos.articulos.filter(a => a.areas.includes(almFamilia));
 const ALM_ESTADO = { ok: ['Disponible', 'var(--green)'], reponer: ['Reponer', 'var(--orange)'], agotado: ['Agotado', 'var(--red)'] };
 const ALM_PEDIDO = { pendiente: 'Pendiente de aprobar', pedido: 'Pedido, en camino', recibido: 'En el almacén', rechazado: 'No aprobado' };
 
@@ -24,25 +25,26 @@ function pintarAlmacen() {
   const tab = (id, t) => `<button class="veh-btn${almVista === id ? ' prim' : ''}" onclick="almVista='${id}'; cargarAlmacen()">${t}</button>`;
   document.getElementById('content-body').innerHTML = `
     <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem;">
-      ${kpiCard('Artículos', d.articulos.length)}${kpiCard('Para reponer', d.articulos.filter(a => a.estado !== 'ok').length)}${kpiCard('Por aprobar', pend)}${kpiCard('En camino', camino)}
+      ${kpiCard('Artículos', almDeFamilia().length)}${kpiCard('Para reponer', almDeFamilia().filter(a => a.estado !== 'ok').length)}${kpiCard('Por aprobar', pend)}${kpiCard('En camino', camino)}
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
       ${tab('stock', 'Existencias')}${tab('pedidos', 'Pedidos' + (pend ? ' (' + pend + ')' : ''))}${resp ? tab('movimientos', 'Movimientos') : ''}
-      ${resp ? `<span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;"><button class="veh-btn" onclick="abrirStock({ modo:'coger', alCerrar: cargarAlmacen })">Coger material</button><button class="veh-btn prim" onclick="abrirStock({ modo:'pedir', alCerrar: cargarAlmacen })">Hacer pedido</button><button class="veh-btn" onclick="almFormArticulo(null)">+ Nuevo artículo</button></span>` : ''}
+      ${resp ? `<span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;"><button class="veh-btn" onclick="abrirStock({ area: almFamilia, modo:'coger', alCerrar: cargarAlmacen })">Coger material</button><button class="veh-btn prim" onclick="abrirStock({ area: almFamilia, modo:'pedir', alCerrar: cargarAlmacen })">Hacer pedido</button><button class="veh-btn" onclick="almFormArticulo(null)">+ Nuevo artículo</button></span>` : ''}
     </div>
+    ${almVista === 'stock' ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">${Object.entries(d.areas).map(([id, n]) => `<button class="veh-btn${almFamilia === id ? ' prim' : ''}" onclick="almFamilia='${id}'; pintarAlmacen()">${n} (${d.articulos.filter(a => a.areas.includes(id)).length})</button>`).join('')}</div>` : ''}
     <div id="alm-form"></div>
     ${almVista === 'pedidos' ? almPedidos() : almVista === 'movimientos' ? almMovimientos() : almStock()}`;
 }
 
 function almStock() {
-  const l = almDatos.articulos;
+  const l = almDeFamilia();
   return `<div class="veh-seccion veh-tabla-wrap">${l.length ? `<table><thead><tr><th></th><th>Artículo</th><th>Categoría</th><th>Ubicación</th><th>Proveedor</th><th style="text-align:right;">Mín.</th><th style="text-align:right;">Cantidad</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(a => `<tr>
     <td>${a.foto ? `<img src="${vehEsc(a.foto)}" alt="" style="width:44px; height:44px; object-fit:contain;">` : ''}</td>
     <td><b>${vehEsc(a.articulo)}</b></td><td>${vehEsc(a.categoria)}</td><td>${vehEsc(a.ubicacion || '—')}</td><td>${vehEsc(a.proveedor || '—')}</td>
     <td style="text-align:right;">${vehNum(a.minimo)}</td><td style="text-align:right; white-space:nowrap;"><b>${vehNum(a.stock)}</b> ${vehEsc(a.unidad)}${a.en_camino ? `<div class="veh-sub">En camino: ${vehNum(a.en_camino)}</div>` : ''}</td>
     <td><span class="veh-dot" style="background:${ALM_ESTADO[a.estado][1]};"></span>${ALM_ESTADO[a.estado][0]}</td>
     <td>${almDatos.responsable ? `<button class="veh-btn mini" onclick="almFormArticulo(${a.id})">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table>`
-    : '<p style="margin:0; font-size:12.5px; color:var(--text-muted);">Todavía no hay artículos. Añádelos con «+ Nuevo artículo».</p>'}</div>`;
+    : '<p style="margin:0; font-size:12.5px; color:var(--text-muted);">Todavía no hay artículos en esta familia. Añádelos con «+ Nuevo artículo».</p>'}</div>`;
 }
 
 function almPedidos() {
@@ -98,7 +100,7 @@ async function almAnular(id) {
 }
 
 function almFormArticulo(id) {
-  const a = id ? almDatos.articulos.find(x => x.id === id) : { unidad: 'Unidad', minimo: 1, categoria: 'Limpieza office' };
+  const a = id ? almDatos.articulos.find(x => x.id === id) : { unidad: 'Unidad', minimo: 1, categoria: '', areas: [almFamilia] };
   const c = (campo, etiqueta, extra) => `<div><label>${etiqueta}</label><input id="alm-a-${campo}" value="${vehEsc(a[campo] == null ? '' : a[campo])}" autocomplete="off" ${extra || ''}></div>`;
   const cats = [...new Set(almDatos.articulos.map(x => x.categoria))];
   const form = document.getElementById('alm-form');
@@ -108,13 +110,14 @@ function almFormArticulo(id) {
     ${c('ubicacion', 'Ubicación')}${c('proveedor', 'Proveedor')}
     <div><label>Foto</label><input type="file" id="alm-a-foto" accept="image/jpeg,image/png,image/webp"></div>
   </div><datalist id="alm-cats">${cats.map(x => `<option value="${vehEsc(x)}">`).join('')}</datalist>
+  <div style="display:flex; gap:6px 14px; flex-wrap:wrap; font-size:12.5px; margin-top:10px;"><span>Familia:</span>${Object.entries(almDatos.areas).map(([k, n]) => `<label><input type="checkbox" class="alm-a-area" value="${k}" ${a.areas.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
   <div class="veh-error" id="alm-a-error"></div>
   <div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" id="alm-a-guardar" onclick="almGuardar(${id || 'null'})">Guardar</button><button class="veh-btn" onclick="document.getElementById('alm-form').innerHTML=''">Cancelar</button>
     ${id ? `<button class="veh-btn peligro" style="margin-left:auto;" onclick="almRetirar(${id})">Retirar</button>` : ''}</div></div>`;
   form.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 async function almGuardar(id) {
-  const datos = { areas: id ? almDatos.articulos.find(x => x.id === id).areas : ['office'] };
+  const datos = { areas: [...document.querySelectorAll('.alm-a-area:checked')].map(x => x.value) };
   ['articulo', 'categoria', 'unidad', 'minimo', 'stock', 'ubicacion', 'proveedor'].forEach(c => { datos[c] = document.getElementById('alm-a-' + c).value.trim(); });
   const foto = document.getElementById('alm-a-foto').files[0];
   const btn = document.getElementById('alm-a-guardar');
