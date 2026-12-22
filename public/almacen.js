@@ -129,19 +129,36 @@ function almFormArticulo(id) {
   <label id="alm-suelta" ondragover="event.preventDefault(); this.style.borderColor='#c08a2e'" ondragleave="this.style.borderColor=''" ondrop="almSoltar(event)"
     style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:130px; margin-top:10px; padding:12px; border:2px dashed #b9ae95; border-radius:12px; cursor:pointer; text-align:center;">
     <img id="alm-a-vista" alt="" ${a.foto ? `src="${vehEsc(a.foto)}"` : 'hidden'} style="max-height:110px; max-width:100%;">
-    <span id="alm-a-texto">Arrastra aquí la foto o pulsa para elegirla</span>
+    <span id="alm-a-texto">Arrastra aquí la foto, pégala con Ctrl+V o pulsa para elegirla</span>
     <input type="file" id="alm-a-foto" accept="image/jpeg,image/png,image/webp" hidden onchange="almVistaFoto()">
   </label><datalist id="alm-cats">${cats.map(x => `<option value="${vehEsc(x)}">`).join('')}</datalist>
   <div style="display:flex; gap:6px 14px; flex-wrap:wrap; font-size:12.5px; margin-top:10px;"><span>Familia:</span>${Object.entries(almDatos.areas).map(([k, n]) => `<label><input type="checkbox" class="alm-a-area" value="${k}" ${a.areas.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+  <button type="button" class="veh-btn" style="margin-top:8px;" onclick="almBuscarFoto()">🔍 Buscar foto en internet</button>
+  <span class="veh-sub">Clic derecho en la imagen → «Copiar imagen», vuelve aquí y pulsa Ctrl+V.</span>
   <div class="veh-error" id="alm-a-error"></div>
   <div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" id="alm-a-guardar" onclick="almGuardar(${id || 'null'})">Guardar</button><button class="veh-btn" onclick="document.getElementById('alm-form').innerHTML=''">Cancelar</button>
     ${id ? `<button class="veh-btn peligro" style="margin-left:auto;" onclick="almRetirar(${id})">Retirar</button>` : ''}</div></div>`;
   form.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+function almBuscarFoto() {
+  const nombre = document.getElementById('alm-a-articulo').value.trim();
+  if (!nombre) return vehError('alm-a-error', 'Escribe primero el nombre del artículo');
+  window.open('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(nombre), '_blank', 'noopener');
+}
+// Ctrl+V con una imagen copiada, mientras está abierto el formulario del artículo
+document.addEventListener('paste', e => {
+  if (!document.getElementById('alm-suelta')) return;
+  const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => x.type.startsWith('image/'));
+  if (!f) return;
+  e.preventDefault();
+  almPonerFoto(f);
+});
 function almSoltar(e) {
   e.preventDefault();
   document.getElementById('alm-suelta').style.borderColor = '';
-  const f = e.dataTransfer.files[0];
+  almPonerFoto(e.dataTransfer.files[0]);
+}
+function almPonerFoto(f) {
   if (!f || !['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return vehError('alm-a-error', 'La foto tiene que ser JPG, PNG o WEBP');
   const t = new DataTransfer();
   t.items.add(f);
@@ -193,7 +210,7 @@ async function abrirFicha(origen, id) {
   capa.onclick = e => { if (e.target === capa) cerrarFicha(); };
   const dato = (t, v) => v ? `<div><div class="veh-sub">${t}</div><b>${vehEsc(v)}</b></div>` : '';
   capa.innerHTML = `<div class="veh-seccion" style="max-width:760px; margin:0 auto; background:var(--card-bg, #fff);">
-    <div style="display:flex; justify-content:space-between; gap:10px;"><h3>${vehEsc(a.articulo)}</h3><button class="veh-btn mini" onclick="cerrarFicha()">Cerrar</button></div>
+    <div style="display:flex; justify-content:space-between; gap:10px;"><h3>${vehEsc(a.articulo)}</h3><span>${origen === 'almacen' && almDatos.responsable ? `<button class="veh-btn mini prim" onclick="cerrarFicha(); almFormArticulo(${id})">${a.foto ? 'Cambiar foto o datos' : 'Poner foto'}</button> ` : ''}<button class="veh-btn mini" onclick="cerrarFicha()">Cerrar</button></span></div>
     <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start; margin:8px 0 14px;">
       <img id="ficha-foto" alt="" ${a.foto ? `src="${vehEsc(a.foto)}"` : 'hidden'} style="max-width:180px; max-height:180px; object-fit:contain;">
       ${dato('Categoría', a.categoria)}${dato('Hay', vehNum(a.stock) + ' ' + a.unidad)}${dato('Mínimo', String(vehNum(a.minimo)))}${dato('Referencia', a.referencia)}${dato('Ubicación', a.ubicacion)}${dato('Proveedor habitual', a.proveedor)}
