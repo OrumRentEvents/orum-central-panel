@@ -57,7 +57,7 @@ function almStock() {
   const l = almDeFamilia();
   return `<div class="veh-seccion veh-tabla-wrap">${l.length ? `<table><thead><tr><th></th><th>Artículo</th><th>Categoría</th><th>Ubicación</th><th>Proveedor</th><th style="text-align:right;">Mín.</th><th style="text-align:right;">Cantidad</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(a => `<tr>
     <td>${a.foto ? `<img src="${vehEsc(a.foto)}" alt="" style="width:44px; height:44px; object-fit:contain;">` : ''}</td>
-    <td><b>${vehEsc(a.articulo)}</b></td><td>${vehEsc(a.categoria)}</td><td>${vehEsc(a.ubicacion || '—')}</td><td>${vehEsc(a.proveedor || '—')}</td>
+    <td><a href="#" onclick="abrirFicha('almacen', ${a.id}); return false;"><b>${vehEsc(a.articulo)}</b></a></td><td>${vehEsc(a.categoria)}</td><td>${vehEsc(a.ubicacion || '—')}</td><td>${vehEsc(a.proveedor || '—')}</td>
     <td style="text-align:right;">${vehNum(a.minimo)}</td><td style="text-align:right; white-space:nowrap;"><b>${vehNum(a.stock)}</b> ${vehEsc(a.unidad)}${a.en_camino ? `<div class="veh-sub">En camino: ${vehNum(a.en_camino)}</div>` : ''}</td>
     <td><span class="veh-dot" style="background:${ALM_ESTADO[a.estado][1]};"></span>${ALM_ESTADO[a.estado][0]}</td>
     <td>${almDatos.responsable ? `<button class="veh-btn mini" onclick="almFormArticulo(${a.id})">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table>`
@@ -177,4 +177,61 @@ async function almRetirar(id) {
   if (!confirm('¿Retirar este artículo? Su historial se conserva.')) return;
   try { await vehApi('/api/almacen/articulos/' + id, { method: 'PUT', body: { activo: false } }); await cargarAlmacen(); }
   catch (err) { vehError('alm-a-error', err.message); }
+}
+
+// ── Ficha de un artículo (almacén o vehículos): datos, proveedor y precios pagados ──
+const almEuros = n => Number(n).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 4 });
+function cerrarFicha() { const f = document.getElementById('ficha-art'); if (f) f.remove(); }
+
+async function abrirFicha(origen, id) {
+  const a = (origen === 'almacen' ? almDatos : invDatos).articulos.find(x => x.id === id);
+  if (!a) return;
+  cerrarFicha();
+  const capa = document.createElement('div');
+  capa.id = 'ficha-art';
+  capa.style.cssText = 'position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.45); overflow:auto; padding:20px;';
+  capa.onclick = e => { if (e.target === capa) cerrarFicha(); };
+  const dato = (t, v) => v ? `<div><div class="veh-sub">${t}</div><b>${vehEsc(v)}</b></div>` : '';
+  capa.innerHTML = `<div class="veh-seccion" style="max-width:760px; margin:0 auto; background:var(--card-bg, #fff);">
+    <div style="display:flex; justify-content:space-between; gap:10px;"><h3>${vehEsc(a.articulo)}</h3><button class="veh-btn mini" onclick="cerrarFicha()">Cerrar</button></div>
+    <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start; margin:8px 0 14px;">
+      <img id="ficha-foto" alt="" ${a.foto ? `src="${vehEsc(a.foto)}"` : 'hidden'} style="max-width:180px; max-height:180px; object-fit:contain;">
+      ${dato('Categoría', a.categoria)}${dato('Hay', vehNum(a.stock) + ' ' + a.unidad)}${dato('Mínimo', String(vehNum(a.minimo)))}${dato('Referencia', a.referencia)}${dato('Ubicación', a.ubicacion)}${dato('Proveedor habitual', a.proveedor)}
+    </div>
+    <div id="ficha-compras">Cargando precios…</div></div>`;
+  document.body.appendChild(capa);
+  if (origen === 'vehiculos' && a.tiene_foto) {
+    vehApi('/api/vehiculos/inventario/' + id + '/foto').then(r => { const i = document.getElementById('ficha-foto'); if (i) { i.src = r.url; i.hidden = false; } }).catch(() => {});
+  }
+  fichaCompras(origen, id);
+}
+
+async function fichaCompras(origen, id) {
+  const cont = document.getElementById('ficha-compras');
+  if (!cont) return;
+  try {
+    const { compras, puede } = await vehApi('/api/almacen/ficha/' + origen + '/' + id);
+    const ultima = compras[0];
+    const campo = (c, t, extra) => `<div><label>${t}</label><input id="ficha-${c}" autocomplete="off" ${extra || ''}></div>`;
+    cont.innerHTML = `
+      <p>${ultima ? `Último precio: <b style="font-size:18px;">${almEuros(ultima.precio)}</b> por unidad (sin IVA), en <b>${vehEsc(ultima.proveedor)}</b>.` : 'Todavía no hay precios apuntados.'}</p>
+      ${compras.length ? `<div class="veh-tabla-wrap"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th style="text-align:right;">Precio/ud.</th><th style="text-align:right;">Cantidad</th><th>Nota</th><th></th></tr></thead><tbody>${compras.map(c => `<tr>
+        <td>${c.fecha ? c.fecha.split('-').reverse().join('/') : ''}</td><td>${vehEsc(c.proveedor)}</td><td style="text-align:right;">${almEuros(c.precio)}</td><td style="text-align:right;">${c.cantidad == null ? '' : vehNum(Number(c.cantidad))}</td><td>${vehEsc(c.nota || '')}</td>
+        <td>${puede ? `<button class="veh-btn mini" onclick="fichaAnular(${c.id}, '${origen}', ${id})">Quitar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${puede ? `<h4 style="margin:14px 0 6px;">Apuntar una compra o un precio</h4><div class="veh-form">
+        ${campo('proveedor', 'Proveedor', `value="${vehEsc(ultima ? ultima.proveedor : '')}"`)}${campo('precio', 'Precio por unidad, sin IVA (€)', 'inputmode="decimal"')}${campo('cantidad', 'Cantidad (opcional)', 'inputmode="decimal"')}${campo('fecha', 'Fecha', 'type="date"')}${campo('nota', 'Nota')}
+      </div><div class="veh-sub">Esto guarda el precio; no cambia las existencias.</div><div class="veh-error" id="ficha-error"></div>
+      <button class="veh-btn prim" style="margin-top:8px;" onclick="fichaGuardar('${origen}', ${id})">Guardar precio</button>` : ''}`;
+  } catch (err) { cont.textContent = err.message; }
+}
+async function fichaGuardar(origen, id) {
+  const body = {};
+  ['proveedor', 'precio', 'cantidad', 'fecha', 'nota'].forEach(c => { body[c] = document.getElementById('ficha-' + c).value.trim(); });
+  try { await vehApi('/api/almacen/ficha/' + origen + '/' + id, { method: 'POST', body }); await fichaCompras(origen, id); }
+  catch (err) { vehError('ficha-error', err.message); }
+}
+async function fichaAnular(compraId, origen, id) {
+  if (!confirm('¿Quitar este precio?')) return;
+  try { await vehApi('/api/almacen/compras/' + compraId, { method: 'DELETE' }); await fichaCompras(origen, id); }
+  catch (err) { vehError('ficha-error', err.message); }
 }

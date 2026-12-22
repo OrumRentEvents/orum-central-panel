@@ -62,7 +62,7 @@ function invFila(a) {
   const filtro = [a.codigo, a.articulo, a.referencia, a.especificacion, a.categoria, a.subtipo, sirve, a.compatible_texto, a.ubicacion, a.notas].filter(Boolean).join(' ');
   const mover = invPuede() && a.activo !== false;
   return `<tr class="veh-filtrable" data-filtro="${vehEsc(filtro)}" style="${a.activo === false ? 'opacity:.55;' : ''}">
-      <td><b>${vehEsc(a.articulo)}</b>${a.tiene_foto ? ` <a href="#" onclick="invVerFoto(${a.id}); return false;" title="Ver foto">📷</a>` : ''}
+      <td><a href="#" onclick="abrirFicha('vehiculos', ${a.id}); return false;"><b>${vehEsc(a.articulo)}</b></a>${a.tiene_foto ? ` <a href="#" onclick="invVerFoto(${a.id}); return false;" title="Ver foto">📷</a>` : ''}
         <div class="veh-sub">${vehEsc([a.codigo, a.referencia, a.especificacion].filter(Boolean).join(' · '))}${a.notas ? '<br>' + vehEsc(a.notas) : ''}</div>
         ${a.revisar ? `<div style="font-size:11.5px; color:#b45309; margin-top:2px;">⚠ ${vehEsc(a.revisar)}</div>` : ''}</td>
       <td>${vehEsc(a.categoria)}<div class="veh-sub">${vehEsc(a.subtipo || '')}</div></td>

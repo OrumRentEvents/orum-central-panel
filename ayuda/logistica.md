@@ -276,3 +276,4 @@ Cuando se hace la segunda visita, se vuelve a pulsar «✓ Completar» en la mis
 - **Pedir material (Office):** «Stock» → «Pido material». El pedido queda pendiente de aprobar.
 - **Responsables (Leo, Jesús, Rafa y Sergio):** menú «Inventario». En «Pedidos» se aprueba («Aprobado y pedido al proveedor»). Cuando llega, se comprueba el albarán, se ajustan las cantidades y «Meter en el almacén»: entonces suma al stock.
 - **Artículos:** están separados por familia (Office, Lavandería, Mantenimiento, Almacén); uno compartido puede marcarse en varias y su cantidad es la misma. «+ Nuevo artículo» con su foto y su mínimo. Para corregir una cantidad, «Editar» → «Cantidad contada».
+- **Ficha del artículo:** pulsando su nombre se ve a quién se compra y cuánto se ha pagado cada vez (por unidad, sin IVA). Vale también para el inventario de vehículos.

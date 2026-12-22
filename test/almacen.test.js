@@ -23,3 +23,9 @@ test('solo los responsables aprueban; la tablet de Office puede ver', () => {
   assert.ok(A.puedeVer({ rol: 'Office' }));
   assert.ok(!A.puedeVer({ rol: 'Comercial' }));
 });
+
+test('datosCompra pide proveedor y precio, y admite coma decimal', () => {
+  assert.strictEqual(A.datosCompra({ proveedor: 'X', precio: '2,35' }).compra.precio, 2.35);
+  assert.ok(A.datosCompra({ precio: 1 }).error);
+  assert.ok(A.datosCompra({ proveedor: 'X', precio: '' }).error);
+});
