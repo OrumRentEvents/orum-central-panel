@@ -108,13 +108,37 @@ function almFormArticulo(id) {
     ${c('articulo', 'Artículo')}${c('categoria', 'Categoría', 'list="alm-cats"')}${c('unidad', 'Unidad (garrafa, caja…)')}${c('minimo', 'Mínimo (avisa por debajo)', 'inputmode="decimal"')}
     <div><label>${id ? 'Cantidad contada (vacío = no cambiar)' : 'Cantidad que hay'}</label><input id="alm-a-stock" inputmode="decimal" autocomplete="off"></div>
     ${c('ubicacion', 'Ubicación')}${c('proveedor', 'Proveedor')}
-    <div><label>Foto</label><input type="file" id="alm-a-foto" accept="image/jpeg,image/png,image/webp"></div>
-  </div><datalist id="alm-cats">${cats.map(x => `<option value="${vehEsc(x)}">`).join('')}</datalist>
+  </div>
+  <label id="alm-suelta" ondragover="event.preventDefault(); this.style.borderColor='#c08a2e'" ondragleave="this.style.borderColor=''" ondrop="almSoltar(event)"
+    style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:130px; margin-top:10px; padding:12px; border:2px dashed #b9ae95; border-radius:12px; cursor:pointer; text-align:center;">
+    <img id="alm-a-vista" alt="" ${a.foto ? `src="${vehEsc(a.foto)}"` : 'hidden'} style="max-height:110px; max-width:100%;">
+    <span id="alm-a-texto">Arrastra aquí la foto o pulsa para elegirla</span>
+    <input type="file" id="alm-a-foto" accept="image/jpeg,image/png,image/webp" hidden onchange="almVistaFoto()">
+  </label><datalist id="alm-cats">${cats.map(x => `<option value="${vehEsc(x)}">`).join('')}</datalist>
   <div style="display:flex; gap:6px 14px; flex-wrap:wrap; font-size:12.5px; margin-top:10px;"><span>Familia:</span>${Object.entries(almDatos.areas).map(([k, n]) => `<label><input type="checkbox" class="alm-a-area" value="${k}" ${a.areas.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
   <div class="veh-error" id="alm-a-error"></div>
   <div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" id="alm-a-guardar" onclick="almGuardar(${id || 'null'})">Guardar</button><button class="veh-btn" onclick="document.getElementById('alm-form').innerHTML=''">Cancelar</button>
     ${id ? `<button class="veh-btn peligro" style="margin-left:auto;" onclick="almRetirar(${id})">Retirar</button>` : ''}</div></div>`;
   form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function almSoltar(e) {
+  e.preventDefault();
+  document.getElementById('alm-suelta').style.borderColor = '';
+  const f = e.dataTransfer.files[0];
+  if (!f || !['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return vehError('alm-a-error', 'La foto tiene que ser JPG, PNG o WEBP');
+  const t = new DataTransfer();
+  t.items.add(f);
+  document.getElementById('alm-a-foto').files = t.files;
+  almVistaFoto();
+}
+function almVistaFoto() {
+  const f = document.getElementById('alm-a-foto').files[0];
+  if (!f) return;
+  const img = document.getElementById('alm-a-vista');
+  img.src = URL.createObjectURL(f);
+  img.hidden = false;
+  document.getElementById('alm-a-texto').textContent = f.name;
+  vehError('alm-a-error', '');
 }
 async function almGuardar(id) {
   const datos = { areas: [...document.querySelectorAll('.alm-a-area:checked')].map(x => x.value) };
