@@ -9,10 +9,15 @@ const invArt = id => invDatos.articulos.find(a => a.id === id);
 const invVehTxt = id => { const v = invDatos.vehiculos.find(x => x.id === id); return v ? (v.matricula || vehNombre(v)) : ''; };
 const invSirve = (a, vid) => a.para_toda || a.vehiculos.includes(Number(vid));
 
+// La misma pantalla sirve dentro de Inventario → Vehículos (public/almacen.js)
+const invCont = () => document.getElementById('inv-cont') || document.getElementById('content-body');
+
 async function cargarInventarioVehiculos() {
-  document.getElementById('content-title').textContent = 'Vehículos · Inventario';
-  marcarMenuActivo('menu-item-veh-inventario');
-  const body = document.getElementById('content-body');
+  if (!document.getElementById('inv-cont')) {
+    document.getElementById('content-title').textContent = 'Vehículos · Inventario';
+    marcarMenuActivo('menu-item-veh-inventario');
+  }
+  const body = invCont();
   if (!document.getElementById('inv-lista')) body.innerHTML = '<p class="loading-text">Cargando inventario...</p>';
   try {
     invDatos = await vehApi('/api/vehiculos/inventario' + (invRetirados ? '?inactivos=1' : ''));
@@ -29,7 +34,7 @@ function pintarInventario() {
   const lista = invDatos.articulos.filter(a => (!invCategoria || a.categoria === invCategoria) && (!invVehiculo || invSirve(a, invVehiculo)) &&
     (invSolo === 'reponer' ? a.activo !== false && a.estado !== 'ok' : invSolo === 'revisar' ? a.activo !== false && a.revisar : true));
   const chip = (id, txt) => `<button class="veh-btn${invSolo === id ? ' prim' : ''}" onclick="invSolo='${id}'; pintarInventario()">${txt}</button>`;
-  document.getElementById('content-body').innerHTML = `
+  invCont().innerHTML = `
     <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem;">
       ${kpiCard('Artículos', todos.length)}${kpiCard('Para reponer', pedir.length)}${kpiCard('Por revisar', revisar.length)}
     </div>

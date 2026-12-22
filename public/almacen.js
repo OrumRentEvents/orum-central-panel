@@ -19,8 +19,25 @@ async function cargarAlmacen() {
   }
 }
 
+// Pestañas por familia. «Vehículos» es el inventario del garaje (mismos datos que
+// Vehículos → Inventario), con su propio stock.
+function almFamilias() {
+  const d = almDatos, b = (id, t) => `<button class="veh-btn${almFamilia === id ? ' prim' : ''}" onclick="almElegir('${id}')">${t}</button>`;
+  return `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">${Object.entries(d.areas).map(([id, n]) => b(id, n + ' (' + d.articulos.filter(a => a.areas.includes(id)).length + ')')).join('')}${b('vehiculos', 'Vehículos')}</div>`;
+}
+function almElegir(id) {
+  almFamilia = id;
+  if (id === 'vehiculos') almVista = 'stock';
+  pintarAlmacen();
+}
+
 function pintarAlmacen() {
   const d = almDatos, resp = d.responsable;
+  if (almFamilia === 'vehiculos') {
+    document.getElementById('content-body').innerHTML = almFamilias() + '<div id="inv-cont"></div>';
+    cargarInventarioVehiculos();
+    return;
+  }
   const pend = d.pedidos.filter(p => p.estado === 'pendiente').length, camino = d.pedidos.filter(p => p.estado === 'pedido').length;
   const tab = (id, t) => `<button class="veh-btn${almVista === id ? ' prim' : ''}" onclick="almVista='${id}'; cargarAlmacen()">${t}</button>`;
   document.getElementById('content-body').innerHTML = `
@@ -31,7 +48,7 @@ function pintarAlmacen() {
       ${tab('stock', 'Existencias')}${tab('pedidos', 'Pedidos' + (pend ? ' (' + pend + ')' : ''))}${resp ? tab('movimientos', 'Movimientos') : ''}
       ${resp ? `<span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;"><button class="veh-btn" onclick="abrirStock({ area: almFamilia, modo:'coger', alCerrar: cargarAlmacen })">Coger material</button><button class="veh-btn prim" onclick="abrirStock({ area: almFamilia, modo:'pedir', alCerrar: cargarAlmacen })">Hacer pedido</button><button class="veh-btn" onclick="almFormArticulo(null)">+ Nuevo artículo</button></span>` : ''}
     </div>
-    ${almVista === 'stock' ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">${Object.entries(d.areas).map(([id, n]) => `<button class="veh-btn${almFamilia === id ? ' prim' : ''}" onclick="almFamilia='${id}'; pintarAlmacen()">${n} (${d.articulos.filter(a => a.areas.includes(id)).length})</button>`).join('')}</div>` : ''}
+    ${almVista === 'stock' ? almFamilias() : ''}
     <div id="alm-form"></div>
     ${almVista === 'pedidos' ? almPedidos() : almVista === 'movimientos' ? almMovimientos() : almStock()}`;
 }
