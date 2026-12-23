@@ -426,9 +426,54 @@ function almCerrarVentanas() {
   st.textContent = '#alm-form:not(:empty), #inv-form:not(:empty){position:fixed; inset:0; z-index:900; display:flex; overflow:auto; padding:20px; background:rgba(0,0,0,.45);}' +
     'html body #alm-form > .veh-seccion, html body #inv-form > .veh-seccion{margin:auto; width:920px; max-width:100%; background:#fff; box-shadow:0 20px 60px rgba(0,0,0,.35);}' +
     'html body input[id^="alm-al-"], html body input[class^="alm-llega-"]{box-sizing:border-box; width:110px !important; height:44px; padding:0 10px; font-size:18px; font-weight:700; text-align:center; color:#1d1b18; background:#fff; border:2px solid #b7ab97; border-radius:10px; outline:none;}' +
-    'html body input[id^="alm-al-"]:focus, html body input[class^="alm-llega-"]:focus{border-color:#1d1b18; box-shadow:0 0 0 3px rgba(183,171,151,.45);}';
+    'html body input[id^="alm-al-"]:focus, html body input[class^="alm-llega-"]:focus{border-color:#1d1b18; box-shadow:0 0 0 3px rgba(183,171,151,.45);}' +
+    'html body .alm-busca{width:320px; max-width:100%;} html body .alm-busca input{box-sizing:border-box; width:100%; height:44px; padding:0 12px; font-size:15px; color:#1d1b18; background:#fff; border:2px solid #b7ab97; border-radius:10px;}' +
+    '.alm-busca-lista{max-height:220px; overflow:auto; margin-top:4px; border:1px solid #d9d2c4; border-radius:10px; background:#fff;}' +
+    'html body .alm-busca-lista button{display:block; width:100%; text-align:left; padding:9px 12px; font-size:14px; color:#1d1b18; background:#fff; border:0; border-bottom:1px solid #f0ece4; cursor:pointer;} html body .alm-busca-lista button:hover{background:#f3efe6;}';
   document.head.appendChild(st);
 })();
 window.addEventListener('hashchange', almCerrarVentanas);
 // Al tocar una cantidad se selecciona, para escribir encima sin borrar antes
 document.addEventListener('focusin', e => { if (e.target.matches('input[id^="alm-al-"], input[class^="alm-llega-"]')) e.target.select(); });
+
+// Al cargar un albarán o factura, el artículo de cada línea se elige escribiendo.
+// El desplegable sigue debajo (oculto) y es el que guarda lo elegido.
+function almBuscable(sel) {
+  sel.dataset.buscable = '1';
+  sel.style.display = 'none';
+  const caja = document.createElement('div');
+  caja.className = 'alm-busca';
+  caja.innerHTML = '<input type="text" autocomplete="off" placeholder="🔍 Escribe para buscar…"><div class="alm-busca-lista" hidden></div>';
+  sel.after(caja);
+  const texto = caja.querySelector('input'), lista = caja.querySelector('.alm-busca-lista');
+  const elegido = () => { texto.value = sel.value ? sel.options[sel.selectedIndex].text : ''; lista.hidden = true; };
+  const filtrar = q => {
+    const palabras = almSinTildes(q).split(/\s+/).filter(Boolean);
+    lista.innerHTML = '';
+    [...sel.options].forEach(o => {
+      if (o.value && o.value !== 'nuevo' && !palabras.every(p => almSinTildes(o.text).includes(p))) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = o.text;
+      b.onmousedown = e => e.preventDefault(); // que el clic no cierre la lista antes de elegir
+      b.onclick = () => { sel.value = o.value; elegido(); texto.blur(); };
+      lista.appendChild(b);
+    });
+    lista.hidden = false;
+  };
+  texto.onfocus = () => { texto.select(); filtrar(''); };
+  texto.oninput = () => filtrar(texto.value);
+  texto.onblur = elegido;
+  texto.onkeydown = e => {
+    if (e.key === 'Escape') texto.blur();
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    // Intro elige el primer artículo que coincide
+    const primero = [...lista.children].find(b => b.textContent !== 'No cargar' && !b.textContent.startsWith('➕'));
+    if (texto.value && primero) primero.click();
+  };
+  elegido();
+}
+new MutationObserver(() => {
+  document.querySelectorAll('select[id^="alm-al-art-"]:not([data-buscable])').forEach(almBuscable);
+}).observe(document.getElementById('alm-form'), { childList: true, subtree: true });
