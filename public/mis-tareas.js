@@ -62,11 +62,18 @@
 
   function lista() {
     api('').then(function (d) {
-      pintar('<h2>Tareas de ' + esc(d.nombre) + '</h2>' + (d.tareas.map(function (t) {
+      pintar('<h2>Tareas de ' + esc(d.nombre) + '</h2><button class="mt-grande pedir" id="mt-pedir">🛒 Pedir material</button>' + (d.tareas.map(function (t) {
         return '<button class="mt-tarea" data-id="' + t.id + '"><b>' + icono(t.titulo) + ' ' + esc(t.titulo) + '</b><small>' + esc(t.prioridad.charAt(0).toUpperCase() + t.prioridad.slice(1)) + (t.fecha_limite ? ' · ' + t.fecha_limite.split('-').reverse().slice(0, 2).join('/') : '') + (t.con.length ? ' · con ' + esc(t.con.map(corto).join(', ')) : '') + (t.estado === 'en_curso' ? ' · ▶ empezada' : '') + '</small></button>';
       }).join('') || '<p>No tienes tareas pendientes 🎉</p>'));
+      caja.querySelector('#mt-pedir').onclick = pedirMaterial;
       caja.querySelectorAll('.mt-tarea').forEach(function (b) { b.onclick = function () { abrir(b.dataset.id); }; });
     }).catch(error);
+  }
+
+  // La pantalla de pedir de siempre (fotos, cantidad y PIN), encima de las tareas
+  function pedirMaterial() {
+    caja.style.display = 'none';
+    abrirStock({ area: 'mantenimiento', modo: 'pedir', alCerrar: function () { if (caja) caja.style.display = ''; } });
   }
 
   function abrir(id) {
@@ -100,10 +107,7 @@
           campo.parentNode.insertBefore(n, campo);
         }).catch(function (e) { campo.value = texto; error(e); });
       };
-      q('#mt-pedir').onclick = function () {
-        caja.style.display = 'none';
-        abrirStock({ area: 'mantenimiento', modo: 'pedir', alCerrar: function () { caja.style.display = ''; } });
-      };
+      q('#mt-pedir').onclick = pedirMaterial;
       q('#mt-foto').onchange = function () {
         var f = this.files[0];
         if (!f) return;
@@ -200,7 +204,7 @@
         B + 'main{max-width:600px;margin:0 auto 24px;padding:22px;background:#fff;border-radius:22px;box-shadow:0 8px 24px #0002}' + B + 'h2{font-size:26px;margin:4px 0 12px}' + B + 'h3{font-size:18px;font-weight:400;margin:20px 0 8px}' +
         B + 'button,' + B + 'label.mt-grande{cursor:pointer;color:#1d1b18}' +
         B + '.mt-tarea,' + B + '.mt-grande{display:block;width:100%;margin:10px 0;padding:18px;border:2px solid #d9d2c4;border-radius:16px;background:#fff;font-size:19px;font-weight:700;text-align:center}' +
-        B + '.mt-tarea{text-align:left}' + B + '.mt-tarea:first-of-type{border-color:#1d1b18;background:#f6f3ec}' + B + '.mt-tarea small{display:block;margin-top:4px;font-weight:400;color:#6b665c}' +
+        B + '.mt-tarea{text-align:left}' + B + '.mt-tarea:nth-of-type(2){border-color:#1d1b18;background:#f6f3ec}' + B + '.mt-grande.pedir{background:#c08a2e;border-color:#c08a2e;color:#10213f}' + B + '.mt-tarea small{display:block;margin-top:4px;font-weight:400;color:#6b665c}' +
         B + '.verde{background:#2e6b4a;border-color:#2e6b4a;color:#fff}' + B + '.oscuro{background:#1d1b18;border-color:#1d1b18;color:#fff}' + B + 'button:disabled{opacity:.5}' +
         B + 'input,' + B + 'textarea{width:100%;padding:14px;border:2px solid #d9d2c4;border-radius:12px;background:#fff;color:#1d1b18;font-size:18px}' + B + 'textarea{min-height:90px}' +
         B + '.mt-fila{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #ddd}' + B + '.mt-curso{font-weight:700;color:#2e6b4a}' +
