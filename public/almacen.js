@@ -114,6 +114,17 @@ async function almSubirDoc(tipo, file) {
     await almLeerDoc(i);
   } catch (err) { almCajaAlb(vehEsc(err.message) + ' ' + almCerrarAlb); }
 }
+// Desde Proveedores, recién subido: abre Inventario con las líneas de ese documento
+async function almAbrirDoc(tipo, id) {
+  almFamilia = 'almacen'; almVista = 'stock'; almQ = ''; almCat = '';
+  await cargarAlmacen();
+  try {
+    almDocs = (await vehApi('/api/almacen/documentos')).documentos;
+    const i = almDocs.findIndex(d => d.tipo === tipo && String(d.id) === String(id));
+    if (i < 0 || almDocs[i].cargado) return almDocumentos();
+    await almLeerDoc(i);
+  } catch (err) { almCajaAlb(vehEsc(err.message) + ' ' + almCerrarAlb); }
+}
 function almBuscarDoc(texto) {
   const q = almSinTildes(texto).split(/\s+/).filter(Boolean);
   document.querySelectorAll('.alm-doc').forEach(e => { e.style.display = q.every(p => almSinTildes(e.textContent).includes(p)) ? '' : 'none'; });

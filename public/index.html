@@ -6920,7 +6920,7 @@ function pintarListaSubidaFacturas() {
   cont.innerHTML = subidaFacturasLista.map((x, i) => `
     <div style="display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-bottom:1px solid #f0efe9; font-size:13px;">
       <span>${iconos[x.estado] || ''}</span>
-      <div style="flex:1;"><div style="font-weight:500;">${x.tipo === 'albaran' ? '<span style="font-size:11px; background:#f3ead9; border-radius:4px; padding:1px 5px; margin-right:4px;">Albarán</span>' : ''}${escHtml(x.file.name)}</div>${x.mensaje ? `<div style="font-size:12px; color:${x.estado === 'error' ? '#A32D2D' : '#6b6a64'};">${x.mensaje}</div>` : ''}${x.completar ? htmlCompletarFactura(x.completar, i) : ''}${x.cruce ? htmlCruceAlbaranes(x.cruce, i) : ''}</div>
+      <div style="flex:1;"><div style="font-weight:500;">${x.tipo === 'albaran' ? '<span style="font-size:11px; background:#f3ead9; border-radius:4px; padding:1px 5px; margin-right:4px;">Albarán</span>' : ''}${escHtml(x.file.name)}</div>${x.mensaje ? `<div style="font-size:12px; color:${x.estado === 'error' ? '#A32D2D' : '#6b6a64'};">${x.mensaje}</div>` : ''}${x.completar ? htmlCompletarFactura(x.completar, i) : ''}${x.cruce ? htmlCruceAlbaranes(x.cruce, i) : ''}${x.almacen ? `<div style="font-size:12px; margin-top:6px;">¿Trae material? <button onclick="meterEnAlmacenSubida(${i})" style="font-size:12px; padding:4px 10px; border-radius:6px; border:1px solid var(--border); background:#fff; cursor:pointer;">📦 ¿Meter en el almacén?</button></div>` : ''}</div>
       ${x.estado === 'pendiente' || x.estado === 'error' ? `<span onclick="subidaFacturasLista.splice(${i},1); pintarListaSubidaFacturas();" style="cursor:pointer; color:#9a988f;">✕</span>` : ''}
     </div>`).join('');
 }
@@ -6964,6 +6964,15 @@ function htmlCruceAlbaranes(c, i) {
         <div style="margin-top:6px;"><button onclick="cruzarAlbaranesSubida(${i})" ${c.guardando ? 'disabled' : ''} style="font-size:12px; padding:4px 10px; border-radius:6px; border:none; background:#1a1a18; color:#fff; cursor:pointer;">${c.guardando ? 'Cruzando…' : 'Cruzar ' + n + ' albarán(es)'}</button>
         <span style="color:#6b6a64;"> o elígelos luego en la ficha de la factura</span></div>` : 'Elige cuáles cubre en la ficha de la factura.'}
       ${c.error ? `<div style="color:#A32D2D;">${escHtml(c.error)}</div>` : ''}</div>`;
+}
+// Tras subir: los responsables del almacén pueden pasar sus líneas al stock (public/almacen.js)
+const respAlmacenSubida = () => ['leo', 'jesus', 'rafa', 'sergio'].includes(String(usuarioActual.usuario || '').toLowerCase()) && !usuarioActual.solo_lectura;
+function meterEnAlmacenSubida(i) {
+  const { tipo, id } = subidaFacturasLista[i].almacen;
+  const sinGuardar = subidaFacturasLista.filter(x => x.completar && !x.completar.guardado).length;
+  if (sinGuardar && !confirm(`Hay ${sinGuardar} factura(s) sin guardar la forma de pago: quedarán como pendientes de pago. ¿Seguir igualmente?`)) return;
+  document.getElementById('modal-subir-facturas').style.display = 'none';
+  almAbrirDoc(tipo, id);
 }
 async function cruzarAlbaranesSubida(i) {
   const x = subidaFacturasLista[i], c = x.cruce;
@@ -7025,6 +7034,7 @@ async function subirFacturasPendientes() {
       if (d.ok && d.tipo === 'albaran') {
         const l = d.lectura || {};
         x.estado = 'ok';
+        if (respAlmacenSubida()) x.almacen = { tipo: 'albaran', id: d.id };
         x.mensaje = `Albarán pendiente de factura · ${escHtml(d.proveedor)}${d.proveedor_nuevo ? ' <b>(proveedor nuevo)</b>' : ''} · nº ${escHtml(l.numero || '—')} · ${escHtml(l.fecha || '')} · ${l.total ? euros(l.total) : 'sin importe'}${l.dudas ? '<br>⚠ ' + escHtml(l.dudas) : ''}`;
       } else if (d.duplicada) { x.estado = 'duplicada'; x.mensaje = `Ya estaba cargada (${escHtml(d.proveedor)} nº ${escHtml(d.numero || '')}, de "${escHtml(d.duplicadaDe || '')}"): no se ha guardado otra vez`; }
       else if (!r.ok || d.error) { x.estado = 'error'; x.mensaje = escHtml(d.error || 'Error'); }
@@ -7033,6 +7043,7 @@ async function subirFacturasPendientes() {
         const l = d.lectura || {};
         x.estado = 'ok';
         x.mensaje = `${escHtml(d.proveedor)}${d.proveedor_nuevo ? ' <b>(proveedor nuevo: revisa su reparto en Config.)</b>' : ''} · nº ${escHtml(l.numero || '—')} · ${escHtml(l.fecha || '')} · ${euros(l.total)} · confianza ${escHtml(l.confianza || '')}${d.lineas > 1 ? ' · ' + d.lineas + ' periodos' : ''}${l.dudas ? '<br>⚠ ' + escHtml(l.dudas) : ''}`;
+        if (respAlmacenSubida()) x.almacen = { tipo: 'factura', id: d.fileId };
         x.completar = { fileId: d.fileId, formaPago: '', esVehiculo: !!d.es_vehiculo, matricula: d.matricula_sugerida || '', otro: false };
         if (d.albaranes && usuarioActual.rol !== 'Logistica') x.cruce = { ...d.albaranes, fileId: d.fileId };
       }
@@ -8832,7 +8843,7 @@ comprobarSesion();
 <script src="vehiculos-disponibilidad.js?v=1"></script>
 <script src="vehiculos-inventario.js?v=5"></script>
 <script src="stock.js?v=2"></script>
-<script src="almacen.js?v=11"></script>
+<script src="almacen.js?v=12"></script>
 <script src="bolsa.js"></script>
 <script src="clientes-credito.js"></script>
 <script src="/actividad-registro.js"></script>
