@@ -41,6 +41,17 @@
   }
   function pintar() {
     if (!datos) { caja.innerHTML = '<header><b>Stock</b><button data-cerrar>Cerrar</button></header><p style="padding:20px">' + esc(error || 'Cargando…') + '</p>'; return; }
+    // Al entrar, solo las dos cosas que se pueden hacer, bien grandes
+    if (modo === 'inicio') {
+      var grande = function (id, icono, titulo, texto, fondo) {
+        return '<button data-modo="' + id + '" style="flex:1;max-width:420px;min-height:260px;border-radius:24px;border:3px solid #14264a;background:' + fondo + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px">' +
+          '<span style="font-size:80px;line-height:1">' + icono + '</span><b style="font-size:34px">' + titulo + '</b><span style="font-size:18px">' + texto + '</span></button>';
+      };
+      caja.innerHTML = '<header><b>Stock · ' + esc(datos.areas[area] || area) + '</b><button data-cerrar>Cerrar</button></header>' +
+        '<div style="flex:1;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center;padding:24px">' +
+        grande('coger', '📤', 'COJO', 'Me llevo material', '#f6f2e8') + grande('pedir', '🛒', 'PIDO', 'Falta material', '#f5dfae') + '</div>';
+      return;
+    }
     var cats = [...new Set(articulos().map(function (a) { return a.categoria; }))];
     var tab = function (id, t) { return '<button data-modo="' + id + '" class="' + (modo === id ? 'on' : '') + '">' + t + '</button>'; };
     var lista = elegidos().map(function (a) {
@@ -147,7 +158,7 @@
   window.abrirStock = function (op) {
     if (caja) return;
     if (!E) { E = document.createElement('style'); E.textContent = CSS; document.head.appendChild(E); }
-    area = (op && op.area) || 'office'; modo = (op && op.modo) || 'coger'; alCerrar = op && op.alCerrar;
+    area = (op && op.area) || 'office'; modo = (op && op.modo) || 'inicio'; alCerrar = op && op.alCerrar;
     cat = ''; aviso = ''; datos = null; enviando = false; reiniciar();
     caja = document.createElement('div');
     caja.className = 'stk';
@@ -193,3 +204,15 @@
     (hechas[clave] || (hechas[clave] = recortar(src))).then(function (u) { img.src = u; }).catch(function () { delete hechas[clave]; });
   }, true);
 })();
+
+// Botón grande para las tablets (Office, Lavandería y Mantenimiento), siempre a la vista
+window.botonStockGrande = function (area) {
+  if (document.getElementById('btn-stock')) return;
+  var b = document.createElement('button');
+  b.id = 'btn-stock'; b.type = 'button';
+  b.innerHTML = '<span style="font-size:34px;line-height:1">📦</span><span style="text-align:left;line-height:1.2"><b style="display:block;font-size:24px">MATERIAL</b><span style="font-size:14px">Coger o pedir material</span></span>';
+  b.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:14px;padding:16px 26px;border:3px solid #fff;border-radius:18px;background:#c08a2e;color:#10213f;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:system-ui,sans-serif';
+  b.onclick = function () { abrirStock({ area: area }); };
+  document.body.appendChild(b);
+  document.body.style.paddingBottom = '120px';
+};

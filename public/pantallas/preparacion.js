@@ -1058,12 +1058,13 @@ function entrarConSesion(u) {
   var tablet = ROLES_TABLET.indexOf(u.rol) !== -1;
   document.getElementById('btn-inicio').style.display = tablet || EMBEBIDO ? 'none' : '';
   document.getElementById('btn-salir').style.display = tablet && !EMBEBIDO ? '' : 'none';
-  // Botón Stock (public/stock.js): coger y pedir material. De momento solo Office.
-  if (tabs.indexOf('office') !== -1 && window.abrirStock && !document.getElementById('btn-stock')) {
+  // Stock (public/stock.js): en las tablets, botón grande de su zona; en el panel, uno pequeño.
+  if (tablet && !EMBEBIDO && window.botonStockGrande) botonStockGrande(tabs[0]);
+  else if (window.abrirStock && !document.getElementById('btn-stock')) {
     var bs = document.createElement('button');
     bs.className = 'btn-recargar'; bs.id = 'btn-stock'; bs.textContent = 'Stock';
     bs.style.fontWeight = '700';
-    bs.onclick = function () { abrirStock({ area: 'office' }); };
+    bs.onclick = function () { abrirStock({ area: tabActiva }); };
     document.querySelector('.app-header-top').insertBefore(bs, document.getElementById('btn-recargar'));
   }
   // Botón Chat (public/chat-boton.js): solo si el usuario tiene algún chat

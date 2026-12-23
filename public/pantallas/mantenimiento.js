@@ -33,6 +33,7 @@ function irALaApp() { location.replace(EMBEBIDO ? '/' : '/movil'); }
 function arrancar(u) {
   USUARIO = u;
   var soloMant = u.rol === 'Mantenimiento';
+  if (soloMant && !EMBEBIDO && window.botonStockGrande) botonStockGrande('mantenimiento');
   document.getElementById('btn-inicio').style.display = EMBEBIDO || soloMant ? 'none' : '';
   document.getElementById('btn-salir').style.display = soloMant && !EMBEBIDO ? '' : 'none';
   // Botón Chat (public/chat-boton.js): solo si el usuario tiene algún chat
