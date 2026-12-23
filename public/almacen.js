@@ -28,7 +28,7 @@ function almFamilias() {
 function almElegir(id) {
   almFamilia = id;
   almQ = ''; almCat = '';
-  if (id === 'vehiculos') almVista = 'stock';
+  almVista = 'stock';
   pintarAlmacen();
 }
 
@@ -41,29 +41,34 @@ function pintarAlmacen() {
   }
   const pend = d.pedidos.filter(p => p.estado === 'pendiente').length, camino = d.pedidos.filter(p => p.estado === 'pedido').length;
   const tab = (id, t) => `<button class="veh-btn${almVista === id ? ' prim' : ''}" onclick="almVista='${id}'; almQ=''; almSel=''; cargarAlmacen()">${t}</button>`;
+  // Mismo orden que en Vehículos: familias, cifras y debajo la barra de búsqueda
   document.getElementById('content-body').innerHTML = `
+    ${almFamilias()}
     <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem;">
       ${kpiCard('Artículos', almDeFamilia().length)}${kpiCard('Para reponer', almDeFamilia().filter(a => a.estado !== 'ok').length)}${kpiCard('Por aprobar', pend)}${kpiCard('En camino', camino)}
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
       ${tab('stock', 'Existencias')}${tab('pedidos', 'Pedidos' + (pend ? ' (' + pend + ')' : ''))}${resp ? tab('movimientos', 'Movimientos') : ''}
-      ${resp ? `<span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;"><button class="veh-btn" onclick="abrirStock({ area: almFamilia, modo:'coger', alCerrar: cargarAlmacen })">Coger material</button><button class="veh-btn prim" onclick="abrirStock({ area: almFamilia, modo:'pedir', alCerrar: cargarAlmacen })">Hacer pedido</button><button class="veh-btn" onclick="almFormArticulo(null)">+ Nuevo artículo</button><button class="veh-btn" onclick="almDocumentos()">Cargar albarán o factura</button></span>` : ''}
+      ${resp ? `<span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;"><button class="veh-btn" onclick="abrirStock({ area: almFamilia, modo:'coger', alCerrar: cargarAlmacen })">Coger material</button><button class="veh-btn" onclick="abrirStock({ area: almFamilia, modo:'pedir', alCerrar: cargarAlmacen })">Hacer pedido</button><button class="veh-btn" onclick="almDocumentos()">Cargar albarán o factura</button></span>` : ''}
     </div>
-    ${almVista === 'stock' ? almFamilias() : ''}
     <div id="alm-form"></div>
     ${almVista === 'pedidos' ? almBarra('Buscar artículo, persona, proveedor…', 'Todos los estados', ALM_PEDIDO) + almPedidos() : almVista === 'movimientos' ? almBarra('Buscar artículo, persona, zona…', 'Todos los movimientos', ALM_MOV) + almMovimientos() : almStock()}`;
   if (almVista !== 'stock') almOcultar();
 }
 
 // Buscador y filtro de la tabla: solo se repinta la tabla, para no perder el cursor
-let almQ = '', almCat = '';
+let almQ = '', almCat = '', almSolo = '';
+const almBuscadorHtml = (texto, alEscribir) => `<div class="search-box" style="flex:1; min-width:200px; max-width:380px;"><input type="text" id="alm-buscador" placeholder="${texto}" value="${vehEsc(almQ)}" oninput="almQ=this.value; ${alEscribir}"></div>`;
 const almSinTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function almStock() {
   const cats = [...new Set(almDeFamilia().map(a => a.categoria))].sort((x, y) => x.localeCompare(y, 'es'));
   if (!cats.includes(almCat)) almCat = '';
-  return `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-    <input type="search" placeholder="Buscar artículo, referencia, proveedor…" value="${vehEsc(almQ)}" oninput="almQ=this.value; almFiltrar()" style="flex:1; min-width:220px; padding:8px 10px; border:1px solid var(--border); border-radius:8px;">
-    <select onchange="almCat=this.value; almFiltrar()" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px;"><option value="">Todas las categorías</option>${cats.map(c => `<option value="${vehEsc(c)}" ${c === almCat ? 'selected' : ''}>${vehEsc(c)}</option>`).join('')}</select>
+  const chip = (id, txt) => `<button class="veh-btn${almSolo === id ? ' prim' : ''}" onclick="almSolo='${id}'; pintarAlmacen()">${txt}</button>`;
+  return `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+    ${almBuscadorHtml('Buscar artículo, referencia, proveedor...', 'almFiltrar()')}
+    <select class="veh-btn" onchange="almCat=this.value; almFiltrar()"><option value="">Todas las categorías</option>${cats.map(c => `<option value="${vehEsc(c)}" ${c === almCat ? 'selected' : ''}>${vehEsc(c)}</option>`).join('')}</select>
+    ${chip('', 'Todo')}${chip('reponer', 'Para reponer')}
+    ${almDatos.responsable ? '<button class="veh-btn prim" style="margin-left:auto;" onclick="almFormArticulo(null)">+ Nuevo artículo</button>' : ''}
   </div><div id="alm-tabla">${almTabla()}</div>`;
 }
 function almFormMov(id, tipo) {
@@ -159,7 +164,7 @@ function almFiltrar() {
 }
 function almTabla() {
   const q = almSinTildes(almQ).split(/\s+/).filter(Boolean);
-  const l = almDeFamilia().filter(a => (!almCat || a.categoria === almCat)
+  const l = almDeFamilia().filter(a => (!almCat || a.categoria === almCat) && (almSolo !== 'reponer' || a.estado !== 'ok')
     && q.every(p => almSinTildes([a.articulo, a.categoria, a.referencia, a.ubicacion, a.proveedor].join(' ')).includes(p)));
   return `<div class="veh-seccion veh-tabla-wrap">${l.length ? `<table><thead><tr><th></th><th>Artículo</th><th>Categoría</th><th>Ubicación</th><th>Proveedor</th><th style="text-align:right;">Mín.</th><th style="text-align:right;">Cantidad</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(a => `<tr>
     <td>${a.foto ? `<img data-recortar src="${vehEsc(a.foto)}" alt="" style="width:80px; height:80px; object-fit:contain;">` : ''}</td>
@@ -174,9 +179,9 @@ function almTabla() {
 const ALM_MOV = { entrada: 'Entrada', uso: 'Cogido', ajuste: 'Recuento' };
 let almSel = '';
 function almBarra(texto, todos, opciones) {
-  return `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-    <input type="search" placeholder="${texto}" value="${vehEsc(almQ)}" oninput="almQ=this.value; almOcultar()" style="flex:1; min-width:220px; padding:8px 10px; border:1px solid var(--border); border-radius:8px;">
-    <select onchange="almSel=this.value; almOcultar()" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px;"><option value="">${todos}</option>${Object.entries(opciones).map(([k, n]) => `<option value="${k}" ${k === almSel ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
+  return `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+    ${almBuscadorHtml(texto, 'almOcultar()')}
+    <select class="veh-btn" onchange="almSel=this.value; almOcultar()"><option value="">${todos}</option>${Object.entries(opciones).map(([k, n]) => `<option value="${k}" ${k === almSel ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
 }
 function almOcultar() {
   const q = almSinTildes(almQ).split(/\s+/).filter(Boolean);
