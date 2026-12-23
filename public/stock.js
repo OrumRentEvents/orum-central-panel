@@ -235,6 +235,7 @@ window.barraTablet = function (area) {
     e.textContent = n;
   }
   var volver = function () { return encodeURIComponent(location.pathname); };
+  if (area !== 'mantenimiento' && window.abrirAveria) boton('btn-averia-barra', '⚠️', 'AVERÍA', 'Avisar', '#c0261e', '#fff', function () { abrirAveria(area); });
   if (area === 'mantenimiento' && window.abrirMisTareas) boton('btn-tareas-barra', '✅', 'TAREAS', 'Las tuyas', '#2e6b4a', '#fff', function () { abrirMisTareas(); });
   if (area !== 'mantenimiento') boton('btn-stock', '📦', 'MATERIAL', 'Coger o pedir', '#c08a2e', '#10213f', function () { abrirStock({ area: area }); });
   var chat = boton('btn-chat-barra', '💬', 'CHAT', 'Mensajes', '#14264a', '#fff', function () { location.href = '/chat?volver=' + volver(); });

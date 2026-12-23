@@ -243,7 +243,7 @@ require('./lib/trabajador').registrar(app, { supabase, requiereLogin, bolsa: bol
 require('./lib/fichaje').registrar(app, { supabase, requiereLogin, bolsa: bolsaModulo, calendario: calendarioModulo, bcrypt, enviarPush: enviarPushUsuarios });
 require('./lib/horarios').registrar(app, { supabase, requiereLogin, bolsa: bolsaModulo, calendario: calendarioModulo });
 // Incidencias: crear, asignar y seguir hasta cerrarla — lib/incidencias.js
-require('./lib/incidencias').registrar(app, { supabase, requiereLogin });
+require('./lib/incidencias').registrar(app, { supabase, requiereLogin, bcrypt });
 // Inventario del almacén y pedidos de material — lib/almacen.js
 require('./lib/almacen').registrar(app, { supabase, requiereLogin, bcrypt, enviarPush: enviarPushUsuarios,
   // facturasArchivos y lecturaFacturas se declaran más abajo: solo se usan al llegar una petición
