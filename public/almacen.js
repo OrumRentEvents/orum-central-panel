@@ -492,3 +492,13 @@ function almBuscable(sel) {
 new MutationObserver(() => {
   document.querySelectorAll('select[id^="alm-al-art-"]:not([data-buscable])').forEach(almBuscable);
 }).observe(document.getElementById('alm-form'), { childList: true, subtree: true });
+
+// La cabecera de la lista se queda fija al bajar
+(function () {
+  const st = document.createElement('style');
+  st.textContent = 'html body #alm-tabla .veh-tabla-wrap{max-height:calc(100vh - 130px); overflow:auto;}' +
+    'html body #alm-tabla .veh-tabla-wrap table{overflow:visible;}' +
+    'html body #alm-tabla .veh-tabla-wrap thead th{position:sticky; top:0; z-index:2; background:#f7f4ee; box-shadow:0 1px 0 #e3ddd0;}' +
+    'html.glass.oscuro body #alm-tabla .veh-tabla-wrap thead th{background:#23211d; box-shadow:0 1px 0 #3a372f;}';
+  document.head.appendChild(st);
+})();
