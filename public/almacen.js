@@ -47,7 +47,7 @@ function pintarAlmacen() {
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
       ${tab('stock', 'Existencias')}${tab('pedidos', 'Pedidos' + (pend ? ' (' + pend + ')' : ''))}${resp ? tab('movimientos', 'Movimientos') : ''}
-      ${resp ? `<span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;"><button class="veh-btn" onclick="abrirStock({ area: almFamilia, modo:'coger', alCerrar: cargarAlmacen })">Coger material</button><button class="veh-btn prim" onclick="abrirStock({ area: almFamilia, modo:'pedir', alCerrar: cargarAlmacen })">Hacer pedido</button><button class="veh-btn" onclick="almFormArticulo(null)">+ Nuevo artículo</button></span>` : ''}
+      ${resp ? `<span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;"><button class="veh-btn" onclick="abrirStock({ area: almFamilia, modo:'coger', alCerrar: cargarAlmacen })">Coger material</button><button class="veh-btn prim" onclick="abrirStock({ area: almFamilia, modo:'pedir', alCerrar: cargarAlmacen })">Hacer pedido</button><button class="veh-btn" onclick="almFormArticulo(null)">+ Nuevo artículo</button><button class="veh-btn" onclick="almDocumentos()">Cargar albarán o factura</button></span>` : ''}
     </div>
     ${almVista === 'stock' ? almFamilias() : ''}
     <div id="alm-form"></div>
@@ -84,6 +84,49 @@ async function almGuardarMov(id, tipo) {
     await vehApi('/api/almacen/movimientos', { method: 'POST', body: { articulo_id: id, tipo, area: almFamilia, cantidad: document.getElementById('alm-m-cantidad').value.trim(), nota: document.getElementById('alm-m-nota').value.trim() } });
     await cargarAlmacen();
   } catch (err) { btn.disabled = false; vehError('alm-m-error', err.message); }
+}
+// Cargar en el stock un albarán o factura ya subidos en Proveedores
+let almDocs = [], almLineas = [];
+const almCajaAlb = html => { const c = document.getElementById('alm-form'); c.innerHTML = `<div class="veh-seccion">${html}</div>`; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+const almCerrarAlb = '<button class="veh-btn" onclick="document.getElementById(\'alm-form\').innerHTML=\'\'">Cerrar</button>';
+const almDocRuta = d => `/api/almacen/documentos/${d.tipo}/${encodeURIComponent(d.id)}`;
+async function almDocumentos() {
+  almCajaAlb('Cargando documentos…');
+  try {
+    almDocs = (await vehApi('/api/almacen/documentos')).documentos;
+    almCajaAlb(`<h3>Albaranes y facturas de Proveedores</h3>
+      <input type="search" placeholder="Buscar proveedor o número…" oninput="almBuscarDoc(this.value)" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px;">
+      ${almDocs.length ? `<div class="veh-tabla-wrap" style="max-height:50vh; overflow:auto;"><table><tbody>${almDocs.map((d, i) => `<tr class="alm-doc"><td>${vehEsc(d.fecha || '—')}</td><td>${d.tipo === 'factura' ? 'Factura' : 'Albarán'}</td><td><b>${vehEsc(d.proveedor)}</b></td><td>${vehEsc(d.numero || '—')}</td><td>${vehEsc(d.concepto || '')}</td><td>${d.cargado ? '✓ Ya cargado' : `<button class="veh-btn mini prim" onclick="almLeerDoc(${i})">Cargar</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p>Todavía no hay documentos. Súbelos en Proveedores y aparecerán aquí.</p>'}<p>${almCerrarAlb}</p>`);
+  } catch (err) { almCajaAlb(vehEsc(err.message) + ' ' + almCerrarAlb); }
+}
+function almBuscarDoc(texto) {
+  const q = almSinTildes(texto).split(/\s+/).filter(Boolean);
+  document.querySelectorAll('.alm-doc').forEach(e => { e.style.display = q.every(p => almSinTildes(e.textContent).includes(p)) ? '' : 'none'; });
+}
+async function almLeerDoc(i) {
+  const d = almDocs[i];
+  almCajaAlb('Leyendo el documento con IA, puede tardar un minuto…');
+  try {
+    const r = await vehApi(almDocRuta(d) + '/lineas');
+    almLineas = r.lineas;
+    const arts = [...almDatos.articulos].sort((x, y) => x.articulo.localeCompare(y.articulo, 'es'));
+    almCajaAlb(`<h3>${vehEsc(d.proveedor)} · ${d.tipo === 'factura' ? 'factura' : 'albarán'} ${vehEsc(d.numero || '')}</h3><p class="veh-sub">Comprueba a qué artículo va cada línea y cuánto se suma. Las líneas en «No cargar» no suman.</p>
+      ${almLineas.some(l => l.ya) || r.relacionado ? `<p style="background:#fdf0d5; padding:8px 10px; border-radius:8px;">⚠ Parte de esto ya entró con ${d.tipo === 'factura' ? 'su albarán' : 'su factura'}: ya está descontado de la columna «Sumar». Revísalo.</p>` : ''}
+      <div class="veh-tabla-wrap"><table><thead><tr><th>En el documento</th><th>En el inventario</th><th>Pone</th><th>Sumar</th><th>Precio sin IVA</th></tr></thead><tbody>${almLineas.map((l, n) => `<tr><td>${vehEsc(l.descripcion)}</td>
+      <td><select id="alm-al-art-${n}" style="max-width:320px;"><option value="">No cargar</option><option value="nuevo">➕ Crear artículo nuevo</option>${arts.map(x => `<option value="${x.id}" ${x.id === l.articulo_id ? 'selected' : ''}>${vehEsc(x.articulo)}</option>`).join('')}</select></td>
+      <td>${vehNum(l.cantidad)}${l.ya ? `<div class="veh-sub">ya entraron ${vehNum(l.ya)}</div>` : ''}</td><td><input id="alm-al-can-${n}" inputmode="decimal" style="width:80px;" value="${l.sumar}"></td><td><input id="alm-al-pre-${n}" inputmode="decimal" style="width:90px;" value="${l.precio || ''}"></td></tr>`).join('')}</tbody></table></div>
+      <div class="veh-error" id="alm-al-error"></div><p><button class="veh-btn prim" id="alm-al-ok" onclick="almCargarDoc(${i})">Meter en el almacén</button> ${almCerrarAlb}</p>`);
+  } catch (err) { almCajaAlb(vehEsc(err.message) + ' ' + almCerrarAlb); }
+}
+async function almCargarDoc(i) {
+  const v = id => document.getElementById(id).value.trim();
+  const lineas = almLineas.map((l, n) => ({ descripcion: l.descripcion, articulo_id: v('alm-al-art-' + n), cantidad: v('alm-al-can-' + n), precio: v('alm-al-pre-' + n) })).filter(l => l.articulo_id);
+  const btn = document.getElementById('alm-al-ok');
+  btn.disabled = true;
+  try {
+    await vehApi(almDocRuta(almDocs[i]) + '/cargar', { method: 'POST', body: { area: almFamilia, lineas } });
+    await cargarAlmacen();
+  } catch (err) { btn.disabled = false; vehError('alm-al-error', err.message); }
 }
 function almFiltrar() {
   document.getElementById('alm-tabla').innerHTML = almTabla();

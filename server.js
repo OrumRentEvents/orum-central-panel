@@ -245,7 +245,13 @@ require('./lib/horarios').registrar(app, { supabase, requiereLogin, bolsa: bolsa
 // Incidencias: crear, asignar y seguir hasta cerrarla — lib/incidencias.js
 require('./lib/incidencias').registrar(app, { supabase, requiereLogin });
 // Inventario del almacén y pedidos de material — lib/almacen.js
-require('./lib/almacen').registrar(app, { supabase, requiereLogin, bcrypt, enviarPush: enviarPushUsuarios });
+require('./lib/almacen').registrar(app, { supabase, requiereLogin, bcrypt, enviarPush: enviarPushUsuarios,
+  // facturasArchivos y lecturaFacturas se declaran más abajo: solo se usan al llegar una petición
+  leerDocumento: async fileId => {
+    const archivo = await facturasArchivos.leer(fileId);
+    if (!archivo) throw new Error('No encuentro el archivo del documento en ORUM Central');
+    return lecturaFacturas.leerLineasAlbaran(archivo);
+  } });
 // Panel de Tareas (dic 2026): tablero tipo Trello de todo el equipo — lib/tareas.js
 require('./lib/tareas').registrar(app, { supabase, requiereLogin });
 // Financiero → Informe semanal (No Confirmados / Resto en PDF guardado) — lib/informeSemanalProyectos.js
