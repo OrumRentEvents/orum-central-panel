@@ -17,6 +17,34 @@
     '.stk-ped{flex:1;overflow:auto;padding:14px}.stk-ped div{border:1px solid #e4dcca;border-radius:12px;padding:12px;margin-bottom:10px;line-height:1.5}' +
     '@media(max-width:700px){.stk-c{flex-direction:column}.stk aside{width:auto;max-height:45%;border-left:0;border-top:1px solid #e4dcca}.stk-g{grid-template-columns:repeat(2,1fr)}}';
   var E, caja, area, alCerrar, modo, cat, datos, carro, otros, pin, error, aviso, enviando;
+  // En las tablets se pide el PIN al entrar, para saber quién es
+  var quien = null, miPin = '', tecleado = '', reloj;
+  var INACTIVO_MS = 2 * 60e3;
+  function olvidar() { quien = null; miPin = ''; tecleado = ''; }
+  function vigilar() {
+    clearTimeout(reloj);
+    reloj = setTimeout(function () { if (caja && quien) { olvidar(); reiniciar(); aviso = ''; pintar(); } }, INACTIVO_MS);
+  }
+  function pintarQuien() {
+    caja.innerHTML = '<header><b>Material · ' + esc(datos.areas[area] || area) + '</b><button data-cerrar>Cerrar</button></header>' +
+      '<div style="flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center">' +
+      (aviso ? '<p style="font-size:22px;color:#2c6a3b;font-weight:700">' + esc(aviso) + '</p>' : '') +
+      '<b style="font-size:28px">Introduce tu PIN</b><p>Para saber quién eres</p><div style="font-size:40px;letter-spacing:12px">' + '●●●●'.slice(0, tecleado.length) + '○○○○'.slice(tecleado.length) + '</div>' +
+      '<div class="stk-teclas" style="width:300px">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function (n) { return n === '' ? '<span></span>' : '<button data-quien="' + n + '">' + n + '</button>'; }).join('') + '</div>' +
+      '<p class="stk-err">' + esc(error) + '</p></div>';
+  }
+  async function identificar() {
+    var probado = tecleado;
+    enviando = true;
+    try {
+      var r = await fetch('/api/almacen/pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: probado }) });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'No se ha podido comprobar');
+      quien = d.persona; miPin = probado; aviso = ''; error = ''; vigilar();
+    } catch (err) { error = err.message; }
+    tecleado = ''; enviando = false;
+    if (caja) pintar();
+  }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var num = function (n) { return String(n).replace('.', ','); };
   var ESTADO = { pendiente: 'Pendiente de aprobar', pedido: 'Pedido, en camino', recibido: 'En el almacén', rechazado: 'No aprobado' };
@@ -42,13 +70,15 @@
   }
   function pintar() {
     if (!datos) { caja.innerHTML = '<header><b>Stock</b><button data-cerrar>Cerrar</button></header><p style="padding:20px">' + esc(error || 'Cargando…') + '</p>'; return; }
+    if (!datos.responsable && !quien) return pintarQuien();
+    var hola = quien ? ' · ' + esc(quien) : '';
     // Al entrar, solo las dos cosas que se pueden hacer, bien grandes
     if (modo === 'inicio') {
       var grande = function (id, icono, titulo, texto, fondo) {
         return '<button data-modo="' + id + '" style="flex:1;max-width:420px;min-height:260px;border-radius:24px;border:3px solid #14264a;background:' + fondo + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px">' +
           '<span style="font-size:80px;line-height:1">' + icono + '</span><b style="font-size:34px">' + titulo + '</b><span style="font-size:18px">' + texto + '</span></button>';
       };
-      caja.innerHTML = '<header><b>Stock · ' + esc(datos.areas[area] || area) + '</b><button data-cerrar>Cerrar</button></header>' +
+      caja.innerHTML = '<header><b>Stock · ' + esc(datos.areas[area] || area) + hola + '</b><button data-cerrar>Cerrar</button></header>' +
         '<div style="flex:1;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center;padding:24px">' +
         grande('coger', '📤', 'COJO', 'Me llevo material', '#f6f2e8') + grande('pedir', '🛒', 'PIDO', 'Falta material', '#f5dfae') + '</div>';
       return;
@@ -75,7 +105,7 @@
         '<button class="ok" data-enviar' + (lista ? '' : ' disabled') + '>' + (modo === 'coger' ? 'Confirmar' : 'Enviar pedido') + '</button></aside></div>';
     }
     var scroll = caja.querySelector('.stk-g'), y = scroll ? scroll.scrollTop : 0;
-    caja.innerHTML = '<header><b>Stock · ' + esc(datos.areas[area] || area) + '</b>' + tab('coger', 'Cojo material') + tab('pedir', 'Pido material') + tab('pedidos', 'Pedidos') + '<button data-cerrar>Cerrar</button></header>' +
+    caja.innerHTML = '<header><b>Stock · ' + esc(datos.areas[area] || area) + hola + '</b>' + tab('coger', 'Cojo material') + tab('pedir', 'Pido material') + tab('pedidos', 'Pedidos') + '<button data-cerrar>Cerrar</button></header>' +
       (aviso ? '<div style="padding:12px 16px;background:#e4f2e7;font-weight:700">' + esc(aviso) + '</div>' : '') +
       (modo !== 'pedidos' && cats.length > 1 ? '<header>' + [''].concat(cats).map(function (c) { return '<button data-cat="' + esc(c) + '" class="' + (cat === c ? 'on' : '') + '">' + esc(c || 'Todo') + '</button>'; }).join('') + '</header>' : '') +
       '<header><input type="search" data-buscar placeholder="Buscar…" value="' + esc(busca) + '" style="flex:1;font-size:18px;padding:10px 12px;border-radius:8px;border:1px solid #ccc;text-align:left"></header>' +
@@ -101,11 +131,14 @@
     enviando = true;
     var lineas = elegidos().map(function (a) { return { articulo_id: a.id, cantidad: carro[a.id] }; }).concat(modo === 'pedir' ? otros : []);
     try {
-      var r = await fetch(modo === 'coger' ? '/api/almacen/coger' : '/api/almacen/pedidos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ area: area, lineas: lineas, pin: pin || '' }) });
+      var r = await fetch(modo === 'coger' ? '/api/almacen/coger' : '/api/almacen/pedidos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ area: area, lineas: lineas, pin: miPin || pin || '' }) });
       var d = await r.json();
       if (!r.ok) throw new Error(d.error || 'No se ha podido guardar');
       aviso = modo === 'coger' ? '✓ Apuntado. Gracias, ' + d.persona + '.' : '✓ Pedido enviado, ' + d.persona + '. Queda pendiente de aprobar.';
       reiniciar();
+      // Apuntado: la tablet vuelve a preguntar quién es
+      var deTablet = !datos.responsable;
+      if (deTablet) olvidar();
       await cargar();
       var mio = aviso;
       setTimeout(function () { if (aviso === mio && caja) { aviso = ''; pintar(); } }, 8000);
@@ -123,6 +156,14 @@
     if (!b || enviando) return;
     var d = b.dataset;
     if ('cerrar' in d) return cerrar();
+    if (quien) vigilar();
+    if (d.quien !== undefined) {
+      error = ''; aviso = '';
+      if (d.quien === '⌫') tecleado = tecleado.slice(0, -1); else if (tecleado.length < 4) tecleado += d.quien;
+      pintar();
+      if (tecleado.length === 4) identificar();
+      return;
+    }
     if (d.tecla) {
       error = '';
       if (d.tecla === 'x') pin = null; else if (d.tecla === 'b') pin = pin.slice(0, -1); else if (pin.length < 4) pin += d.tecla;
@@ -142,7 +183,7 @@
       var t = caja.querySelector('#stk-otro').value.trim();
       if (t) otros.push({ texto: t, cantidad: 1 });
     } else if (d.quitar) otros.splice(Number(d.quitar), 1);
-    else if ('enviar' in d) { error = ''; if (datos.responsable) { enviar(); return; } pin = ''; }
+    else if ('enviar' in d) { error = ''; enviar(); return; }
     pintar();
   }
   function escribir(e) {
@@ -160,7 +201,7 @@
     if (caja) return;
     if (!E) { E = document.createElement('style'); E.textContent = CSS; document.head.appendChild(E); }
     area = (op && op.area) || 'office'; modo = (op && op.modo) || 'inicio'; alCerrar = op && op.alCerrar;
-    cat = ''; aviso = ''; datos = null; enviando = false; reiniciar();
+    cat = ''; aviso = ''; datos = null; enviando = false; reiniciar(); olvidar();
     caja = document.createElement('div');
     caja.className = 'stk';
     caja.addEventListener('click', pulsar);

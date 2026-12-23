@@ -232,7 +232,7 @@ function almPedidos(estado) {
       <td>${vehEsc(l.nombre)}${l.articulo_id ? '' : ' <span class="veh-sub">(no está en la lista)</span>'}</td><td>${vehEsc(l.proveedor || '—')}</td><td style="text-align:right;">${vehNum(l.cantidad)} ${vehEsc(l.unidad)}</td><td style="text-align:right;">${vehNum(l.recibido)}</td>
       ${resp && p.estado === 'pedido' ? `<td><input class="alm-llega-${p.id}" data-linea="${l.id}" inputmode="decimal" style="width:80px;" value="${Math.max(0, l.cantidad - l.recibido)}"></td>` : ''}</tr>`).join('')}</tbody></table>
     ${p.tiene_albaran ? `<p><button class="veh-btn mini" onclick="almAlbaran(${p.id})">Ver albarán</button></p>` : ''}
-    ${resp && p.estado === 'pendiente' ? `<div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" onclick="almAccion(${p.id}, 'pedir')">Aprobado y pedido al proveedor</button><button class="veh-btn peligro" onclick="almAccion(${p.id}, 'rechazar')">Rechazar</button></div>` : ''}
+    ${resp && p.estado === 'pendiente' ? `<div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" onclick="almAccion(${p.id}, 'pedir')">Aprobado y pedido al proveedor</button><button class="veh-btn peligro" onclick="almAccion(${p.id}, 'rechazar')">Rechazar</button><button class="veh-btn" onclick="almBorrarPedido(${p.id})">🗑 Anular (borrar)</button></div>` : ''}
     ${resp && p.estado === 'pedido' ? `<div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px; font-size:12.5px;">
       <label>Foto o PDF del albarán <input type="file" id="alm-alb-${p.id}" accept="image/jpeg,image/png,application/pdf"></label>
       <label><input type="checkbox" id="alm-ok-${p.id}"> Albarán comprobado</label>
@@ -244,6 +244,11 @@ function almPedidos(estado) {
 async function almAccion(id, accion) {
   if (accion === 'rechazar' && !confirm('¿Rechazar este pedido?')) return;
   try { await vehApi('/api/almacen/pedidos/' + id + '/' + accion, { method: 'POST', body: {} }); await cargarAlmacen(); }
+  catch (err) { vehError('alm-err-' + id, err.message); }
+}
+async function almBorrarPedido(id) {
+  if (!confirm('¿Borrar este pedido? No se puede recuperar.')) return;
+  try { await vehApi('/api/almacen/pedidos/' + id, { method: 'DELETE' }); await cargarAlmacen(); }
   catch (err) { vehError('alm-err-' + id, err.message); }
 }
 async function almRecibir(id) {
