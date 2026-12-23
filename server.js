@@ -253,7 +253,7 @@ require('./lib/almacen').registrar(app, { supabase, requiereLogin, bcrypt, envia
     return lecturaFacturas.leerLineasAlbaran(archivo);
   } });
 // Panel de Tareas (dic 2026): tablero tipo Trello de todo el equipo — lib/tareas.js
-require('./lib/tareas').registrar(app, { supabase, requiereLogin });
+require('./lib/tareas').registrar(app, { supabase, requiereLogin, bcrypt });
 // Financiero → Informe semanal (No Confirmados / Resto en PDF guardado) — lib/informeSemanalProyectos.js
 require('./lib/informeSemanalProyectos').registrarRutas(app, { supabase, requiereLogin });
 
