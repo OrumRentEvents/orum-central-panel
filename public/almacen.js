@@ -27,6 +27,7 @@ function almFamilias() {
 }
 function almElegir(id) {
   almFamilia = id;
+  almQ = ''; almCat = '';
   if (id === 'vehiculos') almVista = 'stock';
   pintarAlmacen();
 }
@@ -39,7 +40,7 @@ function pintarAlmacen() {
     return;
   }
   const pend = d.pedidos.filter(p => p.estado === 'pendiente').length, camino = d.pedidos.filter(p => p.estado === 'pedido').length;
-  const tab = (id, t) => `<button class="veh-btn${almVista === id ? ' prim' : ''}" onclick="almVista='${id}'; cargarAlmacen()">${t}</button>`;
+  const tab = (id, t) => `<button class="veh-btn${almVista === id ? ' prim' : ''}" onclick="almVista='${id}'; almQ=''; almSel=''; cargarAlmacen()">${t}</button>`;
   document.getElementById('content-body').innerHTML = `
     <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem;">
       ${kpiCard('Artículos', almDeFamilia().length)}${kpiCard('Para reponer', almDeFamilia().filter(a => a.estado !== 'ok').length)}${kpiCard('Por aprobar', pend)}${kpiCard('En camino', camino)}
@@ -50,23 +51,55 @@ function pintarAlmacen() {
     </div>
     ${almVista === 'stock' ? almFamilias() : ''}
     <div id="alm-form"></div>
-    ${almVista === 'pedidos' ? almPedidos() : almVista === 'movimientos' ? almMovimientos() : almStock()}`;
+    ${almVista === 'pedidos' ? almBarra('Buscar artículo, persona, proveedor…', 'Todos los estados', ALM_PEDIDO) + almPedidos() : almVista === 'movimientos' ? almBarra('Buscar artículo, persona, zona…', 'Todos los movimientos', ALM_MOV) + almMovimientos() : almStock()}`;
+  if (almVista !== 'stock') almOcultar();
 }
 
+// Buscador y filtro de la tabla: solo se repinta la tabla, para no perder el cursor
+let almQ = '', almCat = '';
+const almSinTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function almStock() {
-  const l = almDeFamilia();
+  const cats = [...new Set(almDeFamilia().map(a => a.categoria))].sort((x, y) => x.localeCompare(y, 'es'));
+  if (!cats.includes(almCat)) almCat = '';
+  return `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+    <input type="search" placeholder="Buscar artículo, referencia, proveedor…" value="${vehEsc(almQ)}" oninput="almQ=this.value; almFiltrar()" style="flex:1; min-width:220px; padding:8px 10px; border:1px solid var(--border); border-radius:8px;">
+    <select onchange="almCat=this.value; almFiltrar()" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px;"><option value="">Todas las categorías</option>${cats.map(c => `<option value="${vehEsc(c)}" ${c === almCat ? 'selected' : ''}>${vehEsc(c)}</option>`).join('')}</select>
+  </div><div id="alm-tabla">${almTabla()}</div>`;
+}
+function almFiltrar() {
+  document.getElementById('alm-tabla').innerHTML = almTabla();
+}
+function almTabla() {
+  const q = almSinTildes(almQ).split(/\s+/).filter(Boolean);
+  const l = almDeFamilia().filter(a => (!almCat || a.categoria === almCat)
+    && q.every(p => almSinTildes([a.articulo, a.categoria, a.referencia, a.ubicacion, a.proveedor].join(' ')).includes(p)));
   return `<div class="veh-seccion veh-tabla-wrap">${l.length ? `<table><thead><tr><th></th><th>Artículo</th><th>Categoría</th><th>Ubicación</th><th>Proveedor</th><th style="text-align:right;">Mín.</th><th style="text-align:right;">Cantidad</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(a => `<tr>
     <td>${a.foto ? `<img src="${vehEsc(a.foto)}" alt="" style="width:44px; height:44px; object-fit:contain;">` : ''}</td>
     <td><a href="#" onclick="abrirFicha('almacen', ${a.id}); return false;"><b>${vehEsc(a.articulo)}</b></a></td><td>${vehEsc(a.categoria)}</td><td>${vehEsc(a.ubicacion || '—')}</td><td>${vehEsc(a.proveedor || '—')}</td>
     <td style="text-align:right;">${vehNum(a.minimo)}</td><td style="text-align:right; white-space:nowrap;"><b>${vehNum(a.stock)}</b> ${vehEsc(a.unidad)}${a.en_camino ? `<div class="veh-sub">En camino: ${vehNum(a.en_camino)}</div>` : ''}</td>
     <td><span class="veh-dot" style="background:${ALM_ESTADO[a.estado][1]};"></span>${ALM_ESTADO[a.estado][0]}</td>
     <td>${almDatos.responsable ? `<button class="veh-btn mini" onclick="almFormArticulo(${a.id})">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table>`
-    : '<p style="margin:0; font-size:12.5px; color:var(--text-muted);">Todavía no hay artículos en esta familia. Añádelos con «+ Nuevo artículo».</p>'}</div>`;
+    : '<p style="margin:0; font-size:12.5px; color:var(--text-muted);">' + (almDeFamilia().length ? 'Ningún artículo coincide con la búsqueda.' : 'Todavía no hay artículos en esta familia. Añádelos con «+ Nuevo artículo».') + '</p>'}</div>`;
 }
 
+// Buscador y filtro de Pedidos y Movimientos: esconde las filas que no coinciden
+const ALM_MOV = { entrada: 'Entrada', uso: 'Cogido', ajuste: 'Recuento' };
+let almSel = '';
+function almBarra(texto, todos, opciones) {
+  return `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+    <input type="search" placeholder="${texto}" value="${vehEsc(almQ)}" oninput="almQ=this.value; almOcultar()" style="flex:1; min-width:220px; padding:8px 10px; border:1px solid var(--border); border-radius:8px;">
+    <select onchange="almSel=this.value; almOcultar()" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px;"><option value="">${todos}</option>${Object.entries(opciones).map(([k, n]) => `<option value="${k}" ${k === almSel ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
+}
+function almOcultar() {
+  const q = almSinTildes(almQ).split(/\s+/).filter(Boolean);
+  document.querySelectorAll('.alm-f').forEach(e => {
+    const t = almSinTildes(e.textContent);
+    e.style.display = (!almSel || e.dataset.f === almSel) && q.every(p => t.includes(p)) ? '' : 'none';
+  });
+}
 function almPedidos() {
   const resp = almDatos.responsable;
-  return almDatos.pedidos.map(p => `<div class="veh-seccion"><h3>${ALM_PEDIDO[p.estado]} · ${vehEsc(almDatos.areas[p.area] || p.area)}</h3>
+  return almDatos.pedidos.map(p => `<div class="veh-seccion alm-f" data-f="${p.estado}"><h3>${ALM_PEDIDO[p.estado]} · ${vehEsc(almDatos.areas[p.area] || p.area)}</h3>
     <div class="veh-sub">Pedido nº ${p.id} de ${vehEsc(p.solicitado_por)}, ${new Date(p.creado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}${p.pedido_por ? ' · aprobado por ' + vehEsc(p.pedido_por) : ''}${p.cerrado_por ? ' · cerrado por ' + vehEsc(p.cerrado_por) : ''}</div>
     <table><thead><tr><th>Artículo</th><th>Proveedor</th><th style="text-align:right;">Pedido</th><th style="text-align:right;">Recibido</th>${resp && p.estado === 'pedido' ? '<th>Llega ahora</th>' : ''}</tr></thead><tbody>${p.lineas.map(l => `<tr>
       <td>${vehEsc(l.nombre)}${l.articulo_id ? '' : ' <span class="veh-sub">(no está en la lista)</span>'}</td><td>${vehEsc(l.proveedor || '—')}</td><td style="text-align:right;">${vehNum(l.cantidad)} ${vehEsc(l.unidad)}</td><td style="text-align:right;">${vehNum(l.recibido)}</td>
@@ -105,9 +138,8 @@ async function almAlbaran(id) {
 }
 
 function almMovimientos() {
-  const tipo = { entrada: 'Entrada', uso: 'Cogido', ajuste: 'Recuento' };
-  return `<div class="veh-seccion veh-tabla-wrap"><table><thead><tr><th>Fecha</th><th>Artículo</th><th>Movimiento</th><th style="text-align:right;">Cantidad</th><th>Quién</th><th>Zona</th><th></th></tr></thead><tbody>${almMovs.map(m => `<tr style="${m.anulado_en ? 'opacity:.5; text-decoration:line-through;' : ''}">
-    <td>${new Date(m.creado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${vehEsc(m.articulo)}</td><td>${tipo[m.tipo]}</td><td style="text-align:right;">${vehNum(Number(m.cantidad))}</td><td>${vehEsc(m.persona || '')}</td><td>${vehEsc(almDatos.areas[m.area] || m.area || '')}</td>
+  return `<div class="veh-seccion veh-tabla-wrap"><table><thead><tr><th>Fecha</th><th>Artículo</th><th>Movimiento</th><th style="text-align:right;">Cantidad</th><th>Quién</th><th>Zona</th><th></th></tr></thead><tbody>${almMovs.map(m => `<tr class="alm-f" data-f="${m.tipo}" style="${m.anulado_en ? 'opacity:.5; text-decoration:line-through;' : ''}">
+    <td>${new Date(m.creado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${vehEsc(m.articulo)}</td><td>${ALM_MOV[m.tipo]}</td><td style="text-align:right;">${vehNum(Number(m.cantidad))}</td><td>${vehEsc(m.persona || '')}</td><td>${vehEsc(almDatos.areas[m.area] || m.area || '')}</td>
     <td>${m.anulado_en || m.pedido_id ? '' : `<button class="veh-btn mini" onclick="almAnular(${m.id})">Anular</button>`}</td></tr>`).join('')}</tbody></table><div class="veh-error" id="alm-err-mov"></div></div>`;
 }
 async function almAnular(id) {

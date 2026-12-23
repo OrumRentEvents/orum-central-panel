@@ -26,7 +26,8 @@
     if (!r.ok) throw new Error(d.error || 'No se ha podido cargar');
     datos = d;
   }
-  function reiniciar() { carro = {}; otros = []; pin = null; error = ''; }
+  var busca = '';
+  function reiniciar() { carro = {}; otros = []; pin = null; error = ''; busca = ''; }
   var articulos = function () { return datos.articulos.filter(function (a) { return a.areas.indexOf(area) !== -1; }); };
   var elegidos = function () { return articulos().filter(function (a) { return carro[a.id]; }); };
 
@@ -65,10 +66,22 @@
     caja.innerHTML = '<header><b>Stock · ' + esc(datos.areas[area] || area) + '</b>' + tab('coger', 'Cojo material') + tab('pedir', 'Pido material') + tab('pedidos', 'Pedidos') + '<button data-cerrar>Cerrar</button></header>' +
       (aviso ? '<div style="padding:12px 16px;background:#e4f2e7;font-weight:700">' + esc(aviso) + '</div>' : '') +
       (modo !== 'pedidos' && cats.length > 1 ? '<header>' + [''].concat(cats).map(function (c) { return '<button data-cat="' + esc(c) + '" class="' + (cat === c ? 'on' : '') + '">' + esc(c || 'Todo') + '</button>'; }).join('') + '</header>' : '') +
+      '<header><input type="search" data-buscar placeholder="Buscar…" value="' + esc(busca) + '" style="flex:1;font-size:18px;padding:10px 12px;border-radius:8px;border:1px solid #ccc;text-align:left"></header>' +
       cuerpo +
       (pin === null ? '' : '<div class="stk-v"><div class="stk-pin"><b>Marca tu PIN</b><div style="font-size:34px;letter-spacing:8px;min-height:44px">' + '●'.repeat(pin.length) + '</div><div class="stk-err">' + esc(error) + '</div>' +
         '<div class="stk-teclas">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'x', '0', 'b'].map(function (k) { return '<button data-tecla="' + k + '">' + (k === 'x' ? 'Cancelar' : k === 'b' ? '⌫' : k) + '</button>'; }).join('') + '</div></div></div>');
     var nuevo = caja.querySelector('.stk-g'); if (nuevo) nuevo.scrollTop = y;
+    ocultar();
+  }
+
+  // Esconde lo que no coincide con el buscador (sin repintar, para no perder el teclado)
+  function sinTildes(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function ocultar() {
+    var q = sinTildes(busca).split(/\s+/).filter(Boolean);
+    caja.querySelectorAll('.stk-p, .stk-ped > div').forEach(function (e) {
+      var t = sinTildes(e.textContent);
+      e.style.display = q.every(function (p) { return t.indexOf(p) !== -1; }) ? '' : 'none';
+    });
   }
 
   async function enviar() {
@@ -121,6 +134,7 @@
     pintar();
   }
   function escribir(e) {
+    if ('buscar' in e.target.dataset) { busca = e.target.value; ocultar(); return; }
     var id = e.target.dataset.cant;
     if (!id) return;
     var n = Number(e.target.value.replace(',', '.'));
@@ -140,6 +154,7 @@
     caja.addEventListener('click', pulsar);
     // «change» y no «input»: repintar mientras se escribe quitaría el foco
     caja.addEventListener('change', escribir);
+    caja.addEventListener('input', function (e) { if ('buscar' in e.target.dataset) escribir(e); });
     document.body.appendChild(caja);
     pintar();
     cargar().then(function () { if (caja) pintar(); }, function (err) { error = err.message; if (caja) pintar(); });
