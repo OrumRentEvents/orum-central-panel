@@ -205,14 +205,48 @@
   }, true);
 })();
 
-// Botón grande para las tablets (Office, Lavandería y Mantenimiento), siempre a la vista
-window.botonStockGrande = function (area) {
-  if (document.getElementById('btn-stock')) return;
-  var b = document.createElement('button');
-  b.id = 'btn-stock'; b.type = 'button';
-  b.innerHTML = '<span style="font-size:34px;line-height:1">📦</span><span style="text-align:left;line-height:1.2"><b style="display:block;font-size:24px">MATERIAL</b><span style="font-size:14px">Coger o pedir material</span></span>';
-  b.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:14px;padding:16px 26px;border:3px solid #fff;border-radius:18px;background:#c08a2e;color:#10213f;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:system-ui,sans-serif';
-  b.onclick = function () { abrirStock({ area: area }); };
-  document.body.appendChild(b);
-  document.body.style.paddingBottom = '120px';
+// Barra de abajo de las tablets (Office, Lavandería y Mantenimiento): tres
+// botones grandes, MATERIAL, CHAT y AVISOS, que no tapan la preparación.
+// Sustituye al botón «Chat» de la cabecera y al enlace de avisos.
+window.barraTablet = function (area) {
+  if (document.getElementById('barra-tablet')) return;
+  var st = document.createElement('style');
+  st.textContent = 'body.con-barra{padding-bottom:124px}body.con-barra .chat-btn,body.con-barra .av-todos{display:none!important}' +
+    'html body #barra-tablet{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:12px;padding:14px;background:#fff;border-top:1px solid #e6e3da;font-family:system-ui,sans-serif}' +
+    'html body #barra-tablet button{flex:1;position:relative;display:flex;align-items:center;justify-content:center;gap:14px;min-height:88px;padding:10px;border:0;border-radius:18px;cursor:pointer;text-align:left;font-family:inherit}' +
+    'html body #barra-tablet i{font-size:38px;font-style:normal;line-height:1}html body #barra-tablet b{display:block;font-size:24px}html body #barra-tablet small{font-size:14px}' +
+    'html body #barra-tablet em{position:absolute;top:-8px;right:-4px;min-width:34px;height:34px;border-radius:20px;background:#c0261e;color:#fff;font:700 18px/34px system-ui;font-style:normal;text-align:center;padding:0 4px}' +
+    '@media(max-width:700px){html body #barra-tablet small,html body #barra-tablet i{display:none}html body #barra-tablet b{font-size:17px}}';
+  document.head.appendChild(st);
+  var barra = document.createElement('nav');
+  barra.id = 'barra-tablet';
+  function boton(id, icono, titulo, sub, fondo, color, alPulsar) {
+    var b = document.createElement('button');
+    b.id = id; b.type = 'button'; b.style.background = fondo; b.style.color = color;
+    b.innerHTML = '<i>' + icono + '</i><span><b>' + titulo + '</b><small>' + sub + '</small></span>';
+    b.onclick = alPulsar;
+    barra.appendChild(b);
+    return b;
+  }
+  function numero(b, n) {
+    var e = b.querySelector('em');
+    if (!n) { if (e) e.remove(); return; }
+    if (!e) { e = document.createElement('em'); b.appendChild(e); }
+    e.textContent = n;
+  }
+  var volver = function () { return encodeURIComponent(location.pathname); };
+  boton('btn-stock', '📦', 'MATERIAL', 'Coger o pedir', '#c08a2e', '#10213f', function () { abrirStock({ area: area }); });
+  var chat = boton('btn-chat-barra', '💬', 'CHAT', 'Mensajes', '#14264a', '#fff', function () { location.href = '/chat?volver=' + volver(); });
+  var avisos = boton('btn-avisos-barra', '🔔', 'AVISOS', 'Cambios en proyectos', '#f3ead9', '#10213f', function () { location.href = '/avisos?vista=todos&volver=' + volver(); });
+  chat.style.display = 'none';
+  document.body.appendChild(barra);
+  document.body.classList.add('con-barra');
+  function actualizar() {
+    if (document.hidden) return;
+    if (window.chatSinLeer) window.chatSinLeer().then(function (n) { chat.style.display = n === null ? 'none' : ''; numero(chat, n); });
+    fetch('/api/avisos?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) numero(avisos, d.sin_ver); }).catch(function () {});
+  }
+  actualizar();
+  setInterval(actualizar, 30000);
+  document.addEventListener('visibilitychange', actualizar);
 };

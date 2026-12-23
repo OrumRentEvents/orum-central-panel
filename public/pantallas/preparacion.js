@@ -1058,8 +1058,8 @@ function entrarConSesion(u) {
   var tablet = ROLES_TABLET.indexOf(u.rol) !== -1;
   document.getElementById('btn-inicio').style.display = tablet || EMBEBIDO ? 'none' : '';
   document.getElementById('btn-salir').style.display = tablet && !EMBEBIDO ? '' : 'none';
-  // Stock (public/stock.js): en las tablets, botón grande de su zona; en el panel, uno pequeño.
-  if (tablet && !EMBEBIDO && window.botonStockGrande) botonStockGrande(tabs[0]);
+  // Stock (public/stock.js): en las tablets, barra de abajo (material, chat, avisos); en el panel, uno pequeño.
+  if (tablet && !EMBEBIDO && window.barraTablet) barraTablet(tabs[0]);
   else if (window.abrirStock && !document.getElementById('btn-stock')) {
     var bs = document.createElement('button');
     bs.className = 'btn-recargar'; bs.id = 'btn-stock'; bs.textContent = 'Stock';
