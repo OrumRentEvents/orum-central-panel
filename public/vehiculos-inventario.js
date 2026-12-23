@@ -28,6 +28,7 @@ async function cargarInventarioVehiculos() {
 }
 
 function pintarInventario() {
+  almCerrarVentanas();
   const todos = invDatos.articulos.filter(a => a.activo !== false);
   const cats = [...new Set(todos.map(a => a.categoria))].sort((a, b) => a.localeCompare(b, 'es'));
   const pedir = todos.filter(a => a.estado !== 'ok'), revisar = todos.filter(a => a.revisar);
@@ -48,7 +49,6 @@ function pintarInventario() {
       ${invSolo === 'reponer' && pedir.length ? '<button class="veh-btn" id="inv-copiar" onclick="invCopiarPedido()">Copiar lista</button>' : ''}
       ${invPuede() ? '<button class="veh-btn prim" style="margin-left:auto;" onclick="invFormArticulo(null)">+ Nuevo artículo</button>' : ''}
     </div>
-    <div id="inv-form"></div>
     <div class="veh-seccion veh-tabla-wrap" id="inv-lista">
       ${lista.length ? `<table><thead><tr><th></th><th>Artículo</th><th>Categoría</th><th>Sirve a</th><th>Ubicación</th><th style="text-align:right;">Mín.</th><th style="text-align:center;">Cantidad</th><th>Estado</th><th></th></tr></thead>
         <tbody>${lista.map(invFila).join('')}</tbody></table>` : '<p style="margin:0; font-size:12.5px; color:var(--text-muted);">No hay artículos con este filtro.</p>'}

@@ -65,6 +65,7 @@ function almElegir(id) {
 }
 
 function pintarAlmacen() {
+  almCerrarVentanas();
   const d = almDatos, resp = d.responsable;
   if (almFamilia === 'vehiculos') {
     document.getElementById('content-body').innerHTML = '<div id="inv-cont"></div>';
@@ -77,7 +78,6 @@ function pintarAlmacen() {
       ${almCifra('Artículos', almDeFamilia().length, "almDetalle('articulos')")}${almCifra('Para reponer', almDeFamilia().filter(a => a.estado !== 'ok').length, "almDetalle('reponer')")}${almCifra('Por aprobar', pend, "almDetalle('aprobar')")}${almCifra('En camino', camino, "almDetalle('camino')")}
     </div>
     ${almFamilias()}
-    <div id="alm-form"></div>
     ${almVista === 'pedidos' ? almBarra('Buscar pedido...', 'Todos los estados', ALM_PEDIDO) + almPedidos() : almVista === 'movimientos' ? almBarra('Buscar movimiento...', 'Todos', ALM_MOV) + almMovimientos() : almStock()}`;
   if (almVista !== 'stock') almOcultar();
 }
@@ -413,3 +413,18 @@ async function fichaAnular(compraId, origen, id) {
   try { await vehApi('/api/almacen/compras/' + compraId, { method: 'DELETE' }); await fichaCompras(origen, id); }
   catch (err) { vehError('ficha-error', err.message); }
 }
+
+// Los formularios de Inventario (artículo, − y +, albaranes) y los del inventario
+// de vehículos se abren en una ventana encima, sin mover la lista.
+function almCerrarVentanas() {
+  ['alm-form', 'inv-form'].forEach(id => { const c = document.getElementById(id); if (c) c.innerHTML = ''; });
+}
+(function () {
+  // Cuelgan de <body> para ocupar toda la pantalla, no la caja que contiene la lista
+  ['alm-form', 'inv-form'].forEach(id => { const c = document.createElement('div'); c.id = id; document.body.appendChild(c); });
+  const st = document.createElement('style');
+  st.textContent = '#alm-form:not(:empty), #inv-form:not(:empty){position:fixed; inset:0; z-index:900; display:flex; overflow:auto; padding:20px; background:rgba(0,0,0,.45);}' +
+    'html body #alm-form > .veh-seccion, html body #inv-form > .veh-seccion{margin:auto; width:920px; max-width:100%; background:#fff; box-shadow:0 20px 60px rgba(0,0,0,.35);}';
+  document.head.appendChild(st);
+})();
+window.addEventListener('hashchange', almCerrarVentanas);
