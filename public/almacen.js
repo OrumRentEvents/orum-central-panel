@@ -53,9 +53,10 @@ function almDetalle(que) {
     return almPopup(que === 'articulos' ? 'Artículos' : 'Para reponer', ['Artículo', 'Categoría', 'Proveedor', 'Mínimo', 'Hay', 'Estado'],
       l.map(a => [a.articulo, a.categoria, a.proveedor || '—', vehNum(a.minimo), vehNum(a.stock) + ' ' + a.unidad, ALM_ESTADO[a.estado][0]]));
   }
+  // Los pedidos se abren con sus botones para aprobar, rechazar o meter en el almacén
   const estado = que === 'aprobar' ? 'pendiente' : 'pedido';
-  almPopup(que === 'aprobar' ? 'Por aprobar' : 'En camino', ['Pedido', 'Fecha', 'Zona', 'Quién', 'Artículo', 'Proveedor', que === 'aprobar' ? 'Cantidad' : 'Falta por llegar'],
-    almDatos.pedidos.filter(p => p.estado === estado).flatMap(p => p.lineas.map(l => [p.id, new Date(p.creado_en).toLocaleDateString('es-ES'), almDatos.areas[p.area] || p.area, p.solicitado_por, l.nombre, l.proveedor || '—', vehNum(estado === 'pedido' ? Math.max(0, l.cantidad - l.recibido) : l.cantidad) + ' ' + l.unidad])));
+  if (almVista === 'pedidos') { almVista = 'stock'; pintarAlmacen(); }
+  almCajaAlb(`<h3>${que === 'aprobar' ? 'Por aprobar' : 'En camino'}</h3>${almPedidos(estado)}<p>${almCerrarAlb}</p>`);
 }
 function almElegir(id) {
   almFamilia = id;
@@ -223,9 +224,9 @@ function almOcultar() {
     e.style.display = (!almSel || e.dataset.f === almSel) && q.every(p => t.includes(p)) ? '' : 'none';
   });
 }
-function almPedidos() {
+function almPedidos(estado) {
   const resp = almDatos.responsable;
-  return almDatos.pedidos.map(p => `<div class="veh-seccion alm-f" data-f="${p.estado}"><h3>${ALM_PEDIDO[p.estado]} · ${vehEsc(almDatos.areas[p.area] || p.area)}</h3>
+  return almDatos.pedidos.filter(p => !estado || p.estado === estado).map(p => `<div class="veh-seccion alm-f" data-f="${p.estado}"><h3>${ALM_PEDIDO[p.estado]} · ${vehEsc(almDatos.areas[p.area] || p.area)}</h3>
     <div class="veh-sub">Pedido nº ${p.id} de ${vehEsc(p.solicitado_por)}, ${new Date(p.creado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}${p.pedido_por ? ' · aprobado por ' + vehEsc(p.pedido_por) : ''}${p.cerrado_por ? ' · cerrado por ' + vehEsc(p.cerrado_por) : ''}</div>
     <table><thead><tr><th>Artículo</th><th>Proveedor</th><th style="text-align:right;">Pedido</th><th style="text-align:right;">Recibido</th>${resp && p.estado === 'pedido' ? '<th>Llega ahora</th>' : ''}</tr></thead><tbody>${p.lineas.map(l => `<tr>
       <td>${vehEsc(l.nombre)}${l.articulo_id ? '' : ' <span class="veh-sub">(no está en la lista)</span>'}</td><td>${vehEsc(l.proveedor || '—')}</td><td style="text-align:right;">${vehNum(l.cantidad)} ${vehEsc(l.unidad)}</td><td style="text-align:right;">${vehNum(l.recibido)}</td>
@@ -237,7 +238,7 @@ function almPedidos() {
       <label><input type="checkbox" id="alm-ok-${p.id}"> Albarán comprobado</label>
       <label><input type="checkbox" id="alm-cerrar-${p.id}"> Lo que falte ya no va a llegar</label>
       <button class="veh-btn prim" onclick="almRecibir(${p.id})">Meter en el almacén</button></div>` : ''}
-    <div class="veh-error" id="alm-err-${p.id}"></div></div>`).join('') || '<div class="veh-seccion">Todavía no hay pedidos.</div>';
+    <div class="veh-error" id="alm-err-${p.id}"></div></div>`).join('') || '<div class="veh-seccion">' + (estado ? 'No hay ninguno ahora mismo.' : 'Todavía no hay pedidos.') + '</div>';
 }
 
 async function almAccion(id, accion) {
