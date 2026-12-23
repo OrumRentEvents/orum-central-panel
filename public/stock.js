@@ -250,8 +250,23 @@
 // Barra de abajo de las tablets (Office, Lavandería y Mantenimiento): tres
 // botones grandes, MATERIAL, CHAT y AVISOS, que no tapan la preparación.
 // Sustituye al botón «Chat» de la cabecera y al enlace de avisos.
+// La barra se recuerda en el aparato para pintarse nada más abrir, sin esperar al servidor
+var CLAVE_BARRA = 'orum_barra_' + location.pathname;
+var areaBarra = null;
+window.quitarBarraTablet = function () {
+  var b = document.getElementById('barra-tablet');
+  if (b) b.remove();
+  document.body.classList.remove('con-barra');
+  try { localStorage.removeItem(CLAVE_BARRA); } catch (e) {}
+};
 window.barraTablet = function (area) {
-  if (document.getElementById('barra-tablet')) return;
+  areaBarra = area;
+  try { localStorage.setItem(CLAVE_BARRA, area); } catch (e) {}
+  var ya = document.getElementById('barra-tablet');
+  if (ya) {
+    if ((ya.dataset.mant === '1') === (area === 'mantenimiento')) return;
+    ya.remove();
+  }
   var st = document.createElement('style');
   st.textContent = 'body.con-barra{padding-bottom:124px}body.con-barra .chat-btn,body.con-barra .av-todos{display:none!important}' +
     'html body #barra-tablet{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:12px;padding:14px;background:#fff;border-top:1px solid #e6e3da;font-family:system-ui,sans-serif}' +
@@ -262,6 +277,7 @@ window.barraTablet = function (area) {
   document.head.appendChild(st);
   var barra = document.createElement('nav');
   barra.id = 'barra-tablet';
+  barra.dataset.mant = area === 'mantenimiento' ? '1' : '';
   function boton(id, icono, titulo, sub, fondo, color, alPulsar) {
     var b = document.createElement('button');
     b.id = id; b.type = 'button'; b.style.background = fondo; b.style.color = color;
@@ -277,20 +293,24 @@ window.barraTablet = function (area) {
     e.textContent = n;
   }
   var volver = function () { return encodeURIComponent(location.pathname); };
-  if (area !== 'mantenimiento' && window.abrirAveria) boton('btn-averia-barra', '⚠️', 'AVERÍA', 'Avisar', '#c0261e', '#fff', function () { abrirAveria(area); });
+  if (area !== 'mantenimiento' && window.abrirAveria) boton('btn-averia-barra', '⚠️', 'AVERÍA', 'Avisar', '#c0261e', '#fff', function () { abrirAveria(areaBarra); });
   if (area === 'mantenimiento' && window.abrirMisTareas) boton('btn-tareas-barra', '✅', 'TAREAS', 'Las tuyas', '#2e6b4a', '#fff', function () { abrirMisTareas(); });
-  if (area !== 'mantenimiento') boton('btn-stock', '📦', 'MATERIAL', 'Coger o pedir', '#c08a2e', '#10213f', function () { abrirStock({ area: area }); });
+  if (area !== 'mantenimiento') boton('btn-stock', '📦', 'MATERIAL', 'Coger o pedir', '#c08a2e', '#10213f', function () { abrirStock({ area: areaBarra }); });
   var chat = boton('btn-chat-barra', '💬', 'CHAT', 'Mensajes', '#14264a', '#fff', function () { location.href = '/chat?volver=' + volver(); });
   var avisos = boton('btn-avisos-barra', '🔔', 'AVISOS', 'Cambios en proyectos', '#f3ead9', '#10213f', function () { location.href = '/avisos?vista=todos&volver=' + volver(); });
-  chat.style.display = 'none';
   document.body.appendChild(barra);
   document.body.classList.add('con-barra');
   function actualizar() {
     if (document.hidden) return;
-    if (window.chatSinLeer) window.chatSinLeer().then(function (n) { chat.style.display = n === null ? 'none' : ''; numero(chat, n); });
+    if (window.chatSinLeer) window.chatSinLeer().then(function (n) { numero(chat, n); });
     fetch('/api/avisos?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) numero(avisos, d.sin_ver); }).catch(function () {});
   }
   actualizar();
   setInterval(actualizar, 30000);
   document.addEventListener('visibilitychange', actualizar);
 };
+(function () {
+  var area = null;
+  try { area = localStorage.getItem(CLAVE_BARRA); } catch (e) {}
+  if (area && /^\/(preparacion|mantenimiento)$/.test(location.pathname) && !/[?&]embebido=1/.test(location.search)) window.barraTablet(area);
+})();

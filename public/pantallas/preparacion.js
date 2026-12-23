@@ -176,6 +176,7 @@ document.addEventListener('click', function(e) { if (e.target.closest('[data-av-
 
 function cambiarTab(tab) {
   tabActiva = tab;
+  ponerBarra();
   subtabActiva = 'Por proyecto';
   filtroTexto = '';
   var b = document.getElementById('buscador');
@@ -186,6 +187,7 @@ function cambiarTab(tab) {
 }
 
 function cargarDatos(tab) {
+  ponerBarra();
   document.getElementById('app-body').innerHTML = '<div class="loading">Cargando...</div>';
   document.getElementById('buscador-wrap').style.display = 'none';
   var primera = !Object.keys(datosCache).length;
@@ -1049,6 +1051,10 @@ initKeypad();
 // Dentro del panel de escritorio (Logística → Preparación) va en un iframe con ?embebido=1
 var PARAMS = PARAMS_PANTALLA;
 var EMBEBIDO = PARAMS.get('embebido') === '1';
+function ponerBarra() {
+  if (EMBEBIDO || !window.barraTablet) return;
+  if (tabActiva === 'office' || tabActiva === 'lavanderia') barraTablet(tabActiva); else quitarBarraTablet();
+}
 function entrarConSesion(u) {
   var tabs = TABS_POR_ROL[u.rol] || ['almacen', 'lavanderia', 'office'];
   perfilActivo = { sesion: true, rol: u.rol, usuario: u.usuario, nombre: tabs.length === 1 ? TAB_NOMBRES[tabs[0]] : 'Preparación', tabs: tabs };
@@ -1059,8 +1065,9 @@ function entrarConSesion(u) {
   document.getElementById('btn-inicio').style.display = tablet || EMBEBIDO ? 'none' : '';
   document.getElementById('btn-salir').style.display = tablet && !EMBEBIDO ? '' : 'none';
   // Stock (public/stock.js): en las tablets, barra de abajo (material, chat, avisos); en el panel, uno pequeño.
-  if (tablet && !EMBEBIDO && window.barraTablet) barraTablet(tabs[0]);
-  else if (window.abrirStock && !document.getElementById('btn-stock')) {
+  // La barra de abajo sale en las tablets y en cualquier usuario que esté viendo Office o Lavandería
+  ponerBarra();
+  if (!(tablet && !EMBEBIDO) && window.abrirStock && !document.getElementById('btn-stock')) {
     var bs = document.createElement('button');
     bs.className = 'btn-recargar'; bs.id = 'btn-stock'; bs.textContent = 'Stock';
     bs.style.fontWeight = '700';
@@ -1092,7 +1099,7 @@ function entrarConSesion(u) {
   construirTabs();
   cargarDatos(tabActiva);
 }
-function sinSesion() { document.getElementById('pin-screen').style.display = 'flex'; }
+function sinSesion() { if (window.quitarBarraTablet) quitarBarraTablet(); document.getElementById('pin-screen').style.display = 'flex'; }
 document.getElementById('btn-inicio').addEventListener('click', function() { location.href = '/movil'; });
 document.getElementById('btn-salir').addEventListener('click', function() {
   if (!confirm('¿Salir? Habrá que volver a teclear el PIN en esta tablet.')) return;
