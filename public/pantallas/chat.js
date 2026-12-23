@@ -9,6 +9,7 @@ ORUMPantallas.definir("chat", "<div class=\"cab\">\n  <div class=\"cab-top\">\n 
 // de WhatsApp, 👍 «entendido» con quién lo ha dado, responder citando y hilos.
 var PARAMS = PARAMS_PANTALLA;
 var EMBEBIDO = PARAMS.get('embebido') === '1';
+var REACCIONES = ['👍', '❤️', '😂', '👏', '✅', '😮'];
 var USUARIO = null, CANALES = [], canal = null, MENSAJES = [], hayMas = false, foto = null, enviando = false;
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -110,15 +111,21 @@ function htmlMensaje(m, anterior, enHilo) {
     '</div>' +
     // En el ordenador, al pasar el ratón; en el móvil, manteniendo pulsado el mensaje
     '<div class="acciones">' +
-      (mio ? '' : '<button data-ok="' + m.id + '" class="' + (yo ? 'on' : '') + '" title="' + (yo ? 'Quitar mi 👍' : 'Entendido 👍') + '">👍</button>') +
+      (mio ? '' : '<button data-ok="' + m.id + '" class="' + (yo ? 'on' : '') + '" title="' + (yo ? 'Quitar mi reacción' : 'Entendido 👍') + '">👍</button>') +
       '<button data-resp="' + m.id + '" title="Responder">↩</button>' +
       (puedeBorrar() ? '<button data-borrar="' + m.id + '" title="Eliminar este mensaje">🗑</button>' : '') +
     '</div>';
   var bajo = '';
-  if (v.length) bajo += '<button class="reac' + (yo ? ' on' : '') + '" data-quienes="' + m.id + '" title="Quién lo ha dado por entendido">👍 ' + (v.length <= 2 ? v.map(function (x) { return esc(primerNombre(x)); }).join(', ') : v.length) + '</button>';
+  REACCIONES.forEach(function (em) {
+    var de = v.filter(function (x) { return (x.emoji || '👍') === em; });
+    if (!de.length) return;
+    var mia = USUARIO && de.some(function (x) { return x.usuario === USUARIO.usuario; });
+    bajo += '<button class="reac' + (mia ? ' on' : '') + '" data-quienes="' + m.id + '" title="Quién ha reaccionado">' + em + ' ' + (de.length <= 2 ? de.map(function (x) { return esc(primerNombre(x)); }).join(', ') : de.length) + '</button>';
+  });
   if (!enHilo && m.respuestas) bajo += '<button class="b-hilo" data-hilo="' + m.id + '">💬 ' + m.respuestas + (m.respuestas === 1 ? ' respuesta' : ' respuestas') + '</button>';
+  if (!mio) bajo += '<button class="b-mas" data-menu="' + m.id + '" aria-label="Reaccionar o responder">🙂 ＋</button>';
   if (bajo) h += '<div class="bajo">' + bajo + '</div>';
-  if (v.length) h += '<div class="quienes oculto" id="quienes-' + (enHilo ? 'h' : '') + m.id + '">' + v.map(function (x) { return '<span>👍 ' + esc(x.nombre || x.usuario) + (x.creado_en ? ' · ' + hora(x.creado_en) : '') + '</span>'; }).join('') + '</div>';
+  if (v.length) h += '<div class="quienes oculto" id="quienes-' + (enHilo ? 'h' : '') + m.id + '">' + v.map(function (x) { return '<span>' + (x.emoji || '👍') + ' ' + esc(x.nombre || x.usuario) + (x.creado_en ? ' · ' + hora(x.creado_en) : '') + '</span>'; }).join('') + '</div>';
   return h + '</div>';
 }
 function primerNombre(x) { return String(x.nombre || x.usuario).split(' ')[0]; }
@@ -136,13 +143,21 @@ function ponerVistos(id, vistos) {
   if (cambiado) { var abajo = cercaDelFinal(); pintarMensajes(false); if (abajo) bajarAlFinal(); }
   if (HILO && [HILO.raiz].concat(HILO.mensajes).some(function (x) { if (x.id === id) { x.vistos = vistos; return true; } })) pintarHilo(false);
 }
-function darOk(id, b) {
-  if (b) b.disabled = true;
+function darOk(id, b, emoji) {
+  emoji = emoji || '👍';
   cerrarMenu();
-  fetch('/api/chat/mensajes/' + id + '/visto', { method: 'POST' }).then(function (r) { return r.json(); }).then(function (d) {
+  var m = buscarMensaje(id);
+  if (!m || !USUARIO) return;
+  // Se pinta al momento y después se confirma con el servidor
+  var antes = m.vistos || [];
+  var mia = antes.filter(function (x) { return x.usuario === USUARIO.usuario; })[0];
+  var despues = antes.filter(function (x) { return x.usuario !== USUARIO.usuario; });
+  if (!mia || (mia.emoji || '👍') !== emoji) despues.push({ usuario: USUARIO.usuario, nombre: USUARIO.nombre || USUARIO.usuario, creado_en: new Date().toISOString(), emoji: emoji });
+  ponerVistos(id, despues);
+  fetch('/api/chat/mensajes/' + id + '/visto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ emoji: emoji }) }).then(function (r) { return r.json(); }).then(function (d) {
     if (d.error) throw new Error(d.error);
     ponerVistos(id, d.vistos || []);
-  }).catch(function () { if (b) b.disabled = false; });
+  }).catch(function (e) { ponerVistos(id, antes); alert(e.message); });
 }
 function buscarMensaje(id) {
   return MENSAJES.concat(HILO ? [HILO.raiz].concat(HILO.mensajes) : []).filter(function (x) { return x.id === id; })[0];
@@ -150,7 +165,8 @@ function buscarMensaje(id) {
 // Clics en los mensajes (lista y hilo)
 document.addEventListener('click', function (e) {
   var b;
-  if ((b = e.target.closest('[data-ok]'))) return darOk(Number(b.getAttribute('data-ok')), b);
+  if ((b = e.target.closest('[data-ok]'))) return darOk(Number(b.getAttribute('data-ok')), b, b.getAttribute('data-emoji'));
+  if ((b = e.target.closest('[data-menu]'))) return abrirMenu(Number(b.getAttribute('data-menu')), !!e.target.closest('#hilo-panel'));
   if ((b = e.target.closest('[data-resp]'))) { cerrarMenu(); return responderA(buscarMensaje(Number(b.getAttribute('data-resp'))), !!e.target.closest('#hilo-panel')); }
   if ((b = e.target.closest('[data-hilo]'))) { cerrarMenu(); return abrirHilo(Number(b.getAttribute('data-hilo'))); }
   if ((b = e.target.closest('[data-quienes]'))) {
@@ -191,16 +207,20 @@ function abrirMenu(id, enHilo) {
   hoja.className = 'hoja-fondo'; hoja.id = 'hoja-menu';
   hoja.innerHTML = '<div class="hoja">' +
     '<div class="hoja-msg"><b>' + esc(mio ? 'Tú' : m.nombre) + '</b>' + esc((m.texto || (m.foto ? '📷 Foto' : '')).slice(0, 120)) + '</div>' +
-    (mio ? '' : '<button data-ok="' + m.id + '">👍 ' + (yo ? 'Quitar mi «entendido»' : 'Entendido') + '</button>') +
+    (mio ? '' : '<div class="emojis">' + REACCIONES.map(function (em) {
+      var puesta = (m.vistos || []).some(function (x) { return USUARIO && x.usuario === USUARIO.usuario && (x.emoji || '👍') === em; });
+      return '<button data-ok="' + m.id + '" data-emoji="' + em + '"' + (puesta ? ' class="on"' : '') + '>' + em + '</button>';
+    }).join('') + '</div>') +
     '<button data-resp="' + m.id + '"' + (enHilo ? ' data-en-hilo="1"' : '') + '>↩ Responder</button>' +
     (!enHilo && (m.respuestas || m.hilo_id) ? '<button data-hilo="' + m.id + '">💬 Ver el hilo</button>' : '') +
     (puedeBorrar() ? '<button class="peligro" data-borrar="' + m.id + '">🗑 Eliminar</button>' : '') +
     '<button class="cancelar">Cancelar</button></div>';
   hoja.addEventListener('click', function (e) {
+    e.stopPropagation(); // si no, el clic llega también a la pantalla y la reacción se pone y se quita
     var b = e.target.closest('button');
     if (e.target === hoja || (b && b.classList.contains('cancelar'))) return cerrarMenu();
     if (!b) return;
-    if (b.hasAttribute('data-ok')) return darOk(m.id, b);
+    if (b.hasAttribute('data-ok')) return darOk(m.id, b, b.getAttribute('data-emoji'));
     if (b.hasAttribute('data-resp')) { cerrarMenu(); return responderA(m, enHilo); }
     if (b.hasAttribute('data-hilo')) { cerrarMenu(); return abrirHilo(m.id); }
     if (b.hasAttribute('data-borrar')) { cerrarMenu(); return borrarMensaje(m.id); }

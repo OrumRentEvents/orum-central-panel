@@ -110,3 +110,37 @@ html.android .mod-chat { position: fixed; top: 0; left: 0; right: 0; height: var
 .mod-chat .lista, .mod-chat .escribir { padding-left: max(14px, calc(50% - 400px)); padding-right: max(14px, calc(50% - 400px)) }
 .mod-chat .msg { max-width: 65% }
 }
+
+/* ── Reacciones y animaciones (dic 2026) ── */
+.mod-chat button:active { transform: scale(.94) }
+.mod-chat button { transition: transform .08s ease, background-color .15s ease }
+.mod-chat .lista { scroll-behavior: auto }
+.mod-chat .msg { animation: chat-nace .18s ease }
+@keyframes chat-nace { from { transform: translateY(8px); opacity: 0 } }
+.mod-chat .bajo .b-mas { color: #667781 }
+.mod-chat .hoja .emojis { display: flex; justify-content: space-between; gap: 6px; padding: 8px 4px }
+.mod-chat .hoja .emojis button { font-size: 30px; padding: 8px 0; flex: 1; text-align: center; border-radius: 30px; background: #f0f2f5 }
+.mod-chat .hoja .emojis button.on { background: #cdeedd; box-shadow: inset 0 0 0 2px #1D9E75 }
+/* Página suelta /chat (tablets y móvil): a todo el ancho y botones grandes.
+   En el panel (.modp) se queda como estaba. */
+.mod-chat:not(.modp) .cab button.volver { background: #f2c14e; border: 0; color: #10213f; font-size: 18px; font-weight: 700; min-height: 52px; padding: 0 22px; border-radius: 26px }
+.mod-chat:not(.modp) .cab h1 { font-size: 22px }
+.mod-chat:not(.modp) .cab button.avisos { font-size: 15px; min-height: 48px; padding: 0 16px; border-radius: 24px }
+.mod-chat:not(.modp) .canales button { font-size: 18px; min-height: 48px; padding: 0 22px; border-radius: 24px }
+.mod-chat:not(.modp) .btn-red { width: 60px; height: 60px }
+.mod-chat:not(.modp) .btn-red svg { width: 28px; height: 28px }
+.mod-chat:not(.modp) .fila textarea { font-size: 18px; border-radius: 30px; padding: 18px 22px; min-height: 60px }
+.mod-chat:not(.modp) .hilo-cerrar { width: 52px; height: 52px; border-radius: 26px; font-size: 34px; background: #f2c14e; color: #10213f }
+.mod-chat:not(.modp) .bajo { margin-top: 2px; gap: 8px }
+.mod-chat:not(.modp) .bajo button { font-size: 16px; min-height: 38px; padding: 4px 14px; border-radius: 19px }
+.mod-chat:not(.modp) .hoja button { font-size: 19px }
+.mod-chat:not(.modp) .hoja .emojis button { font-size: 32px }
+@media (min-width: 700px) {
+.mod-chat:not(.modp) .lista, .mod-chat:not(.modp) .escribir { padding-left: 24px; padding-right: 24px }
+.mod-chat:not(.modp) .msg { max-width: 72%; margin-top: 12px }
+.mod-chat:not(.modp) .burbuja { font-size: 19px; padding: 10px 14px 8px; border-radius: 16px }
+.mod-chat:not(.modp) .quien { font-size: 16px }
+.mod-chat:not(.modp) .hora { font-size: 13px }
+.mod-chat:not(.modp) .dia { font-size: 14px }
+.mod-chat:not(.modp) .burbuja img { max-height: 420px }
+}

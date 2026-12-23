@@ -26,6 +26,24 @@ button { font-family: inherit; }
 .cargando, .vacio { text-align: center; padding: 3rem 1rem; color: #9a988f; font-size: 14px; }
 .nota { max-width: 680px; margin: 12px auto 0; padding: 0 16px; font-size: 12px; color: #6b6a64; line-height: 1.4; }
 .err { color: #A32D2D; }
+button:active { transform: scale(.95); }
+/* A todo el ancho, con botones grandes (dic 2026) */
+.cab { padding-left: 20px; padding-right: 20px; }
+.cab h1 { font-size: 22px; }
+.cab button#btn-volver { background: #f2c14e; border: 0; color: #10213f; font-size: 18px; font-weight: 700; min-height: 52px; padding: 0 22px; border-radius: 26px; }
+.cab button#btn-push { font-size: 15px; min-height: 48px; padding: 0 16px; border-radius: 24px; }
+.tabs { gap: 10px; margin-top: 12px; }
+.tabs button { font-size: 18px; min-height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(255,255,255,.1); }
+.tabs button.on { background: #fff; color: #10213f; }
+.nota { max-width: none; font-size: 15px; }
+html body #lista.av-banda { max-width: none; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 14px; align-items: start; }
+html body #lista .vacio { grid-column: 1 / -1; font-size: 20px; }
+html body #lista .av-tarjeta { margin: 0; font-size: 16px; padding: 16px 18px; border-radius: 18px; border-left-width: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+html body #lista .av-tit { font-size: 19px; }
+html body #lista .av-sub { font-size: 15px; }
+html body #lista .av-hora { font-size: 14px; }
+html body #lista .av-chip { font-size: 14px; padding: 6px 12px; }
+html body #lista .av-visto { background: #1D9E75; font-size: 19px; min-height: 56px; padding: 0 36px; border-radius: 28px; }
 </style>
 </head>
 <body>
