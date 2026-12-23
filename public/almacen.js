@@ -395,17 +395,32 @@ async function fichaCompras(origen, id) {
       <p>${ultima ? `Último precio: <b style="font-size:18px;">${almEuros(ultima.precio)}</b> por unidad (sin IVA), en <b>${vehEsc(ultima.proveedor)}</b>.` : 'Todavía no hay precios apuntados.'}</p>
       ${compras.length ? `<div class="veh-tabla-wrap"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th style="text-align:right;">Precio/ud.</th><th style="text-align:right;">Cantidad</th><th>Nota</th><th></th></tr></thead><tbody>${compras.map(c => `<tr>
         <td>${c.fecha ? c.fecha.split('-').reverse().join('/') : ''}</td><td>${vehEsc(c.proveedor)}</td><td style="text-align:right;">${almEuros(c.precio)}</td><td style="text-align:right;">${c.cantidad == null ? '' : vehNum(Number(c.cantidad))}</td><td>${vehEsc(c.nota || '')}</td>
-        <td>${puede ? `<button class="veh-btn mini" onclick="fichaAnular(${c.id}, '${origen}', ${id})">Quitar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
-      ${puede ? `<h4 style="margin:14px 0 6px;">Apuntar una compra o un precio</h4><div class="veh-form">
+        <td style="white-space:nowrap;">${puede ? `<button class="veh-btn mini" onclick="fichaEditar(${c.id})">Editar</button> <button class="veh-btn mini" onclick="fichaAnular(${c.id}, '${origen}', ${id})">Quitar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${puede ? `<h4 id="ficha-titulo" style="margin:14px 0 6px;">Apuntar una compra o un precio</h4><div class="veh-form">
         ${campo('proveedor', 'Proveedor', `value="${vehEsc(ultima ? ultima.proveedor : '')}"`)}${campo('precio', 'Precio por unidad, sin IVA (€)', 'inputmode="decimal"')}${campo('cantidad', 'Cantidad (opcional)', 'inputmode="decimal"')}${campo('fecha', 'Fecha', 'type="date"')}${campo('nota', 'Nota')}
       </div><div class="veh-sub">Esto guarda el precio; no cambia las existencias.</div><div class="veh-error" id="ficha-error"></div>
-      <button class="veh-btn prim" style="margin-top:8px;" onclick="fichaGuardar('${origen}', ${id})">Guardar precio</button>` : ''}`;
+      <button id="ficha-guardar" class="veh-btn prim" style="margin-top:8px;" onclick="fichaGuardar('${origen}', ${id})">Guardar precio</button>` : ''}`;
+    fichaPrecios = compras;
+    fichaEditando = null;
   } catch (err) { cont.textContent = err.message; }
+}
+let fichaPrecios = [], fichaEditando = null;
+function fichaEditar(compraId) {
+  const c = fichaPrecios.find(x => x.id === compraId);
+  if (!c) return;
+  fichaEditando = compraId;
+  const poner = (k, v) => { document.getElementById('ficha-' + k).value = v == null ? '' : v; };
+  poner('proveedor', c.proveedor); poner('precio', String(c.precio).replace('.', ',')); poner('cantidad', c.cantidad == null ? '' : String(c.cantidad).replace('.', ','));
+  poner('fecha', String(c.fecha || '').slice(0, 10)); poner('nota', c.nota);
+  document.getElementById('ficha-titulo').textContent = 'Corregir esta compra';
+  document.getElementById('ficha-guardar').textContent = 'Guardar cambios';
+  document.getElementById('ficha-precio').focus();
 }
 async function fichaGuardar(origen, id) {
   const body = {};
   ['proveedor', 'precio', 'cantidad', 'fecha', 'nota'].forEach(c => { body[c] = document.getElementById('ficha-' + c).value.trim(); });
-  try { await vehApi('/api/almacen/ficha/' + origen + '/' + id, { method: 'POST', body }); await fichaCompras(origen, id); }
+  const [url, method] = fichaEditando ? ['/api/almacen/compras/' + fichaEditando, 'PUT'] : ['/api/almacen/ficha/' + origen + '/' + id, 'POST'];
+  try { await vehApi(url, { method, body }); await fichaCompras(origen, id); }
   catch (err) { vehError('ficha-error', err.message); }
 }
 async function fichaAnular(compraId, origen, id) {
@@ -477,3 +492,13 @@ function almBuscable(sel) {
 new MutationObserver(() => {
   document.querySelectorAll('select[id^="alm-al-art-"]:not([data-buscable])').forEach(almBuscable);
 }).observe(document.getElementById('alm-form'), { childList: true, subtree: true });
+
+// La cabecera de la lista se queda fija al bajar
+(function () {
+  const st = document.createElement('style');
+  st.textContent = 'html body #alm-tabla .veh-tabla-wrap{max-height:calc(100vh - 130px); overflow:auto;}' +
+    'html body #alm-tabla .veh-tabla-wrap table{overflow:visible;}' +
+    'html body #alm-tabla .veh-tabla-wrap thead th{position:sticky; top:0; z-index:2; background:#f7f4ee; box-shadow:0 1px 0 #e3ddd0;}' +
+    'html.glass.oscuro body #alm-tabla .veh-tabla-wrap thead th{background:#23211d; box-shadow:0 1px 0 #3a372f;}';
+  document.head.appendChild(st);
+})();
