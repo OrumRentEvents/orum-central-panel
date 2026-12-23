@@ -162,7 +162,7 @@ function almTabla() {
   const l = almDeFamilia().filter(a => (!almCat || a.categoria === almCat)
     && q.every(p => almSinTildes([a.articulo, a.categoria, a.referencia, a.ubicacion, a.proveedor].join(' ')).includes(p)));
   return `<div class="veh-seccion veh-tabla-wrap">${l.length ? `<table><thead><tr><th></th><th>Artículo</th><th>Categoría</th><th>Ubicación</th><th>Proveedor</th><th style="text-align:right;">Mín.</th><th style="text-align:right;">Cantidad</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(a => `<tr>
-    <td>${a.foto ? `<img src="${vehEsc(a.foto)}" alt="" style="width:44px; height:44px; object-fit:contain;">` : ''}</td>
+    <td>${a.foto ? `<img data-recortar src="${vehEsc(a.foto)}" alt="" style="width:80px; height:80px; object-fit:contain;">` : ''}</td>
     <td><a href="#" onclick="abrirFicha('almacen', ${a.id}); return false;"><b>${vehEsc(a.articulo)}</b></a></td><td>${vehEsc(a.categoria)}</td><td>${vehEsc(a.ubicacion || '—')}</td><td>${vehEsc(a.proveedor || '—')}</td>
     <td style="text-align:right;">${vehNum(a.minimo)}</td><td style="text-align:right; white-space:nowrap;">${almDatos.responsable ? `<button class="veh-btn mini" title="Sale material" ${a.stock > 0 ? '' : 'disabled'} onclick="almFormMov(${a.id}, 'uso')">−</button> ` : ''}<b style="font-size:15px; margin:0 6px;">${vehNum(a.stock)}</b>${almDatos.responsable ? `<button class="veh-btn mini" title="Entra material" onclick="almFormMov(${a.id}, 'entrada')">+</button> ` : ''} ${vehEsc(a.unidad)}${a.en_camino ? `<div class="veh-sub">En camino: ${vehNum(a.en_camino)}</div>` : ''}</td>
     <td><span class="veh-dot" style="background:${ALM_ESTADO[a.estado][1]};"></span>${ALM_ESTADO[a.estado][0]}</td>
@@ -246,12 +246,7 @@ function almFormArticulo(id) {
     <div><label>${id ? 'Cantidad contada (vacío = no cambiar)' : 'Cantidad que hay'}</label><input id="alm-a-stock" inputmode="decimal" autocomplete="off"></div>
     ${c('ubicacion', 'Ubicación')}${c('proveedor', 'Proveedor')}
   </div>
-  <label id="alm-suelta" ondragover="event.preventDefault(); this.style.borderColor='#c08a2e'" ondragleave="this.style.borderColor=''" ondrop="almSoltar(event)"
-    style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:130px; margin-top:10px; padding:12px; border:2px dashed #b9ae95; border-radius:12px; cursor:pointer; text-align:center;">
-    <img id="alm-a-vista" alt="" ${a.foto ? `src="${vehEsc(a.foto)}"` : 'hidden'} style="max-height:110px; max-width:100%;">
-    <span id="alm-a-texto">Arrastra aquí la foto, pégala con Ctrl+V o pulsa para elegirla</span>
-    <input type="file" id="alm-a-foto" accept="image/jpeg,image/png,image/webp" hidden onchange="almVistaFoto()">
-  </label><datalist id="alm-cats">${cats.map(x => `<option value="${vehEsc(x)}">`).join('')}</datalist>
+  ${almZonaFoto(a.foto)}<datalist id="alm-cats">${cats.map(x => `<option value="${vehEsc(x)}">`).join('')}</datalist>
   <div style="display:flex; gap:6px 14px; flex-wrap:wrap; font-size:12.5px; margin-top:10px;"><span>Familia:</span>${Object.entries(almDatos.areas).map(([k, n]) => `<label><input type="checkbox" class="alm-a-area" value="${k}" ${a.areas.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
   <button type="button" class="veh-btn" style="margin-top:8px;" onclick="almBuscarFoto()">🔍 Buscar foto en internet</button>
   <span class="veh-sub">Clic derecho en la imagen → «Copiar imagen», vuelve aquí y pulsa Ctrl+V.</span>
@@ -260,9 +255,17 @@ function almFormArticulo(id) {
     ${id ? `<button class="veh-btn peligro" style="margin-left:auto;" onclick="almRetirar(${id})">Retirar</button>` : ''}</div></div>`;
   form.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+// Zona para arrastrar, pegar o elegir la foto (la usa también el inventario de vehículos)
+const almZonaFoto = foto => `<label id="alm-suelta" ondragover="event.preventDefault(); this.style.borderColor='#c08a2e'" ondragleave="this.style.borderColor=''" ondrop="almSoltar(event)"
+    style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:130px; margin-top:10px; padding:12px; border:2px dashed #b9ae95; border-radius:12px; cursor:pointer; text-align:center;">
+    <img id="alm-a-vista" alt="" ${foto ? `src="${vehEsc(foto)}"` : 'hidden'} style="max-height:110px; max-width:100%;">
+    <span id="alm-a-texto">Arrastra aquí la foto, pégala con Ctrl+V o pulsa para elegirla</span>
+    <input type="file" id="alm-a-foto" accept="image/jpeg,image/png,image/webp" hidden onchange="almVistaFoto()">
+  </label>`;
+const almErrorFoto = t => vehError(document.getElementById('alm-a-error') ? 'alm-a-error' : 'inv-a-error', t);
 function almBuscarFoto() {
-  const nombre = document.getElementById('alm-a-articulo').value.trim();
-  if (!nombre) return vehError('alm-a-error', 'Escribe primero el nombre del artículo');
+  const nombre = (document.getElementById('alm-a-articulo') || document.getElementById('inv-a-articulo')).value.trim();
+  if (!nombre) return almErrorFoto( 'Escribe primero el nombre del artículo');
   window.open('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(nombre), '_blank', 'noopener');
 }
 // Ctrl+V con una imagen copiada, mientras está abierto el formulario del artículo
@@ -279,7 +282,7 @@ function almSoltar(e) {
   almPonerFoto(e.dataTransfer.files[0]);
 }
 function almPonerFoto(f) {
-  if (!f || !['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return vehError('alm-a-error', 'La foto tiene que ser JPG, PNG o WEBP');
+  if (!f || !['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return almErrorFoto( 'La foto tiene que ser JPG, PNG o WEBP');
   const t = new DataTransfer();
   t.items.add(f);
   document.getElementById('alm-a-foto').files = t.files;
@@ -292,7 +295,7 @@ function almVistaFoto() {
   img.src = URL.createObjectURL(f);
   img.hidden = false;
   document.getElementById('alm-a-texto').textContent = f.name;
-  vehError('alm-a-error', '');
+  almErrorFoto( '');
 }
 async function almGuardar(id) {
   const datos = { areas: [...document.querySelectorAll('.alm-a-area:checked')].map(x => x.value) };
@@ -308,12 +311,12 @@ async function almGuardar(id) {
       await vehApi('/api/almacen/articulos/' + (id || r.id) + '/foto', { method: 'POST', form });
     }
     await cargarAlmacen();
-  } catch (err) { btn.disabled = false; vehError('alm-a-error', err.message); }
+  } catch (err) { btn.disabled = false; almErrorFoto( err.message); }
 }
 async function almRetirar(id) {
   if (!confirm('¿Retirar este artículo? Su historial se conserva.')) return;
   try { await vehApi('/api/almacen/articulos/' + id, { method: 'PUT', body: { activo: false } }); await cargarAlmacen(); }
-  catch (err) { vehError('alm-a-error', err.message); }
+  catch (err) { almErrorFoto( err.message); }
 }
 
 // ── Ficha de un artículo (almacén o vehículos): datos, proveedor y precios pagados ──

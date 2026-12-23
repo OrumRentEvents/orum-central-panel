@@ -49,7 +49,7 @@ function pintarInventario() {
     </div>
     <div id="inv-form"></div>
     <div class="veh-seccion veh-tabla-wrap" id="inv-lista">
-      ${lista.length ? `<table><thead><tr><th>Artículo</th><th>Categoría</th><th>Sirve a</th><th>Ubicación</th><th style="text-align:right;">Mín.</th><th style="text-align:center;">Cantidad</th><th>Estado</th><th></th></tr></thead>
+      ${lista.length ? `<table><thead><tr><th></th><th>Artículo</th><th>Categoría</th><th>Sirve a</th><th>Ubicación</th><th style="text-align:right;">Mín.</th><th style="text-align:center;">Cantidad</th><th>Estado</th><th></th></tr></thead>
         <tbody>${lista.map(invFila).join('')}</tbody></table>` : '<p style="margin:0; font-size:12.5px; color:var(--text-muted);">No hay artículos con este filtro.</p>'}
     </div>`;
   vehFiltrar();
@@ -62,6 +62,7 @@ function invFila(a) {
   const filtro = [a.codigo, a.articulo, a.referencia, a.especificacion, a.categoria, a.subtipo, sirve, a.compatible_texto, a.ubicacion, a.notas].filter(Boolean).join(' ');
   const mover = invPuede() && a.activo !== false;
   return `<tr class="veh-filtrable" data-filtro="${vehEsc(filtro)}" style="${a.activo === false ? 'opacity:.55;' : ''}">
+      <td style="width:88px;">${a.foto ? `<img data-recortar src="${vehEsc(a.foto)}" alt="" onclick="invVerFoto(${a.id})" style="width:80px; height:80px; object-fit:contain; cursor:pointer;">` : ''}</td>
       <td><a href="#" onclick="abrirFicha('vehiculos', ${a.id}); return false;"><b>${vehEsc(a.articulo)}</b></a>${a.tiene_foto ? ` <a href="#" onclick="invVerFoto(${a.id}); return false;" title="Ver foto">📷</a>` : ''}
         <div class="veh-sub">${vehEsc([a.codigo, a.referencia, a.especificacion].filter(Boolean).join(' · '))}${a.notas ? '<br>' + vehEsc(a.notas) : ''}</div>
         ${a.revisar ? `<div style="font-size:11.5px; color:#b45309; margin-top:2px;">⚠ ${vehEsc(a.revisar)}</div>` : ''}</td>
@@ -76,7 +77,7 @@ function invFila(a) {
       <td style="white-space:nowrap;"><button class="veh-btn mini" onclick="invHistorial(${a.id})">Historial</button>
         ${mover ? `<button class="veh-btn mini" onclick="invFormMovimiento(${a.id}, 'ajuste')">Recuento</button>` : ''}
         ${invPuede() ? `<button class="veh-btn mini" onclick="invFormArticulo(${a.id})">Editar</button>` : ''}</td>
-    </tr>${invAbierto === a.id ? `<tr><td colspan="8" id="inv-hist-${a.id}">Cargando…</td></tr>` : ''}`;
+    </tr>${invAbierto === a.id ? `<tr><td colspan="9" id="inv-hist-${a.id}">Cargando…</td></tr>` : ''}`;
 }
 
 function invMostrarForm(html) {
@@ -125,7 +126,9 @@ function invFormArticulo(id) {
       <label><input type="checkbox" id="inv-a-toda" ${a.para_toda ? 'checked' : ''}> Toda la flota</label>
       ${invDatos.vehiculos.map(v => `<label><input type="checkbox" class="inv-a-veh" value="${v.id}" ${a.vehiculos.includes(v.id) ? 'checked' : ''}> ${vehEsc(v.matricula || '')} ${vehEsc(vehNombre(v))}</label>`).join('')}
     </div>
-    ${id ? `<div style="margin-top:10px; font-size:12.5px;">Foto: <input type="file" id="inv-a-foto" accept="image/jpeg,image/png"></div>` : ''}
+    ${almZonaFoto(a.foto)}
+    <button type="button" class="veh-btn" style="margin-top:8px;" onclick="almBuscarFoto()">🔍 Buscar foto en internet</button>
+    <span class="veh-sub">Clic derecho en la imagen → «Copiar imagen», vuelve aquí y pulsa Ctrl+V.</span>
     <div class="veh-error" id="inv-a-error"></div>
     <div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" id="inv-a-guardar" onclick="invGuardarArticulo(${id || 'null'})">Guardar</button><button class="veh-btn" onclick="invCerrarForm()">Cancelar</button>
       ${id ? `<button class="veh-btn ${a.activo === false ? '' : 'peligro'}" style="margin-left:auto;" onclick="invRetirar(${id}, ${a.activo === false})">${a.activo === false ? 'Volver a activar' : 'Retirar del inventario'}</button>` : ''}</div></div>`);
@@ -140,12 +143,12 @@ async function invGuardarArticulo(id) {
   const btn = document.getElementById('inv-a-guardar');
   btn.disabled = true;
   try {
-    await vehApi('/api/vehiculos/inventario' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: datos });
-    const foto = id && document.getElementById('inv-a-foto').files[0];
+    const r = await vehApi('/api/vehiculos/inventario' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: datos });
+    const foto = document.getElementById('alm-a-foto').files[0];
     if (foto) {
       const form = new FormData();
       form.append('archivo', foto);
-      await vehApi('/api/vehiculos/inventario/' + id + '/foto', { method: 'POST', form });
+      await vehApi('/api/vehiculos/inventario/' + (id || r.id) + '/foto', { method: 'POST', form });
     }
     await cargarInventarioVehiculos();
   } catch (err) { btn.disabled = false; vehError('inv-a-error', err.message); }
