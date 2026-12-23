@@ -95,8 +95,23 @@ async function almDocumentos() {
   try {
     almDocs = (await vehApi('/api/almacen/documentos')).documentos;
     almCajaAlb(`<h3>Albaranes y facturas de Proveedores</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;"><span>¿Es nuevo? Súbelo aquí (también queda en Proveedores):</span>
+        ${[['albaran', 'Subir albarán'], ['factura', 'Subir factura']].map(([t, n]) => `<label class="veh-btn prim" style="cursor:pointer;">${n}<input type="file" accept="image/*,application/pdf" style="display:none;" onchange="almSubirDoc('${t}', this.files[0])"></label>`).join('')}</div>
       <input type="search" placeholder="Buscar proveedor o número…" oninput="almBuscarDoc(this.value)" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px;">
-      ${almDocs.length ? `<div class="veh-tabla-wrap" style="max-height:50vh; overflow:auto;"><table><tbody>${almDocs.map((d, i) => `<tr class="alm-doc"><td>${vehEsc(d.fecha || '—')}</td><td>${d.tipo === 'factura' ? 'Factura' : 'Albarán'}</td><td><b>${vehEsc(d.proveedor)}</b></td><td>${vehEsc(d.numero || '—')}</td><td>${vehEsc(d.concepto || '')}</td><td>${d.cargado ? '✓ Ya cargado' : `<button class="veh-btn mini prim" onclick="almLeerDoc(${i})">Cargar</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p>Todavía no hay documentos. Súbelos en Proveedores y aparecerán aquí.</p>'}<p>${almCerrarAlb}</p>`);
+      ${almDocs.length ? `<div class="veh-tabla-wrap" style="max-height:50vh; overflow:auto;"><table><tbody>${almDocs.map((d, i) => `<tr class="alm-doc"><td>${vehEsc(d.fecha || '—')}</td><td>${d.tipo === 'factura' ? 'Factura' : 'Albarán'}</td><td><b>${vehEsc(d.proveedor)}</b></td><td>${vehEsc(d.numero || '—')}</td><td>${vehEsc(d.concepto || '')}</td><td>${d.cargado ? '✓ Ya cargado' : `<button class="veh-btn mini prim" onclick="almLeerDoc(${i})">Cargar</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p>Todavía no hay documentos.</p>'}<p>${almCerrarAlb}</p>`);
+  } catch (err) { almCajaAlb(vehEsc(err.message) + ' ' + almCerrarAlb); }
+}
+// Sube por el mismo camino que Proveedores y abre directamente sus líneas
+async function almSubirDoc(tipo, file) {
+  if (!file) return;
+  almCajaAlb('Subiendo y leyendo el documento, puede tardar un minuto…');
+  try {
+    const r = await ORUMSubirFactura.subir(file, { tipo });
+    if (r.duplicada) return almCajaAlb(`Ese documento ya estaba subido (${vehEsc(r.proveedor || '')} ${vehEsc(r.numero || '')}). Búscalo en la lista. <button class="veh-btn prim" onclick="almDocumentos()">Ver la lista</button>`);
+    almDocs = (await vehApi('/api/almacen/documentos')).documentos;
+    const i = almDocs.findIndex(d => d.tipo === tipo && String(d.id) === String(tipo === 'albaran' ? r.id : r.fileId));
+    if (i < 0 || almDocs[i].cargado) return almDocumentos();
+    await almLeerDoc(i);
   } catch (err) { almCajaAlb(vehEsc(err.message) + ' ' + almCerrarAlb); }
 }
 function almBuscarDoc(texto) {

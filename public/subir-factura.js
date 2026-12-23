@@ -30,7 +30,7 @@
       var fd = new FormData();
       fd.append('archivo', f);
       fd.append('proveedor', op.proveedor || '');
-      fd.append('tipo', 'factura');
+      fd.append('tipo', op.tipo || 'factura');
       return fetch('/api/facturas-proveedores/subir', { method: 'POST', body: fd }).then(json);
     }).then(function (d) {
       if (d.duplicada) return d;
