@@ -424,7 +424,11 @@ function almCerrarVentanas() {
   ['alm-form', 'inv-form'].forEach(id => { const c = document.createElement('div'); c.id = id; document.body.appendChild(c); });
   const st = document.createElement('style');
   st.textContent = '#alm-form:not(:empty), #inv-form:not(:empty){position:fixed; inset:0; z-index:900; display:flex; overflow:auto; padding:20px; background:rgba(0,0,0,.45);}' +
-    'html body #alm-form > .veh-seccion, html body #inv-form > .veh-seccion{margin:auto; width:920px; max-width:100%; background:#fff; box-shadow:0 20px 60px rgba(0,0,0,.35);}';
+    'html body #alm-form > .veh-seccion, html body #inv-form > .veh-seccion{margin:auto; width:920px; max-width:100%; background:#fff; box-shadow:0 20px 60px rgba(0,0,0,.35);}' +
+    'html body input[id^="alm-al-"], html body input[class^="alm-llega-"]{box-sizing:border-box; width:110px !important; height:44px; padding:0 10px; font-size:18px; font-weight:700; text-align:center; color:#1d1b18; background:#fff; border:2px solid #b7ab97; border-radius:10px; outline:none;}' +
+    'html body input[id^="alm-al-"]:focus, html body input[class^="alm-llega-"]:focus{border-color:#1d1b18; box-shadow:0 0 0 3px rgba(183,171,151,.45);}';
   document.head.appendChild(st);
 })();
 window.addEventListener('hashchange', almCerrarVentanas);
+// Al tocar una cantidad se selecciona, para escribir encima sin borrar antes
+document.addEventListener('focusin', e => { if (e.target.matches('input[id^="alm-al-"], input[class^="alm-llega-"]')) e.target.select(); });
