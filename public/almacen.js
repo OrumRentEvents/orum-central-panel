@@ -66,6 +66,25 @@ function almStock() {
     <select onchange="almCat=this.value; almFiltrar()" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px;"><option value="">Todas las categorías</option>${cats.map(c => `<option value="${vehEsc(c)}" ${c === almCat ? 'selected' : ''}>${vehEsc(c)}</option>`).join('')}</select>
   </div><div id="alm-tabla">${almTabla()}</div>`;
 }
+function almFormMov(id, tipo) {
+  const a = almDatos.articulos.find(x => x.id === id);
+  const c = document.getElementById('alm-form');
+  c.innerHTML = `<form class="veh-seccion" onsubmit="almGuardarMov(${id}, '${tipo}'); return false;"><h3>${tipo === 'uso' ? 'Sacar' : 'Entrada de'} ${vehEsc(a.articulo)} · hay ${vehNum(a.stock)}</h3>
+    <div class="veh-form"><div><label>Cantidad</label><input id="alm-m-cantidad" inputmode="decimal" autocomplete="off" value="1"></div>
+      <div><label>Nota</label><input id="alm-m-nota" autocomplete="off" placeholder="${tipo === 'entrada' ? 'Proveedor, albarán…' : 'Para qué o para quién'}"></div></div>
+    <div class="veh-error" id="alm-m-error"></div>
+    <div style="display:flex; gap:8px; margin-top:8px;"><button class="veh-btn prim" id="alm-m-guardar">Guardar</button><button type="button" class="veh-btn" onclick="document.getElementById('alm-form').innerHTML=''">Cancelar</button></div></form>`;
+  c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('alm-m-cantidad').select();
+}
+async function almGuardarMov(id, tipo) {
+  const btn = document.getElementById('alm-m-guardar');
+  btn.disabled = true;
+  try {
+    await vehApi('/api/almacen/movimientos', { method: 'POST', body: { articulo_id: id, tipo, area: almFamilia, cantidad: document.getElementById('alm-m-cantidad').value.trim(), nota: document.getElementById('alm-m-nota').value.trim() } });
+    await cargarAlmacen();
+  } catch (err) { btn.disabled = false; vehError('alm-m-error', err.message); }
+}
 function almFiltrar() {
   document.getElementById('alm-tabla').innerHTML = almTabla();
 }
@@ -76,7 +95,7 @@ function almTabla() {
   return `<div class="veh-seccion veh-tabla-wrap">${l.length ? `<table><thead><tr><th></th><th>Artículo</th><th>Categoría</th><th>Ubicación</th><th>Proveedor</th><th style="text-align:right;">Mín.</th><th style="text-align:right;">Cantidad</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(a => `<tr>
     <td>${a.foto ? `<img src="${vehEsc(a.foto)}" alt="" style="width:44px; height:44px; object-fit:contain;">` : ''}</td>
     <td><a href="#" onclick="abrirFicha('almacen', ${a.id}); return false;"><b>${vehEsc(a.articulo)}</b></a></td><td>${vehEsc(a.categoria)}</td><td>${vehEsc(a.ubicacion || '—')}</td><td>${vehEsc(a.proveedor || '—')}</td>
-    <td style="text-align:right;">${vehNum(a.minimo)}</td><td style="text-align:right; white-space:nowrap;"><b>${vehNum(a.stock)}</b> ${vehEsc(a.unidad)}${a.en_camino ? `<div class="veh-sub">En camino: ${vehNum(a.en_camino)}</div>` : ''}</td>
+    <td style="text-align:right;">${vehNum(a.minimo)}</td><td style="text-align:right; white-space:nowrap;">${almDatos.responsable ? `<button class="veh-btn mini" title="Sale material" ${a.stock > 0 ? '' : 'disabled'} onclick="almFormMov(${a.id}, 'uso')">−</button> ` : ''}<b style="font-size:15px; margin:0 6px;">${vehNum(a.stock)}</b>${almDatos.responsable ? `<button class="veh-btn mini" title="Entra material" onclick="almFormMov(${a.id}, 'entrada')">+</button> ` : ''} ${vehEsc(a.unidad)}${a.en_camino ? `<div class="veh-sub">En camino: ${vehNum(a.en_camino)}</div>` : ''}</td>
     <td><span class="veh-dot" style="background:${ALM_ESTADO[a.estado][1]};"></span>${ALM_ESTADO[a.estado][0]}</td>
     <td>${almDatos.responsable ? `<button class="veh-btn mini" onclick="almFormArticulo(${a.id})">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table>`
     : '<p style="margin:0; font-size:12.5px; color:var(--text-muted);">' + (almDeFamilia().length ? 'Ningún artículo coincide con la búsqueda.' : 'Todavía no hay artículos en esta familia. Añádelos con «+ Nuevo artículo».') + '</p>'}</div>`;
