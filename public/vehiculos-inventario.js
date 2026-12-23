@@ -36,8 +36,9 @@ function pintarInventario() {
   const chip = (id, txt) => `<button class="veh-btn${invSolo === id ? ' prim' : ''}" onclick="invSolo='${id}'; pintarInventario()">${txt}</button>`;
   invCont().innerHTML = `
     <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem;">
-      ${kpiCard('Artículos', todos.length)}${kpiCard('Para reponer', pedir.length)}${kpiCard('Por revisar', revisar.length)}
+      ${almCifra('Artículos', todos.length, "invDetalle('')")}${almCifra('Para reponer', pedir.length, "invDetalle('reponer')")}${almCifra('Por revisar', revisar.length, "invDetalle('revisar')")}
     </div>
+    ${document.getElementById('inv-cont') ? almFamilias() : ''}
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
       ${vehBuscadorHtml('Buscar artículo, referencia, matrícula...')}
       <select class="veh-btn" onchange="invCategoria=this.value; pintarInventario()"><option value="">Todas las categorías</option>${cats.map(c => `<option ${c === invCategoria ? 'selected' : ''}>${vehEsc(c)}</option>`).join('')}</select>
@@ -54,6 +55,12 @@ function pintarInventario() {
     </div>`;
   vehFiltrar();
   if (invAbierto && lista.some(a => a.id === invAbierto)) invCargarHistorial(invAbierto);
+}
+
+function invDetalle(que) {
+  const l = invDatos.articulos.filter(a => a.activo !== false && (que === 'reponer' ? a.estado !== 'ok' : que === 'revisar' ? a.revisar : true));
+  almPopup(que === 'reponer' ? 'Para reponer' : que === 'revisar' ? 'Por revisar' : 'Artículos', ['Artículo', 'Categoría', 'Ubicación', 'Mínimo', 'Hay', que === 'revisar' ? 'Qué revisar' : 'Estado'],
+    l.map(a => [a.articulo, a.categoria, a.ubicacion || '—', vehNum(a.minimo), vehNum(a.stock) + ' ' + a.unidad, que === 'revisar' ? a.revisar : INV_ESTADO[a.estado][0]]));
 }
 
 function invFila(a) {

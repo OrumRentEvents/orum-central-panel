@@ -1,7 +1,7 @@
 // Inventario del almacén (panel): existencias, pedidos por aprobar y recibir, y
 // movimientos. API en lib/almacen.js. Usa vehApi, vehEsc, vehNum (vehiculos.js).
-let almDatos = null, almVista = 'stock', almMovs = [], almFamilia = 'office';
-const almDeFamilia = () => almDatos.articulos.filter(a => a.areas.includes(almFamilia));
+let almDatos = null, almVista = 'stock', almMovs = [], almFamilia = 'todos';
+const almDeFamilia = () => almDatos.articulos.filter(a => almFamilia === 'todos' || a.areas.includes(almFamilia));
 const ALM_ESTADO = { ok: ['Disponible', 'var(--green)'], reponer: ['Reponer', 'var(--orange)'], agotado: ['Agotado', 'var(--red)'] };
 const ALM_PEDIDO = { pendiente: 'Pendiente de aprobar', pedido: 'Pedido, en camino', recibido: 'En el almacén', rechazado: 'No aprobado' };
 
@@ -19,11 +19,43 @@ async function cargarAlmacen() {
   }
 }
 
-// Pestañas por familia. «Vehículos» es el inventario del garaje (mismos datos que
-// Vehículos → Inventario), con su propio stock.
+// Pestañas por familia. «Todos» son los del almacén; «Vehículos» es el inventario
+// del garaje (mismos datos que Vehículos → Inventario), con su propio stock.
+const ALM_ICONO = { todos: '🗂️', office: '🍽️', lavanderia: '🧺', mantenimiento: '🔧', almacen: '📦', uniforme: '👕', vehiculos: '🚚' };
 function almFamilias() {
-  const d = almDatos, b = (id, t) => `<button class="veh-btn${almFamilia === id ? ' prim' : ''}" onclick="almElegir('${id}')">${t}</button>`;
-  return `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">${Object.entries(d.areas).map(([id, n]) => b(id, n + ' (' + d.articulos.filter(a => a.areas.includes(id)).length + ')')).join('')}${b('vehiculos', 'Vehículos')}</div>`;
+  const d = almDatos, b = (id, t) => `<button class="veh-btn${almFamilia === id ? ' prim' : ''}" style="display:flex; align-items:center; gap:7px; font-size:14px; font-weight:600; padding:11px 11px; white-space:nowrap;" onclick="almElegir('${id}')"><span style="font-size:21px; line-height:1;">${ALM_ICONO[id] || '📁'}</span>${t}</button>`;
+  return `<div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:14px;">${b('todos', 'Todos (' + d.articulos.length + ')')}${Object.entries(d.areas).map(([id, n]) => b(id, n + ' (' + d.articulos.filter(a => a.areas.includes(id)).length + ')')).join('')}${b('vehiculos', 'Vehículos')}</div>`;
+}
+// Las cifras de arriba se pulsan y abren el detalle
+const almCifra = (etiqueta, valor, al) => `<div role="button" tabindex="0" title="Ver el detalle" onclick="${al}" onkeydown="if (event.key === 'Enter') this.click()" style="flex:1; min-width:150px; display:flex; flex-direction:column; cursor:pointer;">${kpiCard(etiqueta + ' <span style="float:right;">🔍</span>', valor)}</div>`;
+function almPopup(titulo, cabeceras, filas) {
+  almCerrarPopup();
+  const v = document.createElement('div');
+  v.id = 'alm-popup';
+  v.style.cssText = 'position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:16px;';
+  v.onclick = e => { if (e.target === v) almCerrarPopup(); };
+  v.innerHTML = `<div style="background:#fff; border-radius:14px; width:920px; max-width:100%; max-height:90vh; display:flex; flex-direction:column; padding:18px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;"><h3 style="margin:0;">${vehEsc(titulo)} · <span id="alm-popup-n">${filas.length}</span></h3><button class="veh-btn" onclick="almCerrarPopup()">Cerrar</button></div>
+    <div class="search-box" style="margin-bottom:10px;"><input type="text" placeholder="Buscar..." oninput="almFiltrarPopup(this.value)"></div>
+    <div class="veh-tabla-wrap" style="overflow:auto;">${filas.length ? `<table><thead><tr>${cabeceras.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(c => `<td>${vehEsc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>No hay nada ahora mismo.</p>'}</div></div>`;
+  document.body.appendChild(v);
+}
+function almCerrarPopup() { const v = document.getElementById('alm-popup'); if (v) v.remove(); }
+function almFiltrarPopup(texto) {
+  const q = almSinTildes(texto).split(/\s+/).filter(Boolean);
+  let n = 0;
+  document.querySelectorAll('#alm-popup tbody tr').forEach(e => { const si = q.every(p => almSinTildes(e.textContent).includes(p)); e.style.display = si ? '' : 'none'; if (si) n++; });
+  document.getElementById('alm-popup-n').textContent = n;
+}
+function almDetalle(que) {
+  if (que === 'articulos' || que === 'reponer') {
+    const l = almDeFamilia().filter(a => que === 'articulos' || a.estado !== 'ok');
+    return almPopup(que === 'articulos' ? 'Artículos' : 'Para reponer', ['Artículo', 'Categoría', 'Proveedor', 'Mínimo', 'Hay', 'Estado'],
+      l.map(a => [a.articulo, a.categoria, a.proveedor || '—', vehNum(a.minimo), vehNum(a.stock) + ' ' + a.unidad, ALM_ESTADO[a.estado][0]]));
+  }
+  const estado = que === 'aprobar' ? 'pendiente' : 'pedido';
+  almPopup(que === 'aprobar' ? 'Por aprobar' : 'En camino', ['Pedido', 'Fecha', 'Zona', 'Quién', 'Artículo', 'Proveedor', que === 'aprobar' ? 'Cantidad' : 'Falta por llegar'],
+    almDatos.pedidos.filter(p => p.estado === estado).flatMap(p => p.lineas.map(l => [p.id, new Date(p.creado_en).toLocaleDateString('es-ES'), almDatos.areas[p.area] || p.area, p.solicitado_por, l.nombre, l.proveedor || '—', vehNum(estado === 'pedido' ? Math.max(0, l.cantidad - l.recibido) : l.cantidad) + ' ' + l.unidad])));
 }
 function almElegir(id) {
   almFamilia = id;
@@ -35,41 +67,43 @@ function almElegir(id) {
 function pintarAlmacen() {
   const d = almDatos, resp = d.responsable;
   if (almFamilia === 'vehiculos') {
-    document.getElementById('content-body').innerHTML = almFamilias() + '<div id="inv-cont"></div>';
+    document.getElementById('content-body').innerHTML = '<div id="inv-cont"></div>';
     cargarInventarioVehiculos();
     return;
   }
   const pend = d.pedidos.filter(p => p.estado === 'pendiente').length, camino = d.pedidos.filter(p => p.estado === 'pedido').length;
-  const tab = (id, t) => `<button class="veh-btn${almVista === id ? ' prim' : ''}" onclick="almVista='${id}'; almQ=''; almSel=''; cargarAlmacen()">${t}</button>`;
-  // Mismo orden que en Vehículos: familias, cifras y debajo la barra de búsqueda
   document.getElementById('content-body').innerHTML = `
-    ${almFamilias()}
     <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:1rem;">
-      ${kpiCard('Artículos', almDeFamilia().length)}${kpiCard('Para reponer', almDeFamilia().filter(a => a.estado !== 'ok').length)}${kpiCard('Por aprobar', pend)}${kpiCard('En camino', camino)}
+      ${almCifra('Artículos', almDeFamilia().length, "almDetalle('articulos')")}${almCifra('Para reponer', almDeFamilia().filter(a => a.estado !== 'ok').length, "almDetalle('reponer')")}${almCifra('Por aprobar', pend, "almDetalle('aprobar')")}${almCifra('En camino', camino, "almDetalle('camino')")}
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-      ${tab('stock', 'Existencias')}${tab('pedidos', 'Pedidos' + (pend ? ' (' + pend + ')' : ''))}${resp ? tab('movimientos', 'Movimientos') : ''}
-      ${resp ? `<span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;"><button class="veh-btn" onclick="abrirStock({ area: almFamilia, modo:'coger', alCerrar: cargarAlmacen })">Coger material</button><button class="veh-btn" onclick="abrirStock({ area: almFamilia, modo:'pedir', alCerrar: cargarAlmacen })">Hacer pedido</button><button class="veh-btn" onclick="almDocumentos()">Cargar albarán o factura</button></span>` : ''}
-    </div>
+    ${almFamilias()}
     <div id="alm-form"></div>
-    ${almVista === 'pedidos' ? almBarra('Buscar artículo, persona, proveedor…', 'Todos los estados', ALM_PEDIDO) + almPedidos() : almVista === 'movimientos' ? almBarra('Buscar artículo, persona, zona…', 'Todos los movimientos', ALM_MOV) + almMovimientos() : almStock()}`;
+    ${almVista === 'pedidos' ? almBarra('Buscar pedido...', 'Todos los estados', ALM_PEDIDO) + almPedidos() : almVista === 'movimientos' ? almBarra('Buscar movimiento...', 'Todos', ALM_MOV) + almMovimientos() : almStock()}`;
   if (almVista !== 'stock') almOcultar();
+}
+// Una sola línea: buscador, filtros, qué se ve y los botones
+function almLinea(filtros) {
+  const d = almDatos, resp = d.responsable, pend = d.pedidos.filter(p => p.estado === 'pendiente').length;
+  const vista = (id, t) => `<option value="${id}" ${almVista === id ? 'selected' : ''}>${t}</option>`;
+  const stock = modo => `abrirStock({ area: almFamilia, modo:'${modo}', alCerrar: cargarAlmacen })`;
+  return `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+    ${filtros}
+    <select class="veh-btn" id="alm-vista" onchange="almVista=this.value; almQ=''; almSel=''; cargarAlmacen()">${vista('stock', 'Existencias')}${vista('pedidos', 'Pedidos' + (pend ? ' (' + pend + ')' : ''))}${resp ? vista('movimientos', 'Movimientos') : ''}</select>
+    ${resp ? `<span style="margin-left:auto; display:flex; gap:8px;">${almFamilia !== 'todos' ? `<button class="veh-btn" title="Coger material" onclick="${stock('coger')}">📤 Coger</button><button class="veh-btn" title="Hacer pedido" onclick="${stock('pedir')}">🛒 Pedir</button>` : ''}<button class="veh-btn" title="Cargar albarán o factura" onclick="almDocumentos()">📄 Albarán</button><button class="veh-btn prim" onclick="almFormArticulo(null)">+ Nuevo</button></span>` : ''}
+  </div>`;
 }
 
 // Buscador y filtro de la tabla: solo se repinta la tabla, para no perder el cursor
 let almQ = '', almCat = '', almSolo = '';
-const almBuscadorHtml = (texto, alEscribir) => `<div class="search-box" style="flex:1; min-width:200px; max-width:380px;"><input type="text" id="alm-buscador" placeholder="${texto}" value="${vehEsc(almQ)}" oninput="almQ=this.value; ${alEscribir}"></div>`;
+const almBuscadorHtml = (texto, alEscribir) => `<div class="search-box" style="flex:1; min-width:170px; max-width:320px;"><input type="text" id="alm-buscador" placeholder="${texto}" value="${vehEsc(almQ)}" oninput="almQ=this.value; ${alEscribir}"></div>`;
 const almSinTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function almStock() {
   const cats = [...new Set(almDeFamilia().map(a => a.categoria))].sort((x, y) => x.localeCompare(y, 'es'));
   if (!cats.includes(almCat)) almCat = '';
-  const chip = (id, txt) => `<button class="veh-btn${almSolo === id ? ' prim' : ''}" onclick="almSolo='${id}'; pintarAlmacen()">${txt}</button>`;
-  return `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
-    ${almBuscadorHtml('Buscar artículo, referencia, proveedor...', 'almFiltrar()')}
+  return almLinea(`${almBuscadorHtml('Buscar artículo...', 'almFiltrar()')}
     <select class="veh-btn" onchange="almCat=this.value; almFiltrar()"><option value="">Todas las categorías</option>${cats.map(c => `<option value="${vehEsc(c)}" ${c === almCat ? 'selected' : ''}>${vehEsc(c)}</option>`).join('')}</select>
-    ${chip('', 'Todo')}${chip('reponer', 'Para reponer')}
-    ${almDatos.responsable ? '<button class="veh-btn prim" style="margin-left:auto;" onclick="almFormArticulo(null)">+ Nuevo artículo</button>' : ''}
-  </div><div id="alm-tabla">${almTabla()}</div>`;
+    <select class="veh-btn" onchange="almSolo=this.value; almFiltrar()"><option value="">Todo</option><option value="reponer" ${almSolo === 'reponer' ? 'selected' : ''}>Para reponer</option></select>`)
+    + `<div id="alm-tabla">${almTabla()}</div>`;
 }
 function almFormMov(id, tipo) {
   const a = almDatos.articulos.find(x => x.id === id);
@@ -179,9 +213,8 @@ function almTabla() {
 const ALM_MOV = { entrada: 'Entrada', uso: 'Cogido', ajuste: 'Recuento' };
 let almSel = '';
 function almBarra(texto, todos, opciones) {
-  return `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
-    ${almBuscadorHtml(texto, 'almOcultar()')}
-    <select class="veh-btn" onchange="almSel=this.value; almOcultar()"><option value="">${todos}</option>${Object.entries(opciones).map(([k, n]) => `<option value="${k}" ${k === almSel ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
+  return almLinea(`${almBuscadorHtml(texto, 'almOcultar()')}
+    <select class="veh-btn" onchange="almSel=this.value; almOcultar()"><option value="">${todos}</option>${Object.entries(opciones).map(([k, n]) => `<option value="${k}" ${k === almSel ? 'selected' : ''}>${n}</option>`).join('')}</select>`);
 }
 function almOcultar() {
   const q = almSinTildes(almQ).split(/\s+/).filter(Boolean);
@@ -242,7 +275,7 @@ async function almAnular(id) {
 }
 
 function almFormArticulo(id) {
-  const a = id ? almDatos.articulos.find(x => x.id === id) : { unidad: 'Unidad', minimo: 1, categoria: '', areas: [almFamilia] };
+  const a = id ? almDatos.articulos.find(x => x.id === id) : { unidad: 'Unidad', minimo: 1, categoria: '', areas: almFamilia === 'todos' ? [] : [almFamilia] };
   const c = (campo, etiqueta, extra) => `<div><label>${etiqueta}</label><input id="alm-a-${campo}" value="${vehEsc(a[campo] == null ? '' : a[campo])}" autocomplete="off" ${extra || ''}></div>`;
   const cats = [...new Set(almDatos.articulos.map(x => x.categoria))];
   const form = document.getElementById('alm-form');
