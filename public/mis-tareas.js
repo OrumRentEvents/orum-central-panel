@@ -1,6 +1,6 @@
 // «Mis tareas» de mantenimiento: ventana a pantalla completa para tablet y móvil.
 (function () {
-  var caja, datos, vista, quien = {};
+  var caja, datos, vista, quien = {}, compartida = false;
   // Dibujo de cada tarea según lo que diga el título
   var ICONOS = [[/puerta|cerradura|llave|persiana/i, '🚪'], [/luz|l[aá]mpara|fluorescente|bombilla|el[eé]ctr|enchufe/i, '💡'],
     [/pint/i, '🎨'], [/veh[ií]culo|furgo|cami[oó]n|rueda/i, '🚚'], [/\blimpi/i, '🧽'], [/carpa|lona|toldo/i, '⛺']];
@@ -75,19 +75,35 @@
       var t = d.tarea;
       if (!quien[id]) quien[id] = d.equipo.filter(function (u) { return u.asignado; }).map(function (u) { return u.usuario; });
       pintar('<h2>' + esc(t.titulo) + '</h2>' + (t.descripcion ? '<p>' + esc(t.descripcion) + '</p>' : '') +
-        (t.estado === 'en_curso' && d.minutos !== null ? '<p class="mt-curso">▶ Empezada hace ' + d.minutos + ' min</p>' : '<button class="mt-grande verde" id="mt-empezar">▶ Empezar</button>') +
+        (t.estado === 'en_curso' && d.minutos !== null ? '<button class="mt-grande verde" disabled>⏱ Empezada · llevan ' + d.minutos + ' min</button>' : '<button class="mt-grande verde" id="mt-empezar">▶ Empezar</button>') +
         '<h3>¿Quién está trabajando?</h3>' + chips() +
         '<h3>Material usado</h3>' + d.material.map(function (m) { return '<div class="mt-fila"><span>' + esc(m.articulo) + '</span><b>' + m.cantidad + '</b></div>'; }).join('') +
         '<button class="mt-grande" id="mt-material">+ Coger material</button>' +
         '<h3>Notas y fotos</h3>' + d.notas.filter(function (n) { return !/^(📦|📷)/.test(n.texto); }).map(function (n) { return '<div class="mt-nota">' + esc(n.texto) + '<small>' + esc(n.nombre) + '</small></div>'; }).join('') +
         '<div class="mt-fotos">' + d.fotos.map(function (u) { return '<a href="' + esc(u) + '" target="_blank"><img src="' + esc(u) + '"></a>'; }).join('') + '</div>' +
-        '<textarea id="mt-texto" placeholder="Escribe una nota…"></textarea><button class="mt-grande" id="mt-nota">Guardar nota</button>' +
+        '<textarea id="mt-texto" placeholder="Escribe una nota…"></textarea>' +
         '<label class="mt-grande">📷 Añadir foto<input type="file" accept="image/*" capture="environment" id="mt-foto" hidden></label>' +
-        '<button class="mt-grande oscuro" id="mt-terminar">✓ Terminar tarea</button>', lista);
+        '<button class="mt-grande oscuro" id="mt-terminar">✓ Terminar tarea</button>' +
+        '<button class="mt-enlace" id="mt-pedir">🛒 ¿Falta material? Pedirlo</button>', lista);
       var q = function (s) { return caja.querySelector(s); };
       alTocarQuien();
       if (q('#mt-empezar')) q('#mt-empezar').onclick = function () { api('/' + id + '/empezar', {}).then(function () { abrir(id); }).catch(error); };
-      q('#mt-nota').onclick = function () { api('/' + id + '/nota', { texto: q('#mt-texto').value }).then(function () { abrir(id); }).catch(error); };
+      // La nota se guarda sola al salir del cuadro
+      q('#mt-texto').onchange = function () {
+        var campo = this, texto = campo.value.trim();
+        if (!texto) return;
+        campo.value = '';
+        api('/' + id + '/nota', { texto: texto }).then(function () {
+          var n = document.createElement('div');
+          n.className = 'mt-nota';
+          n.innerHTML = esc(texto) + '<small>Guardada</small>';
+          campo.parentNode.insertBefore(n, campo);
+        }).catch(function (e) { campo.value = texto; error(e); });
+      };
+      q('#mt-pedir').onclick = function () {
+        caja.style.display = 'none';
+        abrirStock({ area: 'mantenimiento', modo: 'pedir', alCerrar: function () { caja.style.display = ''; } });
+      };
       q('#mt-foto').onchange = function () {
         var f = this.files[0];
         if (!f) return;
@@ -145,23 +161,30 @@
 
   function terminar() {
     var min = datos.minutos || 0;
-    var opciones = [15, 30, 60, 120, 240];
-    if (min > 0 && min <= 600 && opciones.indexOf(min) === -1) opciones.unshift(min);
+    if (!(min > 0 && min <= 600)) min = 30;
     var texto = function (m) { return m >= 60 && m % 60 === 0 ? m / 60 + ' h' : m + ' min'; };
-    pintar('<h2>Terminar tarea</h2><h3>¿Quién lo ha hecho?</h3>' + chips() + '<h3>¿Cuánto habéis tardado?</h3><div class="mt-chips" id="mt-min">' + opciones.map(function (m) { return '<button data-v="' + m + '" class="' + (m === min ? 'on' : '') + '">' + texto(m) + '</button>'; }).join('') +
-      '</div><input id="mt-otro" inputmode="numeric" placeholder="Otro: escribe los minutos"><h3>¿Qué se ha hecho?</h3><textarea id="mt-hizo"></textarea><button class="mt-grande oscuro" id="mt-fin">✓ Tarea terminada</button>', function () { abrir(vista); });
+    var opciones = [min, min === 60 ? 120 : 60];
+    var desde = datos.inicio ? 'Empezada ' + new Date(datos.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + ' · llevan ' + datos.minutos + ' min' : '';
+    pintar('<h2>Terminar tarea</h2>' + (desde ? '<p class="mt-gris">' + desde + '</p>' : '') + '<h3>¿Tiempo correcto?</h3><div class="mt-chips" id="mt-min">' +
+      opciones.map(function (m, i) { return '<button data-v="' + m + '" class="' + (i ? '' : 'on') + '">' + texto(m) + '</button>'; }).join('') +
+      '<button id="mt-mas-tiempo">Otro</button></div><input id="mt-otro" inputmode="numeric" placeholder="Escribe los minutos" hidden>' +
+      '<h3>¿Qué se ha hecho?</h3><textarea id="mt-hizo"></textarea>' +
+      (compartida ? '<h3>Tu PIN</h3><input id="mt-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">' : '') +
+      '<button class="mt-grande oscuro" id="mt-fin">✓ Tarea resuelta</button>', function () { abrir(vista); });
     var otro = caja.querySelector('#mt-otro');
-    alTocarQuien();
     caja.querySelectorAll('#mt-min button').forEach(function (b) {
-      b.onclick = function () { otro.value = ''; caja.querySelectorAll('#mt-min button').forEach(function (x) { x.classList.toggle('on', x === b); }); };
+      b.onclick = function () {
+        caja.querySelectorAll('#mt-min button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        otro.hidden = b.id !== 'mt-mas-tiempo';
+        if (!otro.hidden) otro.focus();
+      };
     });
-    otro.oninput = function () { caja.querySelectorAll('#mt-min button').forEach(function (x) { x.classList.remove('on'); }); };
     caja.querySelector('#mt-fin').onclick = function () {
-      var b = this, m = caja.querySelector('#mt-min .on');
+      var b = this, m = caja.querySelector('#mt-min .on'), pin = caja.querySelector('#mt-pin');
       b.disabled = true;
       api('/' + vista + '/terminar', {
-        quien: quien[vista],
-        minutos: otro.value || (m && m.dataset.v), resolucion: caja.querySelector('#mt-hizo').value
+        quien: quien[vista], minutos: m.id === 'mt-mas-tiempo' ? otro.value : m.dataset.v,
+        resolucion: caja.querySelector('#mt-hizo').value, pin: pin ? pin.value : undefined
       }).then(function () { delete quien[vista]; lista(); }).catch(function (e) { b.disabled = false; error(e); });
     };
   }
@@ -187,6 +210,7 @@
         B + '#mt-arts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}' + B + '.mt-art{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border:2px solid #d9d2c4;border-radius:14px;background:#fff;font-size:15px}' + B + '.mt-art img{width:100%;height:110px;object-fit:contain}' + B + '.mt-art i{font-size:60px;font-style:normal;height:110px}' + B + '.mt-art small{color:#6b665c}' +
         B + '.mt-puntos{text-align:center;font-size:40px;letter-spacing:14px;margin:10px 0}' + B + '.mt-teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:0 auto}' + B + '.mt-teclado button{padding:20px;border:0;border-radius:16px;background:#fff;font-size:28px;font-weight:700}' +
         B + '.mt-cuantas{display:flex;justify-content:center;align-items:center;gap:30px}' + B + '.mt-cuantas button{width:80px;height:80px;border:2px solid #d9d2c4;border-radius:18px;background:#fff;font-size:36px}' + B + '.mt-cuantas b{font-size:48px}' +
+        B + '.mt-enlace{display:block;margin:6px auto 0;border:0;background:none;color:#6b665c;font-size:16px;text-decoration:underline}' + B + '.mt-gris{color:#6b665c;font-size:15px}' +
         B + '.mt-error{color:#b3261e;font-weight:700;text-align:center;margin-top:10px}';
       document.head.appendChild(st);
     }
@@ -197,7 +221,8 @@
     // En la tablet compartida siempre se empieza por el PIN
     fetch('/api/sesion').then(function (r) { return r.json(); }).then(function (s) {
       var u = s.usuario || s;
-      if (u.rol !== 'Mantenimiento') return lista();
+      compartida = u.rol === 'Mantenimiento';
+      if (!compartida) return lista();
       return api('/salir', {}).then(pantallaPin);
     }).catch(error);
   };
