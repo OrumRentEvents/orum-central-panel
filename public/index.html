@@ -906,7 +906,7 @@ function menuSegunRol() {
 }
 function menuSegunRolRestringido() {
   return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['comercial', 'tareas', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id) || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
-    : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['log', 'tareas', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
+    : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['log', 'inventario', 'tareas', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
         || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
     : MENU.filter(itemVisibleUsuario);
 }
