@@ -202,6 +202,8 @@ button { font-family: inherit; }
 
 <script src="/recorte-documento.js"></script>
 <script src="/chat-boton.js"></script>
+<script src="/stock.js?v=5"></script>
+<script src="/recuento.js?v=1"></script>
 <script src="/actividad-registro.js"></script>
 <input type="file" id="in-camara" accept="image/*" capture="environment" class="oculto">
 <input type="file" id="in-archivo" accept="application/pdf,image/jpeg,image/png,image/webp" multiple class="oculto">
@@ -384,6 +386,7 @@ var ICONOS = {
   incidencias: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20.5h20L12 3Z"/><path d="M12 9.5v4.5"/><path d="M12 17.2h.01"/></svg>',
   repostaje: '<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/></svg>',
   inventario: '<svg viewBox="0 0 24 24"><path d="M3 4h18v5H3z"/><path d="M5 9v11h14V9"/><path d="M9 13h6"/></svg>',
+  material: '<svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
   vehiculos: '<svg viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7l-2 5v5Z"/><path d="M5 12h14"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg>',
   caja: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>',
   mantenimiento: '<svg viewBox="0 0 24 24"><path d="M14.7 3.3a4.5 4.5 0 0 0-5.9 5.6L3 14.7 6.3 18l5.8-5.8a4.5 4.5 0 0 0 5.6-5.9l-3 3-2.5-2.5 3-3Z"/></svg>',
@@ -419,6 +422,7 @@ var BOTONES = [
   // Próximamente (oct 2026): se ven ya en el inicio y se van construyendo
   { id: 'repostaje', titulo: 'Repostaje', sub: 'Km, litros y quién reposta', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaRepostaje(); } },
   { id: 'inventario', titulo: 'Inventario garaje', sub: 'Repuestos: lo que se coge y lo que entra', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaInventario(); } },
+  { id: 'material', titulo: 'Inventario material', sub: 'Contar lo que hay tocando las fotos', roles: ['Direccion', 'Contabilidad', 'Logistica'], soloUsuario: ['sergio', 'leo', 'jesus', 'rafa'], abrir: function () { abrirRecuento(); } },
   { id: 'vehiculos', titulo: 'Vehículos', sub: 'Flota, revisión antes de salir y vencimientos', roles: ['Direccion', 'Logistica'], pronto: true },
   // Caja (nov 2026): de momento abre la app de Caja (otra web, con su propio usuario)
   { id: 'caja', titulo: 'Caja', sub: 'Registrar cobros en efectivo o TPV', roles: ['Direccion', 'Contabilidad', 'Comercial'], href: 'https://caja-orum-production.up.railway.app', externo: true }
@@ -435,7 +439,7 @@ function pantallaProximamente(b) {
 // salen solos al final; solo se ocultan los que la persona apagó.
 var MIS_BOTONES = null, CONOCIDOS = null, CON_FICHA = false;
 // Solo consulta: fuera los botones que solo sirven para registrar algo
-var BOTONES_DE_REGISTRO = ['factura', 'extras', 'isabella', 'repostaje', 'inventario', 'caja'];
+var BOTONES_DE_REGISTRO = ['factura', 'extras', 'isabella', 'repostaje', 'inventario', 'material', 'caja'];
 function botonesDisponibles() { return BOTONES.filter(function (b) { return b.roles.indexOf(USUARIO.rol) !== -1 && (!b.conFicha || CON_FICHA || USUARIO.rol === 'Trabajador') && (!b.soloUsuario || [].concat(b.soloUsuario).indexOf(String(USUARIO.usuario).toLowerCase()) !== -1) && !(USUARIO.solo_lectura && BOTONES_DE_REGISTRO.indexOf(b.id) !== -1); }); }
 function misBotones() {
   var disp = botonesDisponibles();
