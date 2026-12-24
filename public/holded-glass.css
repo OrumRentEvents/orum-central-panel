@@ -3,8 +3,6 @@
 .hd .rojo, #hd-ficha .rojo { color: var(--g-rojo); }
 .pv-cuerpo.hd-quieto { animation: none; }
 .hd-cuenta { display: inline-flex; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; align-items: center; justify-content: center; border-radius: 99px; background: var(--g-champ-claro); color: var(--g-tinta); font-size: 11px; font-weight: 700; }
-.pv-pestana.activa .hd-cuenta { background: #2E2A25; color: #FFF8EE; }
-html.glass.oscuro .pv-pestana.activa .hd-cuenta { background: var(--g-champ); color: #1A1815; }
 
 /* Tarjetas del resumen */
 .hd-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }

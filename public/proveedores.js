@@ -5,7 +5,7 @@
    NO tiene datos propios: lee /api/facturas-proveedores?detalle=1 y guarda
    con /api/facturas-proveedores/actualizar, igual que la tabla clásica.
    Al entrar se ve el MES EN CURSO (petición del usuario).
-   Pestañas: Mes · Facturas · Proveedores · Vehículos · Análisis.
+   Botones: Mes · Facturas · Albaranes · Proveedores · Vehículos · Comparativa.
    ================================================================ */
 (function () {
   const TZ = 'Europe/Madrid';
@@ -67,6 +67,8 @@
     nota: ico('<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>'),
     mas: ico('<path d="M12 5v14M5 12h14"/>'), menos: ico('<path d="M5 12h14"/>'), girar: ico('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),
     caja: ico('<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>'),
+    calendario: ico('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'), grafica: ico('<path d="M4 20h16M7 20v-7M12 20V6M17 20v-10"/>'),
+    personas: ico('<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/>'),
     imprimir: ico('<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'),
     ajustar: ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), ancho: ico('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>')
   };
@@ -174,24 +176,20 @@
   // ── Pintado general ──
   function pintar() {
     const root = $('pv-root'); if (!root) return;
-    const nAlb = albPend().length;
-    const pest = [['mes', 'Resumen del mes'], ['facturas', 'Facturas'], ['albaranes', 'Albaranes' + (nAlb ? ' <em class="pv-pest-n">' + nAlb + '</em>' : '')], ['proveedores', 'Proveedores'], ['vehiculos', 'Vehículos'], ['analisis', 'Análisis']];
-    const u = usuario() || {};
-    const cabecera = `
+    const periodo = S.pestana !== 'albaranes', soloAnio = ['proveedores', 'analisis'].includes(S.pestana); // los albaranes pendientes son de cualquier fecha
+    const cabecera = botones() + `
       <div class="pv-barra">
-        <div class="pv-pestanas g-vidrio">${pest.map(([k, n]) => `<button class="pv-pestana ${S.pestana === k ? 'activa' : ''}" onclick="pvIr('${k}')">${n}</button>`).join('')}</div>
+        ${periodo ? `<div class="pv-periodo g-vidrio">
+            <button class="pv-flecha" onclick="${soloAnio ? 'pvAnio(-1)' : 'pvMes(-1)'}" title="${soloAnio || S.todoAnio ? 'Año anterior' : 'Mes anterior'}">${I.izq}</button>
+            <span>${soloAnio || S.todoAnio ? 'Año ' + anioSel() : textoMes(S.mes)}</span>
+            <button class="pv-flecha" onclick="${soloAnio ? 'pvAnio(1)' : 'pvMes(1)'}" title="${soloAnio || S.todoAnio ? 'Año siguiente' : 'Mes siguiente'}">${I.der}</button>
+            ${soloAnio ? '' : `<button class="pv-mini ${S.todoAnio ? 'activo' : ''}" onclick="pvTodoAnio()">Todo el año</button>`}
+            ${S.mes !== hoyMes() || (S.todoAnio && !soloAnio) ? '<button class="pv-mini" onclick="pvHoy()">Mes actual</button>' : ''}
+          </div>` : ''}
         <div class="pv-acciones">
-          <div class="pv-periodo g-vidrio">
-            <button class="pv-flecha" onclick="pvMes(-1)" title="${S.todoAnio ? 'Año anterior' : 'Mes anterior'}">${I.izq}</button>
-            <span>${S.todoAnio ? 'Año ' + anioSel() : textoMes(S.mes)}</span>
-            <button class="pv-flecha" onclick="pvMes(1)" title="${S.todoAnio ? 'Año siguiente' : 'Mes siguiente'}">${I.der}</button>
-            <button class="pv-mini ${S.todoAnio ? 'activo' : ''}" onclick="pvTodoAnio()">Todo el año</button>
-            ${S.mes !== hoyMes() || S.todoAnio ? `<button class="pv-mini" onclick="pvHoy()">Mes actual</button>` : ''}
-          </div>
-          ${soloLectura() ? '' : `<button class="pv-boton prim" onclick="abrirSubirFacturas()">${I.subir}Subir facturas</button>`}
-          <button class="pv-boton g-vidrio" onclick="abrirErroresFacturas()" title="Facturas que no se pudieron leer">${I.alerta}</button>
-          <button class="pv-boton g-vidrio" onclick="abrirHistoricoImportaciones()" title="Histórico de importaciones">${I.reloj}</button>
-          ${['Direccion', 'Contabilidad'].includes(u.rol) ? `<button class="pv-boton g-vidrio" onclick="pvAbrirHolded()" title="Abrir Holded (aprobar y volcar)">Holded ${I.externo}</button>` : ''}
+          <button class="pv-boton g-vidrio" onclick="abrirErroresFacturas()" title="Facturas que no se pudieron leer">${I.alerta}No leídas</button>
+          <button class="pv-boton g-vidrio" onclick="abrirHistoricoImportaciones()" title="Histórico de importaciones">${I.reloj}Importaciones</button>
+          ${soloLectura() ? '' : S.pestana === 'albaranes' ? `<button class="pv-boton prim" onclick="abrirSubirFacturas('albaran')">${I.subir}Subir albaranes</button>` : `<button class="pv-boton prim" onclick="abrirSubirFacturas()">${I.subir}Subir facturas</button>`}
         </div>
       </div>`;
     let cuerpo;
@@ -200,6 +198,22 @@
     else cuerpo = ({ mes: vistaMes, facturas: vistaFacturas, albaranes: vistaAlbaranes, proveedores: vistaProveedores, vehiculos: vistaVehiculos, analisis: vistaAnalisis })[S.pestana]();
     root.innerHTML = cabecera + `<div class="pv-cuerpo" key="${S.pestana}">${cuerpo}</div>`;
     animar(root);
+  }
+  // Botones grandes con icono en color (24 dic 2026), como en Holded y Cobros
+  function botones() {
+    const hay = !!S.d, per = hay ? delPeriodo() : [], nAlb = albPend().length, viejos = albPend().filter(viejo).length;
+    const delAnio = lineas().filter(f => f.anio === anioSel());
+    const l = [
+      ['mes', S.todoAnio ? 'Año ' + anioSel() : textoMes(S.mes).split(' ')[0], hay ? eur0(per.reduce((t, f) => t + baseDe(f), 0)) + ' sin IVA' : '', null, 'resumen', I.calendario],
+      ['facturas', 'Facturas', S.todoAnio ? 'del año' : 'del mes', hay ? new Set(per.map(f => f.fileId)).size : '', 'holded', I.doc],
+      ['albaranes', 'Albaranes', viejos ? `<b class="rojo">${viejos} de hace +${S.albDias} días</b>` : 'sin factura', S.alb ? nAlb : '', 'sinpago', I.caja],
+      ['proveedores', 'Proveedores', 'en ' + anioSel(), hay ? new Set(delAnio.map(f => f.proveedor)).size : '', 'venta', I.personas],
+      ['vehiculos', 'Vehículos', hay ? eur0(delAnio.filter(esVehiculo).reduce((t, f) => t + baseDe(f), 0)) + ' en ' + anioSel() : '', null, 'cuentas', I.camion],
+      ['analisis', 'Comparativa', 'por meses y años', null, 'historial', I.grafica]
+    ];
+    return `<nav class="hd-grandes cb-seis" aria-label="Proveedores">${l.map(([k, t, sub, n, color, ic]) => `
+      <button class="pv-pend g-vidrio ${k === 'albaranes' && n === 0 ? 'cero' : 'hay'} k-${color} ${S.pestana === k ? 'hd-activo' : ''}" ${S.pestana === k ? 'aria-current="page"' : ''} onclick="pvIr('${k}')">
+        <span class="pv-pend-ico">${k === 'albaranes' && n === 0 ? I.ok : ic}</span><span><b>${t}</b><small>${sub}</small></span>${n === null ? '' : `<strong>${n}</strong>`}</button>`).join('')}</nav>`;
   }
   // Barras que se llenan y números que suben al entrar
   function animar(root) {
@@ -223,22 +237,20 @@
     const antes = S.todoAnio ? lineas().filter(f => f.anio === anioSel() - 1) : lineas().filter(f => mesDe(f) === (anioSel() - 1) + '-' + S.mes.slice(5));
     const totalAntes = antes.reduce((s, f) => s + baseDe(f), 0);
     const varPct = totalAntes > 0 ? Math.round((total - totalAntes) / totalAntes * 100) : null;
-    const nombrePer = S.todoAnio ? 'el año' : 'el mes';
     const kpis = `
       <div class="pv-kpis">
-        <div class="pv-kpi g-vidrio grande"><small>Gasto de ${nombrePer} (sin IVA)</small><strong data-cuenta="${Math.round(total)}" data-dec="1">${eur0(total)}</strong>
+        <div class="pv-kpi g-vidrio grande"><small>Gasto ${S.todoAnio ? 'del año' : 'del mes'} (sin IVA)</small><strong data-cuenta="${Math.round(total)}" data-dec="1">${eur0(total)}</strong>
           ${varPct !== null ? `<span class="pv-pildora ${varPct > 0 ? 'sube' : 'baja'}">${varPct > 0 ? '▲' : '▼'} ${Math.abs(varPct)} % vs ${S.todoAnio ? anioSel() - 1 : MES_CORTO[mesSel() - 1] + ' ' + (anioSel() - 1)}</span>` : '<span class="pv-sutil">Sin datos del año anterior</span>'}</div>
         <div class="pv-kpi g-vidrio"><small>IVA soportado</small><strong data-cuenta="${Math.round(iva)}" data-dec="1">${eur0(iva)}</strong></div>
         <div class="pv-kpi g-vidrio"><small>Facturas</small><strong data-cuenta="${nFact}">${nFact}</strong></div>
         <div class="pv-kpi g-vidrio"><small>Proveedores</small><strong data-cuenta="${new Set(per.map(f => f.proveedor)).size}">${new Set(per.map(f => f.proveedor)).size}</strong></div>
       </div>`;
     // Lo pendiente es de TODAS las facturas (no solo del mes): es lo que hay que vaciar
-    const pend = `
-      <div class="pv-pendientes">${PENDIENTES.map(p => {
-        const n = lineas().filter(p.f).length;
-        return `<button class="pv-pend g-vidrio ${n ? 'hay' : 'cero'} k-${p.k}" onclick="pvFiltro('${p.k}')">
-          <span class="pv-pend-ico">${n ? I[p.ico] : I.ok}</span><span><strong>${n}</strong><b>${p.n}</b><small>${n ? p.d : 'Todo al día'}</small></span></button>`;
-      }).join('')}${tarjetaAlbaranes()}</div>`;
+    const COLOR = { revisar: 'revisar', sinpago: 'sinpago', holded: 'holded', sinmatricula: 'cuentas', sinclasificar: 'historial', duplicadas: 'revisar', sinalbaran: 'sinpago' };
+    const porHacer = PENDIENTES.map(p => ({ ...p, l: lineas().filter(p.f) })).filter(p => p.l.length);
+    const pend = `<div class="pv-panel g-vidrio hd-lista"><div class="hd-lista-cab"><h3>Por resolver</h3><span class="pv-sutil">De todas las fechas</span></div>${porHacer.map(p => `
+      <button class="hd-sit k-${COLOR[p.k]}" onclick="pvFiltro('${p.k}')"><span class="hd-sit-ico">${I[p.ico]}</span><span><b>${p.n}</b><small>${p.d}</small></span><strong>${p.l.length}</strong></button>`).join('')
+      || `<div class="hd-sit k-ok"><span class="hd-sit-ico">${I.ok}</span><span><b>Todo al día</b><small>No hay facturas por resolver</small></span></div>`}</div>`;
     // Por departamento
     const porDep = {};
     per.forEach(f => (f.desglose_departamentos || []).forEach(d => { porDep[d.departamento] = (porDep[d.departamento] || 0) + num(d.importe); }));
@@ -258,7 +270,7 @@
     const ultimas = [...per].sort((a, b) => String(b.procesadoEn || '').localeCompare(String(a.procesadoEn || ''))).slice(0, 7);
     const bloqueUlt = `<div class="pv-panel g-vidrio pv-ultimas"><h3>Últimas facturas ${S.todoAnio ? 'del año' : 'del mes'} <button class="pv-enlace" onclick="pvIr('facturas')">Ver todas →</button></h3>
       ${ultimas.length ? ultimas.map(f => filaCompacta(f)).join('') : '<p class="pv-sutil">Aún no hay facturas en este periodo. Súbelas con «Subir facturas».</p>'}</div>`;
-    return kpis + pend + `<div class="pv-rejilla dos">${bloqueDep}${bloqueTop}</div>` + bloqueUlt;
+    return kpis + `<div class="hd-inicio">${pend}${bloqueUlt}${bloqueDep}${bloqueTop}</div>`;
   }
   // Logo del proveedor: icono de su web (tabla proveedores_web); si no hay o no carga, sus iniciales
   const webDe = n => (S.d && S.d.webs && S.d.webs[n]) || '';
@@ -332,15 +344,14 @@
         <td class="n"><b>${eur(f.importeTotal)}</b><small class="pv-sutil">${eur(f.importeBase)} + IVA</small></td></tr>`;
     }).join('');
     const etiquetaPer = S.filtro && S.filtro !== 'vehiculos' ? 'todas las fechas' : (S.todoAnio ? 'año ' + anioSel() : textoMes(S.mes).toLowerCase());
+    const cuantas = Object.fromEntries(PENDIENTES.map(p => [p.k, lineas().filter(p.f).length]));
     return `
-      <div class="pv-filtros">
-        <div class="pv-chips">${filtros.map(([k, n]) => `<button class="pv-chip ${S.filtro === k ? 'activo' : ''}" onclick="pvFiltro('${k}')">${n}${k && k !== 'vehiculos' ? ` <em>${lineas().filter(PENDIENTES.find(p => p.k === k).f).length}</em>` : ''}</button>`).join('')}
-          ${S.depto ? `<button class="pv-chip activo" onclick="pvDepto('')">${esc(S.depto)} ✕</button>` : ''}</div>
-        <label class="pv-buscar g-vidrio">${I.lupa}<input id="pv-buscar" placeholder="Proveedor, nº, concepto, matrícula o importe" value="${esc(S.buscar)}" oninput="pvBuscar(this.value)"></label>
-      </div>
-      <div class="pv-panel g-vidrio pv-tabla-panel">
-        <div class="pv-tabla-cab"><span>${lista.length} líneas · ${etiquetaPer}</span><b>${eur(total)}</b></div>
-        <div class="pv-tabla-wrap"><table class="pv-tabla"><thead><tr><th>Proveedor</th><th>Nº · fecha</th><th>Departamento</th><th>Estado</th><th>Pago</th><th class="n">Total</th></tr></thead>
+      <div class="pv-panel g-vidrio hd-lista">
+        <div class="hd-lista-cab"><h3>${lista.length} ${lista.length === 1 ? 'línea' : 'líneas'} <span>${eur(total)} · ${etiquetaPer}</span></h3>
+          <label class="pv-buscar g-vidrio">${I.lupa}<input id="pv-buscar" aria-label="Buscar" placeholder="Proveedor, nº, concepto, matrícula o importe" value="${esc(S.buscar)}" oninput="pvBuscar(this.value)"></label></div>
+        <div class="hd-lista-cab"><div class="pv-chips">${filtros.filter(([k]) => !k || k === 'vehiculos' || k === S.filtro || cuantas[k]).map(([k, n]) => `<button class="pv-chip ${S.filtro === k ? 'activo' : ''}" onclick="pvFiltro('${k}')">${n}${cuantas[k] ? ` <em>${cuantas[k]}</em>` : ''}</button>`).join('')}
+          ${S.depto ? `<button class="pv-chip activo" onclick="pvDepto('')">${esc(S.depto)} ✕</button>` : ''}</div></div>
+        <div class="pv-tabla-wrap"><table class="pv-tabla pv-fact"><thead><tr><th>Proveedor</th><th>Nº · fecha</th><th>Departamento</th><th>Estado</th><th>Pago</th><th class="n">Total</th></tr></thead>
         <tbody>${filas || '<tr><td colspan="6" class="pv-vacio">Nada con este filtro.</td></tr>'}</tbody></table></div>
       </div>`;
   }
@@ -460,12 +471,6 @@
   const fechaEs = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : '—';
   const sumaAlb = l => l.reduce((s, a) => s + num(a.total), 0);
   const viejo = a => (diasDesde(a.fecha) ?? 0) > S.albDias;
-  function tarjetaAlbaranes() {
-    const p = albPend(), v = p.filter(viejo).length;
-    return `<button class="pv-pend g-vidrio ${p.length ? 'hay' : 'cero'} k-albaranes ${v ? 'viejos' : ''}" onclick="pvIr('albaranes')">
-      <span class="pv-pend-ico">${p.length ? I.caja : I.ok}</span><span><strong>${p.length}</strong><b>Albaranes sin factura</b>
-      <small>${p.length ? eur0(sumaAlb(p)) + (v ? ` · ${v} con más de ${S.albDias} días` : ' · no cuentan como gasto') : 'Todo al día'}</small></span></button>`;
-  }
   function vistaAlbaranes() {
     if (!S.alb) return '<div class="pv-panel g-vidrio pv-vacio">Cargando albaranes…</div>';
     const b = normal(S.buscar);
@@ -483,7 +488,7 @@
     };
     const bloques = orden.map(([p, l]) => `
       <div class="pv-panel g-vidrio pv-tabla-panel pv-alb-prov">
-        <div class="pv-tabla-cab"><span class="pv-celda-prov">${avatar(p)}<span><b>${esc(p)}</b><small>${l.length} albarán${l.length === 1 ? '' : 'es'} pendiente${l.length === 1 ? '' : 's'}${l.some(viejo) ? ` · <span class="rojo">alguno con más de ${S.albDias} días</span>` : ''}</small></span></span><b>${eur(sumaAlb(l))}</b></div>
+        <div class="pv-tabla-cab"><span class="pv-celda-prov">${avatar(p)}<span><b>${esc(p)}</b><small>${l.length} ${l.length === 1 ? 'albarán pendiente' : 'albaranes pendientes'}${l.some(viejo) ? ` · <span class="rojo">alguno con más de ${S.albDias} días</span>` : ''}</small></span></span><b>${eur(sumaAlb(l))}</b></div>
         <div class="pv-tabla-wrap"><table class="pv-tabla"><tbody>${l.map(fila).join('')}</tbody></table></div>
       </div>`).join('');
     const hechos = (S.alb || []).filter(a => a.factura_file_id).filter(pasa).sort((x, y) => String(y.cruzado_en || '').localeCompare(String(x.cruzado_en || ''))).slice(0, 40);
@@ -499,7 +504,6 @@
       <div class="pv-filtros">
         <p class="pv-sutil pv-alb-nota">${I.caja}<span>Los albaranes <b>no cuentan como gasto</b>: quedan pendientes hasta cruzarlos con la factura del proveedor, que es la que se contabiliza. Se asocian desde la ficha de la factura o desde la del albarán.</span></p>
         <label class="pv-buscar g-vidrio">${I.lupa}<input id="pv-buscar" placeholder="Proveedor, nº, concepto o importe" value="${esc(S.buscar)}" oninput="pvBuscar(this.value)"></label>
-        ${soloLectura() ? '' : `<button class="pv-boton prim" onclick="abrirSubirFacturas('albaran')">${I.subir}Subir albaranes</button>`}
       </div>
       <div class="pv-kpis pv-alb-kpis">
         <div class="pv-kpi g-vidrio"><small>Pendientes de factura</small><strong>${p.length}</strong></div>
@@ -1009,7 +1013,7 @@
         <div class="pv-sutil">${lista.length} proveedores con facturas en ${anio}. Pulsa uno para ver sus facturas.</div>
         <label class="pv-buscar g-vidrio">${I.lupa}<input id="pv-buscar" placeholder="Buscar proveedor" value="${esc(S.buscar)}" oninput="pvBuscar(this.value)"></label>
       </div>
-      ${sinClasificar.length ? `<div class="pv-panel g-vidrio pv-aviso-panel">${I.alerta}<span><b>${sinClasificar.length} proveedores sin departamento:</b> ${sinClasificar.slice(0, 6).map(esc).join(', ')}${sinClasificar.length > 6 ? '…' : ''}</span>
+      ${sinClasificar.length ? `<div class="pv-panel g-vidrio pv-aviso-panel">${I.alerta}<span><b>${sinClasificar.length} proveedor${sinClasificar.length === 1 ? '' : 'es'} sin departamento:</b> ${sinClasificar.slice(0, 6).map(esc).join(', ')}${sinClasificar.length > 6 ? '…' : ''}</span>
         <button class="pv-mini" onclick="cargarConfiguracionProveedores()">Configurar reparto</button></div>` : ''}
       <div class="pv-tarjetas">${tarjetas || '<div class="pv-panel g-vidrio pv-vacio">Sin proveedores en este año.</div>'}</div>
       <div class="pv-config">
@@ -1055,7 +1059,7 @@
         ${totalAnio ? `<div class="pv-apilada grande">${Object.entries(porTipo).sort((a, b) => b[1] - a[1]).map(([t, v]) => `<i style="background:${(TIPOS_VEH[t] || TIPOS_VEH.otro).c}" data-ancho="${v / totalAnio * 100}%" title="${(TIPOS_VEH[t] || TIPOS_VEH.otro).n}: ${eur(v)}"></i>`).join('')}</div>
         <div class="pv-leyenda">${Object.entries(porTipo).sort((a, b) => b[1] - a[1]).map(([t, v]) => `<span><i style="background:${(TIPOS_VEH[t] || TIPOS_VEH.otro).c}"></i>${(TIPOS_VEH[t] || TIPOS_VEH.otro).n} <b>${eur0(v)}</b></span>`).join('')}</div>` : ''}</div>
       <div class="pv-vehs">${flota.map(v => tarjeta(v, v.matricula)).join('')}${fuera.map(m => tarjeta({ label: m + ' (no está en la flota)' }, m)).join('')}</div>
-      ${sinMat.length ? `<div class="pv-panel g-vidrio"><h3>${I.alerta} Gastos de vehículo sin matrícula (${sinMat.length})</h3><p class="pv-sutil">Ábrelos y elige el vehículo para que cuenten en su ficha.</p>${sinMat.slice(0, 30).map(filaCompacta).join('')}</div>` : ''}`;
+      ${sinMat.length ? `<div class="pv-panel g-vidrio"><h3><span>${I.alerta} Gastos de vehículo sin matrícula (${sinMat.length})</span></h3><p class="pv-sutil">Ábrelos y elige el vehículo para que cuenten en su ficha.</p>${sinMat.slice(0, 30).map(filaCompacta).join('')}</div>` : ''}`;
   }
 
   // ── Pestaña: Análisis ──
@@ -1100,6 +1104,7 @@
   // ── Acciones (onclick en el HTML) ──
   window.pvIr = k => { S.pestana = k; if (k !== 'facturas') { S.filtro = ''; S.depto = ''; } if (k !== 'facturas' && k !== 'proveedores') S.buscar = ''; pintar(); };
   window.pvMes = n => { S.mes = S.todoAnio ? sumarMes(S.mes, 12 * n) : sumarMes(S.mes, n); pintar(); };
+  window.pvAnio = n => { S.mes = sumarMes(S.mes, 12 * n); pintar(); };
   window.pvTodoAnio = () => { S.todoAnio = !S.todoAnio; pintar(); };
   window.pvHoy = () => { S.mes = hoyMes(); S.todoAnio = false; pintar(); };
   window.pvIrMes = m => { S.mes = anioSel() + '-' + String(m).padStart(2, '0'); S.todoAnio = false; S.pestana = 'mes'; pintar(); };
@@ -1270,11 +1275,6 @@
   window.pvFichaVehiculo = id => { if (typeof abrirFichaVehiculo === 'function') abrirFichaVehiculo(id).then(() => { const s = $('veh-sec-gastos'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }); };
   document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('pv-encima')) window.pvCerrarDoc(); else if (S.albAbierto) window.pvCerrarAlb(); else if (S.abierta) window.pvCerrar(); });
 
-  // ── Entrada ── (glass.js la pone en lugar de cargarFacturasProveedores)
-  window.pvAbrirHolded = function () {
-    const a = typeof accesosDisponibles === 'function' && accesosDisponibles()['fin-holded'];
-    if (a && typeof window.cargarHoldedGlass === 'function') a.abrir(); else window.open('/holded.html', '_blank');
-  };
   window.cargarProveedoresGlass = function () {
     const t = $('content-title'); if (t) t.textContent = 'Facturas Proveedores';
     $('content-body').innerHTML = '<div class="pv" id="pv-root"></div>';
