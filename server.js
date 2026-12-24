@@ -536,6 +536,7 @@ app.get('/api/financiero', requiereLogin, bloquearComercial, async (req, res) =>
         comercial: proyecto ? proyecto.comercial : null, estado_proyecto: proyecto ? proyecto.estado : null,
         fecha_entrega: proyecto ? proyecto.entrega_fecha : null, fecha_emision: f.fecha_emision,
         fecha_vencimiento: f.fecha_vencimiento, dias_retraso: diasRetraso,
+        importe_sin_iva: f.importe_sin_iva != null && f.importe_sin_iva !== '' ? parseFloat(f.importe_sin_iva) || 0 : Math.round((parseFloat(f.importe_con_iva) || 0) / 1.21 * 100) / 100,
         importe_con_iva: importeFactura, importe_cobrado_real: importeCobradoReal,
         diferencia_factura_cobro: difFacturaCobro, cuadra_con_cobro: Math.abs(difFacturaCobro) < 0.05,
         esta_pagada: f.esta_pagada, pendiente_cobro: f.pendiente_cobro, pagos_caja: pagosCaja,

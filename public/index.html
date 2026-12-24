@@ -180,11 +180,13 @@
 <link rel="stylesheet" href="rutas-plan.css?v=10">
 <link rel="stylesheet" href="proveedores.css?v=5">
 <link rel="stylesheet" href="holded-glass.css?v=6">
+<link rel="stylesheet" href="financiero-resumen.css?v=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
 <script src="frases-dia.js?v=1"></script>
 <script src="rutas-plan.js?v=14"></script>
 <script src="proveedores.js?v=11"></script>
 <script src="holded-glass.js?v=7"></script>
+<script src="financiero-resumen.js?v=1"></script>
 <script src="glass.js?v=28"></script>
 <link rel="stylesheet" href="apariencia.css?v=4">
 <script src="configuracion.js?v=5"></script>
@@ -1056,90 +1058,10 @@ async function cargarFinancieroResumen() {
     const data = financieroDataGlobal;
     if (data.error) { body.innerHTML = '<p class="loading-text">Error: ' + data.error + '</p>'; return; }
     actualizarIndicadorFecha(data.ultima_actualizacion);
-    pintarResumenFinanciero(data);
+    finResumen.pintar(data); // public/financiero-resumen.js
   } catch (err) {
     body.innerHTML = '<p class="loading-text">Error de conexión</p>';
   }
-}
-// Resumen financiero (rehecho dic 2026 con las piezas comunes .pt-* de glass.css)
-function pintarResumenFinanciero(data) {
-  const body = document.getElementById('content-body');
-  const k = data.kpis;
-  const kpi = (clase, titulo, valor, nota) => `<div class="pt-kpi ${clase}"><div class="k">${titulo}</div><div class="v">${valor}</div>${nota ? `<div class="n">${nota}</div>` : ''}</div>`;
-  const filas = lista => lista.length ? lista.join('') : '<p class="pt-vacio">Sin datos.</p>';
-  const filasFormaPago = k.desglose_forma_pago.slice().sort((a, b) => b.total - a.total)
-    .map(d => `<div><span>${escU(ETIQUETAS_FORMA_PAGO[d.forma_pago] || d.forma_pago)}</span><b>${euros(d.total)}</b></div>`);
-  const filasComercial = data.desglose_comercial
-    .map(d => `<div><span>${escU(d.comercial)}</span><b>${euros(d.total)}</b></div>`);
-  const alerta = (filtro, texto, n) => `<div class="clic" onclick="irAControlPagosConFiltro('${filtro}')"><span>${texto} →</span><b class="${n ? 'mal' : ''}">${n}</b></div>`;
-  body.innerHTML = `
-    <div class="pt-sec">Ingresos sin IVA</div>
-    <div class="pt-kpis">
-      ${kpi('', 'Facturado (proyectos)', euros(k.facturado_sin_iva), 'Base imponible de las facturas de Rentman, abonos restados')}
-      ${kpi('', 'PNC', euros(k.pnc_sin_iva), 'Cobrado sin factura · valor esperado ' + euros(k.pnc_valor_esperado))}
-      ${kpi('oscuro', 'Total', euros(k.total_sin_iva), 'Facturado + PNC')}
-    </div>
-    <div class="pt-sec">Facturas y cobros (con IVA)</div>
-    <div class="pt-kpis">
-      ${kpi('', 'Total facturado', euros(k.total_facturado))}
-      ${kpi('ok', 'Cobrado', euros(k.total_cobrado))}
-      ${kpi('aviso', 'Pendiente de cobro', euros(k.total_pendiente))}
-      ${kpi('mal', 'Vencidas', euros(k.total_vencidas))}
-    </div>
-    <div class="pt-rejilla">
-      <div class="pt-card"><div class="pt-card-tit">Por forma de pago</div><div class="pt-filas">${filas(filasFormaPago)}</div></div>
-      <div class="pt-card"><div class="pt-card-tit">Por comercial</div><div class="pt-filas">${filas(filasComercial)}</div></div>
-      <div class="pt-card"><div class="pt-card-tit">Alertas activas</div><div class="pt-filas">
-        ${alerta('sin-registro', 'Facturas sin registro', data.facturas_sin_registro_caja)}
-        ${alerta('pnc-no-cuadran', 'PNC que no cuadran', data.pnc_que_no_cuadran)}
-        ${alerta('pend-facturar', 'Pendientes de facturar', data.proyectos_pendientes_facturar)}
-      </div></div>
-    </div>
-    <div class="pt-sec">Top 20 clientes con pendiente de cobro</div>
-    <div class="pt-tabla" id="top-clientes-tabla"></div>
-  `;
-  window.topClientesDataActual = data.top_clientes_pendientes;
-  renderTablaTopClientes(window.topClientesDataActual);
-}
-let ordenTopClientes = { campo: 'pendiente', asc: false };
-function cambiarOrdenTopClientes(campo) {
-  if (ordenTopClientes.campo === campo) ordenTopClientes.asc = !ordenTopClientes.asc;
-  else { ordenTopClientes.campo = campo; ordenTopClientes.asc = true; }
-  renderTablaTopClientes(window.topClientesDataActual);
-}
-function flechaOrdenTopClientes(campo) {
-  if (ordenTopClientes.campo !== campo) return '';
-  return ordenTopClientes.asc ? ' ▲' : ' ▼';
-}
-function renderTablaTopClientes(listaOriginal) {
-  const lista = ordenarLista(listaOriginal || [], ordenTopClientes);
-  let html = `
-    <table>
-      <thead>
-        <tr>
-          <th style="cursor:pointer;" onclick="cambiarOrdenTopClientes('cliente')">Cliente${flechaOrdenTopClientes('cliente')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenTopClientes('comercial')">Comercial${flechaOrdenTopClientes('comercial')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenTopClientes('proyectos')">Proyectos${flechaOrdenTopClientes('proyectos')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenTopClientes('pendiente')">Pendiente${flechaOrdenTopClientes('pendiente')}</th>
-        </tr>
-      </thead>
-      <tbody>
-  `;
-  if (lista.length === 0) {
-    html += '<tr><td colspan="4" style="padding:1.5rem 4px; color:#9a988f;">No hay pendientes de cobro.</td></tr>';
-  }
-  lista.forEach(c => {
-    html += `
-      <tr>
-        <td>${c.cliente}</td>
-        <td>${c.comercial || ''}</td>
-        <td>${c.proyectos.join(', ')}</td>
-        <td style="text-align:right; font-weight:500; color:#A32D2D;">${euros(c.pendiente)}</td>
-      </tr>
-    `;
-  });
-  html += '</tbody></table>';
-  document.getElementById('top-clientes-tabla').innerHTML = html;
 }
 function irAControlPagosConFiltro(tipo) {
   marcarMenuActivo('menu-item-fin-control-pagos');
