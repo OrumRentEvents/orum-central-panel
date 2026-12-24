@@ -73,6 +73,13 @@
 .mod-tareas .a-almacen { background: #E6F1FB; color: #185FA5 }
 .mod-tareas .a-administracion { background: #EFE7FA; color: #6A3FA8 }
 .mod-tareas .a-naves { background: #E1F5EE; color: #0F6E56 }
+.mod-tareas .a-mantenimiento { background: #F3E8DC; color: #7A4E22 }
+.mod-tareas .a-office { background: #DFF3F7; color: #13677A }
+.mod-tareas .a-lavanderia { background: #E8EAFB; color: #4149A8 }
+.mod-tareas .a-rutas { background: #FBF0CF; color: #7A5A08 }
+.mod-tareas .a-vehiculos { background: #DDE7F0; color: #2B4F70 }
+.mod-tareas .a-compras { background: #E9F2DA; color: #4E6B1C }
+.mod-tareas .a-personal { background: #FBE6EF; color: #9C2F62 }
 .mod-tareas .a-sistemas { background: #ECEBE6; color: #4a4943 }
 .mod-tareas .prio.baja { background: #F0EFEA; color: #6b6a64 }
 .mod-tareas .prio.media { background: #E6F1FB; color: #185FA5 }

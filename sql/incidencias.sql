@@ -68,7 +68,7 @@ on conflict (id) do nothing;
 -- Rediseño (14 dic 2026, Sergio): tipologías Mantenimiento (instalaciones y maquinaria;
 -- lo de vehículos sigue en Vehículo) y Sistema (ORUM Central y demás programas).
 alter table incidencias drop constraint if exists incidencias_tipo_check;
-alter table incidencias add constraint incidencias_tipo_check check (tipo in ('material', 'vehiculo', 'cliente', 'almacen', 'personal', 'facturacion', 'fianza', 'mantenimiento', 'sistema', 'otro'));
+alter table incidencias add constraint incidencias_tipo_check check (tipo in ('material', 'vehiculo', 'cliente', 'almacen', 'personal', 'facturacion', 'fianza', 'mantenimiento', 'sistema', 'otro', 'office', 'lavanderia', 'rutas'));
 
 -- Archivos y facturas de proveedor en la incidencia, como en Tareas, y compartidos
 -- con su tarea enlazada (lib/incidenciasArchivos.js): lo que se sube en un lado sale

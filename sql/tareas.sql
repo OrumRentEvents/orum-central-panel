@@ -84,7 +84,7 @@ insert into storage.buckets (id, name, public) values ('tareas-adjuntos', 'tarea
 -- Varias áreas y responsables (14 dic 2026, Sergio) + área Mantenimiento.
 -- «area» y «responsable» quedan como el primero de cada lista.
 alter table tareas drop constraint if exists tareas_area_check;
-alter table tareas add constraint tareas_area_check check (area in ('comercial', 'almacen', 'administracion', 'naves', 'sistemas', 'mantenimiento'));
+alter table tareas add constraint tareas_area_check check (area in ('comercial', 'almacen', 'administracion', 'naves', 'sistemas', 'mantenimiento', 'office', 'lavanderia', 'rutas', 'vehiculos', 'personal', 'compras'));
 alter table tareas add column if not exists areas text[] not null default '{}';
 alter table tareas add column if not exists responsables text[] not null default '{}';
 update tareas set areas = array[area] where areas = '{}';
