@@ -12,18 +12,45 @@ const invSirve = (a, vid) => a.para_toda || a.vehiculos.includes(Number(vid));
 // La misma pantalla sirve dentro de Inventario → Vehículos (public/almacen.js)
 const invCont = () => document.getElementById('inv-cont') || document.getElementById('content-body');
 
+// Lo último que se cargó se enseña al momento y se pone al día por detrás
+let invPedidoEn = 0;
+const invSinFirma = d => JSON.stringify(d, (k, v) => k === 'foto' && v ? v.split('?')[0] : v);
+async function invPedir() {
+  const retirados = invRetirados, anterior = invDatos;
+  const d = await vehApi('/api/vehiculos/inventario' + (retirados ? '?inactivos=1' : ''));
+  d.retirados = retirados;
+  // Misma foto, misma dirección: así no se vuelve a descargar (el enlace dura 8 h)
+  if (anterior && Date.now() - invPedidoEn < 6 * 36e5) d.articulos.forEach(a => {
+    const v = anterior.articulos.find(x => x.id === a.id);
+    if (v && v.foto && a.foto && v.foto.split('?')[0] === a.foto.split('?')[0]) a.foto = v.foto;
+  });
+  else invPedidoEn = Date.now();
+  return d;
+}
+// Se llama al abrir Inventario, para que la pestaña Vehículos salga sin esperar
+function invAdelantar() {
+  if (!invDatos) invPedir().then(d => { if (!invDatos) invDatos = d; }).catch(() => {});
+}
+
 async function cargarInventarioVehiculos() {
   if (!document.getElementById('inv-cont')) {
     document.getElementById('content-title').textContent = 'Vehículos · Inventario';
     marcarMenuActivo('menu-item-veh-inventario');
   }
   const body = invCont();
-  if (!document.getElementById('inv-lista')) body.innerHTML = '<p class="loading-text">Cargando inventario...</p>';
+  const guardado = invDatos && invDatos.retirados === invRetirados;
+  if (guardado) pintarInventario();
+  else if (!document.getElementById('inv-lista')) body.innerHTML = '<p class="loading-text">Cargando inventario...</p>';
+  const marca = body.firstElementChild;
   try {
-    invDatos = await vehApi('/api/vehiculos/inventario' + (invRetirados ? '?inactivos=1' : ''));
-    pintarInventario();
+    const d = await invPedir();
+    const igual = guardado && invSinFirma(d) === invSinFirma(invDatos);
+    invDatos = d;
+    // Si ya se ha cambiado de pantalla o hay un formulario abierto, no se repinta
+    const form = document.getElementById('inv-form');
+    if (!igual && marca && marca.isConnected && !(form && form.innerHTML)) pintarInventario();
   } catch (err) {
-    body.innerHTML = '<p class="loading-text">Error: ' + vehEsc(err.message) + '</p>';
+    if (marca && marca.isConnected) body.innerHTML = '<p class="loading-text">Error: ' + vehEsc(err.message) + '</p>';
   }
 }
 

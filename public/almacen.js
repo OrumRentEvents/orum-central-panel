@@ -14,6 +14,7 @@ async function cargarAlmacen() {
     almDatos = await vehApi('/api/almacen');
     if (almVista === 'movimientos') almMovs = (await vehApi('/api/almacen/movimientos')).movimientos;
     pintarAlmacen();
+    if (window.invAdelantar) invAdelantar();
   } catch (err) {
     body.innerHTML = '<p class="loading-text">Error: ' + vehEsc(err.message) + '</p>';
   }
