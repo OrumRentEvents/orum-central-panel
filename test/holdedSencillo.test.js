@@ -1,5 +1,5 @@
 // Holded sencillo (24 dic 2026): cuentas por vehículo, leasing siempre desglosado,
-// dos tarjetas de empresa y preguntas. Sin tocar Holded ni Supabase de verdad.
+// dos tarjetas de empresa. Sin tocar Holded ni Supabase de verdad.
 const { test } = require('node:test');
 const assert = require('node:assert');
 const veh = require('../lib/holdedVehiculos');
@@ -168,18 +168,4 @@ test('Logística y las tablets solo pueden usar la tarjeta de Sergio', () => {
   assert.equal(errorFormaPago('Tarjeta Alberto', 'Contabilidad'), null);
   assert.equal(errorFormaPago('', 'Logistica'), null);
   assert.match(errorFormaPago('Tarjeta', 'Direccion'), /qué tarjeta/);
-});
-
-test('María pregunta, Sergio responde y nadie más puede responder', async () => {
-  const s = falso({}), avisos = [];
-  const q = require('../lib/holdedPreguntas').crear({ supabase: s, enviarPush: async (u, c) => avisos.push([u, c.titulo]) });
-  const maria = { usuario: 'maria', nombre: 'María', rol: 'Contabilidad' }, sergio = { usuario: 'sergio', nombre: 'Sergio', rol: 'Direccion' };
-  await q.preguntar({ tipo: 'gasto', clave: 'f1', titulo: 'X', pregunta: '¿Qué es?' }, maria);
-  await assert.rejects(q.responder(1, 'algo', maria), /Solo Dirección/);
-  await q.responder(1, 'Reparación', sergio);
-  assert.equal((await q.listar()).preguntas[0].respuesta, 'Reparación');
-  await new Promise(r => setImmediate(r));
-  assert.deepEqual(avisos.map(a => a[0]), [['sergio'], ['maria']]);
-  const sin = { from: () => ({ select: () => ({ order: async () => ({ data: null, error: { code: 'PGRST205', message: 'x' } }) }) }) };
-  assert.equal((await require('../lib/holdedPreguntas').crear({ supabase: sin }).listar()).disponible, false);
 });

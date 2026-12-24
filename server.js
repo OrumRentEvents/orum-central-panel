@@ -5671,20 +5671,6 @@ app.post('/api/holded/vehiculos', requiereLogin, soloHolded, async (req, res) =>
   try { res.json(await holdedVehiculos.anadir({ modelo: b.modelo, matricula: b.matricula, propiedad: b.propiedad }, req.session.usuario.nombre || req.session.usuario.usuario)); }
   catch (err) { console.error('Error en POST /api/holded/vehiculos:', err); res.status(400).json({ error: err.message }); }
 });
-// (24 dic 2026) Preguntas de María a Sergio sobre una factura o un cobro.
-const holdedPreguntas = require('./lib/holdedPreguntas').crear({ supabase, enviarPush: enviarPushUsuarios });
-app.get('/api/holded/preguntas', requiereLogin, soloHolded, async (req, res) => {
-  try { res.json({ ok: true, puede_responder: req.session.usuario.rol === 'Direccion', ...(await holdedPreguntas.listar()) }); }
-  catch (err) { console.error('Error en /api/holded/preguntas:', err); res.status(500).json({ error: err.message }); }
-});
-app.post('/api/holded/preguntas', requiereLogin, soloHolded, async (req, res) => {
-  try { res.json(await holdedPreguntas.preguntar(req.body || {}, req.session.usuario)); }
-  catch (err) { res.status(400).json({ error: err.message }); }
-});
-app.post('/api/holded/preguntas/:id/responder', requiereLogin, soloHolded, async (req, res) => {
-  try { res.json(await holdedPreguntas.responder(req.params.id, (req.body || {}).respuesta, req.session.usuario)); }
-  catch (err) { res.status(err.status || 400).json({ error: err.message }); }
-});
 // Financiero → Config. Cuentas de gasto: plan de cuentas 6 y cuenta habitual
 // de cada proveedor (la ficha se guarda con /api/holded/gastos/proveedor).
 app.get('/api/cuentas-gasto', requiereLogin, soloHolded, async (req, res) => {

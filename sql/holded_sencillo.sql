@@ -1,22 +1,5 @@
 -- Holded sencillo (24 dic 2026). Se puede ejecutar mas de una vez.
--- 1) Preguntas de Maria a Sergio sobre una factura o un cobro.
-create table if not exists holded_preguntas (
-  id                  bigint generated always as identity primary key,
-  tipo                text not null check (tipo in ('gasto', 'cobro', 'venta')),
-  clave               text not null,           -- file_id, cobro o numero de factura
-  titulo              text,
-  pregunta            text not null,
-  preguntado_por      text,
-  preguntado_usuario  text,
-  preguntado_en       timestamptz not null default now(),
-  respuesta           text,
-  respondido_por      text,
-  respondido_en       timestamptz
-);
-create index if not exists holded_preguntas_clave_idx on holded_preguntas (tipo, clave);
-alter table holded_preguntas enable row level security;
-
--- 2) Plan de cuentas nuevo (las mismas cuentas de gasto que ya estan en el Holded nuevo).
+-- 1) Plan de cuentas nuevo (las mismas cuentas de gasto que ya estan en el Holded nuevo).
 --    Las que no estan en el plan se desactivan, no se borran.
 begin;
 create temporary table plan_nuevo (numero integer primary key, nombre text) on commit drop;
@@ -129,7 +112,7 @@ insert into cuentas_gasto (numero, nombre, activa, actualizado_por, actualizado_
   select numero, nombre, true, 'plan nuevo 24/12/2026', now() from plan_nuevo
   on conflict (numero) do update set nombre = excluded.nombre, activa = true, actualizado_por = excluded.actualizado_por, actualizado_en = now();
 
--- 3) Cada cuenta de Sage pasa a la suya del plan nuevo (proveedores y facturas sin enviar).
+-- 2) Cada cuenta de Sage pasa a la suya del plan nuevo (proveedores y facturas sin enviar).
 create temporary table equivalencia (sage integer primary key, holded integer) on commit drop;
 insert into equivalencia values
   (60000003, 60000001),
