@@ -198,22 +198,42 @@ html.glass.oscuro .hd-va-pdf { background: #2A2724; }
 .hd-dlg button { font-family: inherit; }
 
 /* Botones grandes: la única navegación, y la cabecera de cada lista */
-.hd-grandes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 14px; }
+.hd-grandes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-bottom: 14px; }
 .hd-grandes .pv-pend { min-width: 0; min-height: 84px; padding: 14px 16px; border: 1px solid var(--g-borde); font: inherit; color: var(--g-tinta); }
 .hd-grandes .pv-pend > span:last-of-type { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .hd-grandes .pv-pend > span > b { font-size: 15.5px; }
 .hd-grandes .pv-pend small { font-size: 12.5px; }
 .hd-grandes .pv-pend strong { margin-left: auto; font-size: 26px; }
 .hd-grandes .pv-pend.pv-pend.pv-pend .pv-pend-ico { flex: none; width: 52px; height: 52px; border-radius: 16px; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c)); box-shadow: 0 5px 14px color-mix(in srgb, var(--c) 35%, transparent); }
-.hd-grandes .k-holded { --c: #3B6FD8; } .hd-grandes .k-sinpago { --c: #D9781E; } .hd-grandes .k-venta { --c: #1F8A57; }
-.hd-grandes .k-revisar { --c: #CB3B2E; } .hd-grandes .k-historial { --c: #7A52C7; } .hd-grandes .k-cuentas { --c: #1C8796; }
+:is(.hd-grandes, .hd-inicio) .k-holded { --c: #3B6FD8; } :is(.hd-grandes, .hd-inicio) .k-sinpago { --c: #D9781E; } :is(.hd-grandes, .hd-inicio) .k-venta { --c: #1F8A57; }
+:is(.hd-grandes, .hd-inicio) .k-revisar { --c: #CB3B2E; } :is(.hd-grandes, .hd-inicio) .k-historial { --c: #7A52C7; } :is(.hd-grandes, .hd-inicio) .k-cuentas { --c: #1C8796; }
 .hd-grandes .pv-pend-ico svg { width: 27px; height: 27px; }
 .hd-grandes .hd-activo { background: var(--g-vidrio-fuerte); border-color: var(--c); box-shadow: inset 0 0 0 1.5px var(--c), var(--g-sombra); }
+:is(.hd-grandes, .hd-inicio) .k-resumen { --c: #9A6B34; } .hd-inicio .k-ok { --c: #6F9C80; }
+/* Hoy: situación actual e importación */
+.hd-inicio { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.hd-sit, .hd-impo-cab { display: flex; align-items: center; gap: 14px; }
+.hd-sit { width: 100%; padding: 14px 18px; border: 0; border-bottom: 1px solid var(--g-linea); background: none; color: var(--g-tinta); font: inherit; text-align: left; }
+.hd-sit:last-child { border-bottom: 0; }
+button.hd-sit { cursor: pointer; } button.hd-sit:hover { background: var(--g-hover); }
+.hd-sit > span:nth-child(2), .hd-impo-cab > span:nth-child(2) { flex: 1; min-width: 0; }
+.hd-sit b, .hd-impo-cab b { display: block; font-size: 14.5px; font-weight: 600; }
+.hd-sit small, .hd-impo-cab small { display: block; margin-top: 2px; color: var(--g-suave); font-size: 12.5px; }
+.hd-sit strong { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hd-sit-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: var(--c); }
+.hd-sit-ico svg { width: 21px; height: 21px; }
+.hd-impo { padding: 16px 18px; border-bottom: 1px solid var(--g-linea); }
+.hd-impo .hd-progreso { margin-top: 12px; }
+.hd-ultima { display: flex; gap: 10px; margin: 10px 0 0 54px; font-size: 13px; line-height: 1.5; }
+.hd-ultima .hd-punto { flex: none; margin-top: 6px; }
+.hd-otras { padding: 12px 18px; font-size: 13px; } .hd-otras summary { cursor: pointer; font-weight: 600; }
 .hd-lista-cab h3 span { margin-left: 8px; font-weight: 400; color: var(--g-suave); font-variant-numeric: tabular-nums; }
 .hd-lista-cab[hidden] { display: none; }
-@media (max-width: 1500px) { .hd-grandes { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1700px) { .hd-grandes { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 1100px) { .hd-inicio { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
   .hd-grandes { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hd-impo-cab { flex-wrap: wrap; } .hd-impo-cab .pv-boton { width: 100%; justify-content: center; } .hd-ultima { margin-left: 0; }
   .hd-grandes .pv-pend { min-height: 68px; padding: 10px; gap: 9px; }
   .hd-grandes .pv-pend.pv-pend.pv-pend .pv-pend-ico { width: 36px; height: 36px; border-radius: 11px; } .hd-grandes .pv-pend-ico svg { width: 20px; height: 20px; }
   .hd-grandes .pv-pend > span > b { font-size: 14px; } .hd-grandes .pv-pend small { font-size: 11px; } .hd-grandes .pv-pend strong { font-size: 20px; }

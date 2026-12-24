@@ -4,13 +4,13 @@
    apartado «Holded ↗» por esta pantalla). NO tiene lógica propia: llama a
    /api/holded/*. 24 dic 2026 (Sergio: botones grandes con icono, sin
    submenús): cada botón enseña su cifra y al pulsarlo sale su lista debajo.
-   Gastos · Pagos · Cobros · Problemas · Historial · Cuentas.
+   Hoy (situación e importar) · Gastos · Pagos · Cobros · Problemas · Historial · Cuentas.
    Estilos: reutiliza los de Facturas Proveedores (.pv-*, proveedores.css)
    más public/holded-glass.css (.hd-*).
    ================================================================ */
 (function () {
   const S = {
-    pestana: 'gastos', g: null, p: null, error: null, pError: null, cargando: false,
+    pestana: 'resumen', g: null, p: null, error: null, pError: null, cargando: false,
     verSolos: false, ctas: 'vehiculos', cta: null,
     buscar: '', ventas: 'cobros', metodoCobro: {},
     abierta: null,          // file_id de la ficha abierta
@@ -43,6 +43,7 @@
     reloj: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), subir: ico('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>'),
     ajustes: ico('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
     coche: ico('<path d="M4 16v-4l2-5h9l4 5 1 1v3h-2M8 16h6"/><path d="M5 12h14"/><circle cx="6.5" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>'), moneda: ico('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.6A4.6 4.6 0 1 0 15.5 15.4M7 11h6M7 13.4h6"/>'),
+    panel: ico('<path d="M4 13a8 8 0 1 1 16 0"/><path d="m12 13 4-4"/><path d="M4 18h16"/>'),
     girar: ico('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'), venta: ico('<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>'),
     enlace: ico('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
     mas: ico('<path d="M12 5v14M5 12h14"/>'), holdedIco: ico('<path d="M4 4h16v16H4z"/><path d="M8 12l3 3 5-6"/>'), leasing: ico('<path d="M3 17h18M5 17V9l7-4 7 4v8"/><path d="M9 17v-5h6v5"/>')
@@ -126,7 +127,7 @@
     let cuerpo;
     if (!S.g && S.cargando) cuerpo = '<div class="pv-panel g-vidrio pv-vacio">Cargando Holded…</div>';
     else if (!S.g && S.error) cuerpo = `<div class="pv-panel g-vidrio pv-vacio rojo">No se ha podido cargar: ${esc(S.error)}</div>`;
-    else cuerpo = ({ gastos: vistaGastos, pagos: vistaPagos, ventas: vistaVentas, historial: vistaHistorial, cuentas: vistaCuentas })[S.pestana]();
+    else cuerpo = ({ resumen: vistaResumen, gastos: vistaGastos, pagos: vistaPagos, ventas: vistaVentas, historial: vistaHistorial, cuentas: vistaCuentas })[S.pestana]();
     // El foco y el cursor del buscador se conservan al repintar
     const foco = document.activeElement && document.activeElement.id === 'hd-buscar' ? document.activeElement.selectionStart : null;
     // La animación de entrada solo al cambiar de pestaña (no en cada filtro o tecla)
@@ -188,6 +189,7 @@
     const sinForma = p ? (p.cobros || []).filter(pideAlgo).length : 0, mal = p ? problemasDe(p) : 0;
     const activo = S.pestana === 'ventas' ? (S.ventas === 'cobros' ? 'cobros' : 'problemas') : S.pestana;
     const l = [
+      ['resumen', 'Hoy', 'situación e importar', null, 'resumen', "hdIr('resumen')", I.panel],
       ['gastos', 'Gastos', 'por aprobar', g ? n : '', 'holded', "hdIr('gastos')", I.doc],
       ['pagos', 'Pagos', vencidas ? `<b class="rojo">${vencidas} ${vencidas === 1 ? 'vencido' : 'vencidos'}</b>` : 'por hacer', g ? pagar.length : '', 'sinpago', "hdIr('pagos')", I.pago],
       ['cobros', 'Cobros', 'sin forma de pago', p ? sinForma : '', 'venta', "hdIr('ventas','cobros')", I.moneda],
@@ -206,11 +208,43 @@
   }
   const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   const avisoVentas = () => S.p === null && S.pError ? `<div class="pv-dudas rojo">${I.alerta}<span>No se han podido cargar las ventas: ${esc(S.pError)}</span></div>` : '';
-  const barraEnvio = () => {
-    const pr = S.progreso;
-    return pr && pr.total ? `<div class="hd-progreso" style="padding:0 18px 12px"><div><b>Enviando ventas</b> · ${pr.hecho} / ${pr.total}</div><div class="pv-bh-pista ancha"><i style="background:var(--g-champ)" data-ancho="${Math.round(100 * pr.hecho / pr.total)}%"></i></div></div>` : '';
-  };
-  const botonImportar = (accion, ocupado, texto) => `<button class="pv-boton g-vidrio" onclick="${accion}" ${ocupado ? 'disabled' : ''} title="Se hace solo cada noche. Esto es para no esperar">${I.girar}${ocupado ? 'En marcha…' : texto}</button>`;
+
+  // ── Hoy: cómo está todo, última importación e importar ahora ──
+  function vistaResumen() {
+    const g = S.g || {}, p = S.p || {}, pagar = g.pagar_en_holded || [], lista = gastos();
+    const vencidas = pagar.filter(x => x.vencimiento && x.vencimiento < hoy());
+    const suma = l => l.reduce((t, x) => t + num(x.total != null ? x.total : x.importe), 0);
+    const sinForma = (p.cobros || []).filter(pideAlgo), mal = problemasDe(p);
+    const fEspera = (p.facturas || []).filter(f => f.estado === 'sin_procesar'), cEspera = (p.cobros || []).filter(c => c.estado === 'listo');
+    const linea = (color, ic, texto, detalle, valor, ir) => `<${ir ? 'button' : 'div'} class="hd-sit k-${color}" ${ir ? `onclick="${ir}"` : ''}><span class="hd-sit-ico">${ic}</span><span><b>${texto}</b><small>${detalle}</small></span><strong>${valor}</strong></${ir ? 'button' : 'div'}>`;
+    const gastosL = lista.length ? linea('holded', I.doc, cuantos(lista.length, 'gasto por aprobar', 'gastos por aprobar'), 'Hay que revisarlos y aceptarlos', eur(suma(lista)), "hdIr('gastos')") : linea('ok', I.ok, 'Gastos al día', 'No hay nada por aprobar', '');
+    const pagosL = pagar.length ? linea('sinpago', I.pago, cuantos(pagar.length, 'factura por pagar', 'facturas por pagar'), vencidas.length ? `<span class="rojo">${cuantos(vencidas.length, 'vencida', 'vencidas')}, ${eur(suma(vencidas))}</span>` : 'Ninguna vencida', eur(suma(pagar)), "hdIr('pagos')") : linea('ok', I.ok, 'Pagos al día', 'No hay facturas por pagar', '');
+    const cobrosL = sinForma.length ? linea('venta', I.moneda, cuantos(sinForma.length, 'cobro por completar', 'cobros por completar'), 'Falta decir cómo pagaron', eur(suma(sinForma)), "hdIr('ventas','cobros')") : linea('ok', I.ok, 'Cobros al día', 'Todos tienen su forma de pago', '');
+    const malL = mal ? linea('revisar', I.alerta, cuantos(mal, 'venta con problemas', 'ventas con problemas'), 'No han podido entrar o han cambiado', '', "hdIr('ventas','incidencias')") : linea('ok', I.ok, 'Ventas sin problemas', 'Entran solas cada noche', '');
+    const situacion = `<div class="pv-panel g-vidrio hd-lista"><div class="hd-lista-cab"><h3>Situación actual</h3></div>${gastosL}${pagosL}${S.p ? cobrosL + malL : avisoVentas() || '<div class="hd-pie-nota">Cargando ventas…</div>'}</div>`;
+
+    const ejecs = p.ejecuciones || [], pr = S.progreso;
+    const hecho = (e, deGastos) => {
+      const r = e.resumen || {};
+      if (!e.fin) return 'En curso';
+      if (deGastos) return cuantos(r.compras_por_aprobar != null ? r.compras_por_aprobar : r.compras_enviadas || 0, 'gasto', 'gastos') + (r.compras_bloqueadas ? ` · ${cuantos(r.compras_bloqueadas, 'bloqueado', 'bloqueados')}` : '');
+      return `${cuantos(r.facturas_enviadas || 0, 'factura', 'facturas')} y ${cuantos(r.cobros_enviados || 0, 'cobro', 'cobros')}` + (r.facturas_bloqueadas ? ` · ${cuantos(r.facturas_bloqueadas, 'bloqueada', 'bloqueadas')}` : '');
+    };
+    const quien = e => /^auto/.test(e.origen) ? 'automática' : 'a mano' + (e.usuario ? ', ' + esc(e.usuario) : '');
+    const bloque = (color, ic, titulo, deGastos, espera, ocupado, accion) => {
+      const l = ejecs.filter(e => /gastos/.test(e.origen) === deGastos), u = l.find(e => e.fin);
+      return `<div class="hd-impo k-${color}"><div class="hd-impo-cab"><span class="hd-sit-ico">${ic}</span><span><b>${titulo}</b><small>${espera}</small></span>
+          <button class="pv-boton prim" onclick="${accion}" ${ocupado ? 'disabled' : ''}>${I.subir}${ocupado ? 'Importando…' : 'Importar ahora'}</button></div>
+        ${!deGastos && pr && pr.total ? `<div class="hd-progreso"><div>${pr.hecho} de ${pr.total}</div><div class="pv-bh-pista ancha"><i style="background:var(--c)" data-ancho="${Math.round(100 * pr.hecho / pr.total)}%"></i></div></div>` : ''}
+        <div class="hd-ultima">${S.p && !u ? 'Sin importaciones recientes' : u ? `<span class="hd-punto ${u.ok ? 'ok' : 'mal'}"></span><span><b>Última: ${fh(u.inicio)}</b> · ${quien(u)}<br>${u.ok ? '' : '<span class="rojo">Terminó con errores.</span> '}${hecho(u, deGastos)}</span>` : 'Cargando…'}</div></div>`;
+    };
+    const otras = ejecs.slice(0, 8).map(e => { const dg = /gastos/.test(e.origen); return `<div class="hd-ej"><span class="hd-punto ${!e.fin ? 'curso' : e.ok ? 'ok' : 'mal'}"></span><span>${fh(e.inicio)}</span><span class="pv-sutil">${dg ? 'Gastos' : 'Ventas'} · ${quien(e)}</span><span>${hecho(e, dg)}</span></div>`; }).join('');
+    const importar = `<div class="pv-panel g-vidrio hd-lista"><div class="hd-lista-cab"><h3>Importación</h3><span class="pv-sutil">Se hace sola cada noche</span></div>
+      ${bloque('venta', I.venta, 'Ventas y cobros', false, S.p ? `Esperando: ${cuantos(fEspera.length, 'factura', 'facturas')} y ${cuantos(cEspera.length, 'cobro', 'cobros')}` : '', p.volcando, 'hdVolcar()')}
+      ${bloque('holded', I.doc, 'Gastos', true, 'Busca facturas de proveedores nuevas', g.volcando, 'hdPreparar(this)')}
+      ${ejecs.length > 1 ? `<details class="hd-otras"><summary>Ver las anteriores</summary>${otras}</details>` : ''}</div>`;
+    return `<div class="hd-inicio">${situacion}${importar}</div>`;
+  }
 
   // ── Gastos por aprobar ──
   function vistaGastos() {
@@ -231,7 +265,7 @@
     }).join('');
     return `
       <div class="pv-panel g-vidrio hd-lista">
-        ${cabLista(cuantos(lista.length, 'gasto', 'gastos') + ' por aprobar', lista.reduce((t, x) => t + num(x.total), 0), 'Proveedor, nº o importe', botonImportar('hdPreparar(this)', (S.g || {}).volcando, 'Traer facturas nuevas'))}
+        ${cabLista(cuantos(lista.length, 'gasto', 'gastos') + ' por aprobar', lista.reduce((t, x) => t + num(x.total), 0), 'Proveedor, nº o importe')}
         <div class="pv-tabla-wrap"><table class="pv-tabla"><thead><tr><th>Proveedor</th><th>Fecha</th><th>Cuenta</th><th>Pago</th><th class="n">Total</th></tr></thead>
         <tbody>${filas || `<tr><td colspan="5" class="pv-vacio">${todas.length ? 'Nada con este filtro.' : '✔ No hay gastos por aprobar.'}</td></tr>`}</tbody></table></div>
       </div>`;
@@ -735,8 +769,8 @@
           <td onclick="event.stopPropagation()">${selector}</td></tr>`;
       }).join('');
       cuerpo = `<div class="pv-panel g-vidrio hd-lista">
-        ${cabLista(S.verSolos || S.buscar ? cuantos(lista.length, 'cobro', 'cobros') : cuantos(lista.length, 'cobro por completar', 'cobros por completar'), lista.reduce((t, c) => t + num(c.importe), 0), 'Cliente, nº o importe', botonImportar('hdVolcar()', p.volcando, 'Enviar ventas ahora'))}
-        ${barraEnvio()}${sinMetodo && !p.puede_asignar_caja ? '<div class="hd-aviso-linea">La forma de pago la ponen María o Sergio.</div>' : ''}
+        ${cabLista(S.verSolos || S.buscar ? cuantos(lista.length, 'cobro', 'cobros') : cuantos(lista.length, 'cobro por completar', 'cobros por completar'), lista.reduce((t, c) => t + num(c.importe), 0), 'Cliente, nº o importe')}
+        ${sinMetodo && !p.puede_asignar_caja ? '<div class="hd-aviso-linea">La forma de pago la ponen María o Sergio.</div>' : ''}
         <div class="pv-tabla-wrap"><table class="pv-tabla hd-tabla-pagos"><thead><tr><th>Cliente · factura</th><th>Fecha</th><th class="n">Importe</th><th>Estado</th><th>Forma de pago</th></tr></thead>
         <tbody>${filas || '<tr><td colspan="5" class="pv-vacio">✔ Todos los cobros tienen su forma de pago.</td></tr>'}</tbody></table></div>
         ${solos && !S.buscar ? `<button class="hd-mas" onclick="hdVerSolos()">${S.verSolos ? 'Ver solo los que necesitan algo' : `Ver también ${solos === 1 ? '1 que no necesita' : solos + ' que no necesitan'} nada`}</button>` : ''}</div>`;
@@ -1270,7 +1304,7 @@
     S.siguiendo = setInterval(async () => {
       if (!vivo()) { clearInterval(S.siguiendo); S.siguiendo = null; return; }
       let d; try { d = await api('GET', '/api/holded/volcado/estado'); } catch (e) { return; }
-      if (d.volcando && d.progreso) { S.progreso = d.progreso; if (S.p) S.p.volcando = true; if (S.pestana === 'ventas') pintar(); return; }
+      if (d.volcando && d.progreso) { S.progreso = d.progreso; if (S.p) S.p.volcando = true; if (['resumen', 'ventas'].includes(S.pestana)) pintar(); return; }
       clearInterval(S.siguiendo); S.siguiendo = null; S.progreso = null;
       const pr = d.progreso;
       if (pr && pr.fin) { const s = pr.resumen || {}; toast(`Volcado terminado: ${s.facturas_enviadas || 0} facturas · ${s.cobros_enviados || 0} cobros${(s.errores || []).length ? ' · ' + s.errores.length + ' errores' : ''}`, !pr.ok); }
