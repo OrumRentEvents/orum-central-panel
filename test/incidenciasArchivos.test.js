@@ -26,10 +26,10 @@ function falso(datos) {
   return sb;
 }
 
-test('tipologías: Mantenimiento y Sistema nuevas; fianza = Fianzas / facturas', () => {
+test('tipologías: Mantenimiento y Sistema nuevas; fianza = Fianzas (24 dic 2026: sin facturas)', () => {
   assert.equal(inc.TIPOS.mantenimiento, 'Mantenimiento');
   assert.equal(inc.TIPOS.sistema, 'Sistema');
-  assert.equal(inc.TIPOS.fianza, 'Fianzas / facturas');
+  assert.equal(inc.TIPOS.fianza, 'Fianzas');
 });
 
 test('facturas: Dirección, Contabilidad y Logística; Comercial no', () => {

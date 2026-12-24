@@ -158,7 +158,7 @@ function htmlTarjeta(t) {
     (D.permisos.editar ? btnCompletar(t) : '') +
     '<div class="t-etqs">' + htmlAreas(t) + (t.prioridad === 'alta' || t.prioridad === 'urgente' ? '<span class="prio ' + t.prioridad + '">' + esc(D.prioridades[t.prioridad]) + '</span>' : '') + '</div>' +
     (t.padre_titulo ? '<div class="t-padre" title="Subtarea de">↳ ' + esc(t.padre_titulo) + '</div>' : '') +
-    (t.incidencia_id ? '<div class="t-padre" title="Creada desde una incidencia">⚠ Incidencia #' + t.incidencia_id + '</div>' : '') +
+    (t.incidencia_id ? '<div class="t-padre" title="Enlazada con una incidencia">⚠ Incidencia #' + t.incidencia_id + '</div>' : '') +
     '<div class="t-tit">' + esc(t.titulo) + '</div>' +
     (t.progreso && t.progreso.subtareas ? htmlBarra(t.progreso, true) : '') +
     '<div class="t-pie">' +
@@ -436,6 +436,7 @@ function pintarFicha() {
           '<label class="fp">Forma de pago <select id="f-fact-fp"><option value="">Pendiente de pago</option>' + ORUMSubirFactura.FORMAS_PAGO.map(function (f) { return '<option>' + f + '</option>'; }).join('') + '</select></label></div>' +
           '<div class="gris nota-subir">Se lee y se contabiliza igual que en Facturas Proveedores: no hace falta subirla otra vez allí.</div><div id="f-fact-subidas" class="fact-subidas"></div>' : '') +
         (ed ? '<div class="ch-nuevo"><input id="f-fact-q" type="search" placeholder="O busca una ya subida: proveedor, nº o concepto"><button type="button" id="f-fact-buscar">Buscar</button></div><div id="f-fact-res" class="fact-res"></div>' : '') + '</div>' : '') +
+      (t.id ? '<div class="bloque" id="f-inc"></div>' : '') +
       (t.id ? '<div class="bloque"><div class="sub">Comentarios e historial</div><div id="f-seg" class="seg"><div class="gris">Cargando…</div></div>' +
         (ed ? '<div class="ch-nuevo"><textarea id="f-com" rows="2" placeholder="Escribe un comentario"></textarea><button type="button" id="f-com-add">Comentar</button></div>' : '') + '</div>' : '') +
       (t.id ? '<div class="gris pie-info">Creada por ' + esc(t.creado_por_nombre || t.creado_por) + ' el ' + fechaHora(t.creado_en) + (t.hecha_en ? ' · Hecha el ' + fechaHora(t.hecha_en) : '') + '</div>' : '') +
@@ -453,6 +454,7 @@ function pintarFicha() {
     abrir(Number(n.getAttribute('data-abrir')));
   }; });
   pintarChecklist();
+  pintarIncidencia();
   if (ed) {
     $('f-guardar').onclick = guardar;
     $('f-ch-add').onclick = anadirCheck;
@@ -480,6 +482,37 @@ function pintarFicha() {
     if ($('f-fact-buscar')) { $('f-fact-buscar').onclick = buscarFacturas; $('f-fact-q').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarFacturas(); } }; }
     if (!t.id) setTimeout(function () { $('f-titulo').focus(); }, 30);
   }
+}
+// Incidencia enlazada (24 dic 2026, Sergio): la que ya tiene, o crearla desde la tarea
+function pintarIncidencia(eligiendo) {
+  var c = $('f-inc'), t = abierta; if (!c) return;
+  var crear = !t.incidencia_id && D.permisos.editar && t.estado !== 'hecha';
+  if (!t.incidencia_id && !crear) { c.innerHTML = ''; return; }
+  var tipos = D.tipos_incidencia, propuesto = D.tipo_de_area[areasDe(t)[0]];
+  c.innerHTML = '<div class="sub">Incidencia <span>· al completar una se cierra también la otra</span></div>' +
+    (t.incidencia_id ? '<div class="gris">⚠ Incidencia #' + t.incidencia_id + '</div>' + (SOLO ? '' : '<button type="button" class="enlace" id="f-inc-abrir">Abrir incidencia</button>')
+      : !eligiendo ? '<button type="button" class="btn sec" id="f-inc-nueva">⚠ Crear incidencia</button>'
+      : '<div class="gris">¿De qué tipo es? Se crea con el título y la descripción guardados de esta tarea.</div><div style="height:8px"></div>' +
+        htmlChips('f-inc-tipo', Object.keys(tipos).map(function (k) { return { v: k, t: tipos[k] }; }), [propuesto], false) +
+        '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn pri" id="f-inc-ok">Crear incidencia</button><button type="button" class="btn sec" id="f-inc-no">Cancelar</button></div>');
+  if ($('f-inc-abrir')) $('f-inc-abrir').onclick = function () {
+    if (typeof window.cargarIncidencias === 'function') { var id = t.incidencia_id; cerrar(); return window.cargarIncidencias({ id: id }); }
+    location.href = '/incidencias?id=' + t.incidencia_id + '&volver=/tareas';
+  };
+  if ($('f-inc-nueva')) $('f-inc-nueva').onclick = function () { pintarIncidencia(true); };
+  if (!$('f-inc-ok')) return;
+  var chips = c.querySelectorAll('.chip');
+  [].forEach.call(chips, function (b) { b.onclick = function () { [].forEach.call(chips, function (x) { x.classList.toggle('on', x === b); }); }; });
+  $('f-inc-no').onclick = function () { pintarIncidencia(); };
+  $('f-inc-ok').onclick = function () {
+    var b = this; b.disabled = true;
+    api('POST', '/api/tareas/' + t.id + '/incidencia', { tipo: leerChips('f-inc-tipo')[0] }).then(function (d) {
+      toast(d.ya_existia ? 'Ya tenía la incidencia #' + d.incidencia.id : 'Incidencia #' + d.incidencia.id + ' creada');
+      t.incidencia_id = d.incidencia.id;
+      if (abierta === t) pintarIncidencia();
+      cargar();
+    }).catch(function (e) { b.disabled = false; toast(e.message); });
+  };
 }
 // Desglose del coste real: compras (facturas) + tiempo (horas × €/h) + otros gastos
 function htmlCoste(c) {
