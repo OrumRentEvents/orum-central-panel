@@ -110,7 +110,7 @@ select.hd-select.g-vidrio { border-color: var(--g-borde); }
 @media (max-width: 1100px) { .hd-rev { grid-template-columns: 1fr; } .hd-rev-visor { position: static; height: 70vh; } }
 
 /* Panel lateral de una venta (20 nov 2026): listado a la izquierda, factura a la derecha */
-#content-body.hd-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(440px, 46%); gap: 14px; align-items: start; }
+#content-body.hd-split:has(> #hd-va) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(440px, 46%); gap: 14px; align-items: start; }
 .hd-va { position: sticky; top: 8px; height: calc(100vh - 110px); min-height: 520px; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; color: var(--g-tinta); font-size: 13px; animation: hd-entra-panel .3s cubic-bezier(.2,.8,.2,1); }
 @keyframes hd-entra-panel { from { opacity: 0; transform: translateX(24px); } }
 .hd-va-cab { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--g-linea); }
@@ -132,7 +132,7 @@ html.glass.oscuro .hd-va-pdf { background: #2A2724; }
 .hd-split .pv-tabla tbody tr.sel td { background: var(--g-champ-claro) !important; }
 .hd-split .pv-kpis, .hd-split .hd-kpis { grid-template-columns: 1fr 1fr; }
 @media (max-width: 1100px) {
-  #content-body.hd-split { display: block; }
+  #content-body.hd-split:has(> #hd-va) { display: block; }
   .hd-va { position: fixed; inset: 8px; height: auto; z-index: 950; background: var(--g-vidrio-fuerte) !important; }
 }
 
