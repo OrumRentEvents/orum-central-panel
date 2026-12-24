@@ -273,7 +273,8 @@ window.barraTablet = function (area) {
     'html body #barra-tablet button{flex:1;position:relative;display:flex;align-items:center;justify-content:center;gap:14px;min-height:88px;padding:10px;border:0;border-radius:18px;cursor:pointer;text-align:left;font-family:inherit}' +
     'html body #barra-tablet i{font-size:38px;font-style:normal;line-height:1}html body #barra-tablet b{display:block;font-size:24px}html body #barra-tablet small{font-size:14px}' +
     'html body #barra-tablet em{position:absolute;top:-8px;right:-4px;min-width:34px;height:34px;border-radius:20px;background:#c0261e;color:#fff;font:700 18px/34px system-ui;font-style:normal;text-align:center;padding:0 4px}' +
-    '@media(max-width:700px){html body #barra-tablet small,html body #barra-tablet i{display:none}html body #barra-tablet b{font-size:17px}}';
+    '@media(max-width:700px){html body #barra-tablet small,html body #barra-tablet i{display:none}html body #barra-tablet b{font-size:17px}}' +
+    '@media(max-width:560px){html body #barra-tablet{gap:6px;padding:8px}html body #barra-tablet button{padding:6px;min-height:64px}html body #barra-tablet b{font-size:12.5px}}';
   document.head.appendChild(st);
   var barra = document.createElement('nav');
   barra.id = 'barra-tablet';
@@ -293,7 +294,7 @@ window.barraTablet = function (area) {
     e.textContent = n;
   }
   var volver = function () { return encodeURIComponent(location.pathname); };
-  if (area !== 'mantenimiento' && window.abrirAveria) boton('btn-averia-barra', '⚠️', 'AVERÍA', 'Avisar', '#c0261e', '#fff', function () { abrirAveria(areaBarra); });
+  if (window.abrirAveria) boton('btn-averia-barra', '⚠️', 'INCIDENCIA', 'Avisar', '#c0261e', '#fff', function () { abrirAveria(areaBarra); });
   if (area === 'mantenimiento' && window.abrirMisTareas) boton('btn-tareas-barra', '✅', 'TAREAS', 'Las tuyas', '#2e6b4a', '#fff', function () { abrirMisTareas(); });
   if (area !== 'mantenimiento') boton('btn-stock', '📦', 'MATERIAL', 'Coger o pedir', '#c08a2e', '#10213f', function () { abrirStock({ area: areaBarra }); });
   var chat = boton('btn-chat-barra', '💬', 'CHAT', 'Mensajes', '#14264a', '#fff', function () { location.href = '/chat?volver=' + volver(); });

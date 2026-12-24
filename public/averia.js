@@ -1,7 +1,14 @@
-// «Avisar avería» en las tablets de Lavandería y Office: qué falla, una frase,
-// una foto y el PIN. Crea la incidencia de Mantenimiento y su tarea.
+// Avisar una incidencia en las tablets de Lavandería, Office y Mantenimiento: qué es, una
+// frase, una foto y el PIN. Cada tablet enseña solo sus tipos (24 dic 2026, Sergio; los
+// mismos que TIPOS_TABLET en lib/incidencias.js). Una avería crea además su tarea.
 (function () {
   var QUE = { lavanderia: [['🧺', 'Lavadora'], ['🌀', 'Secadora'], ['♨️', 'Calandra'], ['🔧', 'Otra cosa']], office: [['🍽️', 'Lavavajillas'], ['🧊', 'Cámara'], ['🚰', 'Grifo o desagüe'], ['🔧', 'Otra cosa']] };
+  var AVERIA = ['mantenimiento', '🔧', 'Avería'], ROTO = ['material', '💔', 'Material dañado'], OTRO = ['otro', '💬', 'Otra cosa'];
+  var TIPOS = {
+    lavanderia: [AVERIA, ROTO, ['lavanderia', '🧺', 'Lavandería'], OTRO],
+    office: [AVERIA, ROTO, ['office', '🍽️', 'Office'], OTRO],
+    mantenimiento: [AVERIA, ['vehiculo', '🚚', 'Vehículo'], ROTO, OTRO]
+  };
   window.abrirAveria = function (area) {
     if (document.getElementById('averia')) return;
     var st = document.createElement('style');
@@ -15,12 +22,22 @@
     document.head.appendChild(st);
     var caja = document.createElement('div');
     caja.id = 'averia';
-    caja.innerHTML = '<main><h2>⚠️ Avisar avería</h2><p>¿Qué falla?</p><div class="av-que">' + (QUE[area] || QUE.office).map(function (x) { return '<button data-que="' + x[1] + '"><i>' + x[0] + '</i>' + x[1] + '</button>'; }).join('') +
-      '</div><p>¿Qué le pasa?</p><textarea id="av-texto"></textarea><p></p><label>📷 Hacer foto<input type="file" accept="image/*" capture="environment" id="av-foto" hidden></label><img id="av-vista" hidden>' +
-      '<p>Tu PIN</p><input type="password" inputmode="numeric" maxlength="4" autocomplete="off" id="av-pin"><button class="av-enviar">Enviar aviso</button><button class="av-cerrar">Cancelar</button><div class="av-error"></div></main>';
+    caja.innerHTML = '<main><h2>⚠️ Avisar incidencia</h2><p>¿Qué quieres avisar?</p><div class="av-que">' + (TIPOS[area] || TIPOS.office).map(function (x) { return '<button data-tipo="' + x[0] + '"><i>' + x[1] + '</i>' + x[2] + '</button>'; }).join('') + '</div><div id="av-resto" hidden><div id="av-falla"><p>¿Qué falla?</p><div class="av-que">' + (QUE[area] || []).map(function (x) { return '<button data-que="' + x[1] + '"><i>' + x[0] + '</i>' + x[1] + '</button>'; }).join('') +
+      '</div></div><p id="av-pregunta"></p><textarea id="av-texto"></textarea><p></p><label>📷 Hacer foto<input type="file" accept="image/*" capture="environment" id="av-foto" hidden></label><img id="av-vista" hidden>' +
+      '<p>Tu PIN</p><input type="password" inputmode="numeric" maxlength="4" autocomplete="off" id="av-pin"><button class="av-enviar">Enviar aviso</button></div><button class="av-cerrar">Cancelar</button><div class="av-error"></div></main>';
     document.body.appendChild(caja);
-    var q = function (s) { return caja.querySelector(s); }, que = '', foto = null;
+    var q = function (s) { return caja.querySelector(s); }, tipo = '', que = '', foto = null;
     var cerrar = function () { caja.remove(); st.remove(); };
+    caja.querySelectorAll('[data-tipo]').forEach(function (b) {
+      b.onclick = function () {
+        tipo = b.dataset.tipo;
+        caja.querySelectorAll('[data-tipo]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        var averia = tipo === 'mantenimiento';
+        q('#av-resto').hidden = false; q('#av-falla').hidden = !averia || !QUE[area];
+        q('#av-pregunta').textContent = averia ? '¿Qué le pasa?' : '¿Qué ha pasado?';
+        q('.av-error').textContent = '';
+      };
+    });
     caja.querySelectorAll('[data-que]').forEach(function (b) {
       b.onclick = function () { que = b.dataset.que; caja.querySelectorAll('[data-que]').forEach(function (x) { x.classList.toggle('on', x === b); }); };
     });
@@ -37,13 +54,13 @@
     q('.av-cerrar').onclick = cerrar;
     q('.av-enviar').onclick = function () {
       var b = this, fd = new FormData();
-      fd.append('area', area); fd.append('que', que); fd.append('texto', q('#av-texto').value); fd.append('pin', q('#av-pin').value);
+      fd.append('area', area); fd.append('tipo', tipo); fd.append('que', tipo === 'mantenimiento' ? que : ''); fd.append('texto', q('#av-texto').value); fd.append('pin', q('#av-pin').value);
       if (foto) fd.append('fotos', foto, 'foto.jpg');
       b.disabled = true; q('.av-error').textContent = '';
       fetch('/api/averias', { method: 'POST', body: fd }).then(function (r) {
         return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'No se ha podido enviar'); return d; });
       }).then(function (d) {
-        q('main').innerHTML = '<h2>✅ Aviso enviado</h2><p>Gracias, ' + String(d.nombre).replace(/</g, '&lt;') + '. Mantenimiento ya lo tiene.</p><button class="av-cerrar">Cerrar</button>';
+        q('main').innerHTML = '<h2>✅ Aviso enviado</h2><p>Gracias, ' + String(d.nombre).replace(/</g, '&lt;') + '. ' + (tipo === 'mantenimiento' ? 'Mantenimiento ya lo tiene.' : 'Los encargados ya lo tienen.') + '</p><button class="av-cerrar">Cerrar</button>';
         q('.av-cerrar').onclick = cerrar;
       }).catch(function (e) { b.disabled = false; q('.av-error').textContent = e.message; });
     };
