@@ -197,12 +197,24 @@ html.glass.oscuro .hd-va-pdf { background: #2A2724; }
 .hd .pv-filtros[hidden] { display: none; }
 .hd-dlg button { font-family: inherit; }
 
-/* Resumen: importar ahora; y lo que falta por elegir en Gastos */
-.hd-imp { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--g-linea); }
-.hd-imp:first-of-type { border-top: none; padding-top: 0; }
-.hd-imp > span { flex: 1; min-width: 0; }
-.hd-imp b, .hd-imp small { display: block; }
-.hd-imp small { margin-top: 2px; color: var(--g-suave); font-size: 12.5px; }
-.hd-imp .hd-punto { display: inline-block; margin-right: 6px; }
+/* Botones grandes: la única navegación, y la cabecera de cada lista */
+.hd-grandes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 14px; }
+.hd-grandes .pv-pend { min-width: 0; min-height: 84px; padding: 14px 16px; border: 1px solid var(--g-borde); font: inherit; color: var(--g-tinta); }
+.hd-grandes .pv-pend > span:last-of-type { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.hd-grandes .pv-pend > span > b { font-size: 15.5px; }
+.hd-grandes .pv-pend small { font-size: 12.5px; }
+.hd-grandes .pv-pend strong { margin-left: auto; font-size: 26px; }
+.hd-grandes .pv-pend-ico { flex: none; width: 46px; height: 46px; border-radius: 14px; }
+.hd-grandes .pv-pend-ico svg { width: 24px; height: 24px; }
+.hd-grandes .hd-activo { background: var(--g-vidrio-fuerte); border-color: var(--g-tinta); box-shadow: inset 0 0 0 1px var(--g-tinta), var(--g-sombra); }
+.hd-lista-cab h3 span { margin-left: 8px; font-weight: 400; color: var(--g-suave); font-variant-numeric: tabular-nums; }
+.hd-lista-cab[hidden] { display: none; }
+@media (max-width: 1500px) { .hd-grandes { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) {
+  .hd-grandes { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hd-grandes .pv-pend { min-height: 68px; padding: 10px; gap: 9px; }
+  .hd-grandes .pv-pend-ico { width: 34px; height: 34px; border-radius: 10px; }
+  .hd-grandes .pv-pend > span > b { font-size: 14px; } .hd-grandes .pv-pend small { font-size: 11px; } .hd-grandes .pv-pend strong { font-size: 20px; }
+}
 .hd-falta { font-weight: 600; color: #8A5512; }
 html.glass.oscuro .hd-falta { color: #f0bf6a; }
