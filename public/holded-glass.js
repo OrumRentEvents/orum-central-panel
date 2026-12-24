@@ -16,7 +16,8 @@
     abierta: null,          // file_id de la ficha abierta
     borrador: {},           // lo que se va escribiendo en cada factura: { file_id: {campo: valor} }
     enviando: new Set(),    // facturas que se están volcando (no se pintan)
-    siguiendo: null, progreso: null, empresa: null
+    siguiendo: null, progreso: null, empresa: null,
+    c: null, cError: null, falta: 'ventas', real: null   // cuadre con Holded (pantalla Hoy)
   };
 
   // ── Utilidades ──
@@ -73,6 +74,11 @@
     pintar();
     if (S.abierta) pintarFicha();
     if (S.p && S.p.volcando) seguirVolcado();
+    cargarCuadre();
+  }
+  async function cargarCuadre() {
+    try { S.c = await api('GET', '/api/holded/cuadre'); S.cError = null; } catch (e) { S.cError = e.message; }
+    if (vivo() && S.pestana === 'resumen') pintar();
   }
 
   // ── Facturas de gastos en una sola lista ──
@@ -243,8 +249,54 @@
       ${bloque('venta', I.venta, 'Ventas y cobros', false, S.p ? `Esperando: ${cuantos(fEspera.length, 'factura', 'facturas')} y ${cuantos(cEspera.length, 'cobro', 'cobros')}` : '', p.volcando, 'hdVolcar()')}
       ${bloque('holded', I.doc, 'Gastos', true, 'Busca facturas de proveedores nuevas', g.volcando, 'hdPreparar(this)')}
       ${ejecs.length > 1 ? `<details class="hd-otras"><summary>Ver las anteriores</summary>${otras}</details>` : ''}</div>`;
-    return `<div class="hd-inicio">${situacion}${importar}</div>`;
+    return `${cuadre()}<div class="hd-inicio">${situacion}${importar}${sinImportar()}${porMeses()}</div>`;
   }
+
+  // ── Hoy: totales de ORUM Central frente a Holded ──
+  const CUADRE = [
+    ['ventas', 'Facturas de venta', 'venta', () => I.venta, ['factura', 'facturas']],
+    ['cobros', 'Cobros', 'cobro', () => I.moneda, ['cobro', 'cobros']],
+    ['gastos', 'Facturas de gastos', 'holded', () => I.doc, ['factura', 'facturas']]
+  ];
+  const miles = n => num(n).toLocaleString('es-ES', { useGrouping: 'always' });
+  function cuadre() {
+    if (!S.c) return `<div class="pv-panel g-vidrio hd-pie-nota">${S.cError ? `<span class="rojo">No se han podido contar los totales: ${esc(S.cError)}</span>` : 'Contando lo que hay en Holded…'}</div>`;
+    const r = S.real, desde = new Date(S.c.fecha_corte + 'T12:00:00Z'); desde.setUTCDate(desde.getUTCDate() + 1);
+    const real = !r ? '' : r.cargando ? 'Mirando en Holded, puede tardar un poco…' : r.error ? `<span class="rojo">No se ha podido comprobar: ${esc(r.error)}</span>`
+      : r.no_estan.length ? `<span class="rojo">${cuantos(r.no_estan.length, 'documento enviado ya no está', 'documentos enviados ya no están')} en Holded: ${r.no_estan.slice(0, 8).map(d => esc(`${d.nombre || ''} ${d.numero || ''}`.trim())).join(', ')}${r.no_estan.length > 8 ? '…' : ''}</span>`
+        : r.sin_comprobar ? `Comprobadas ${miles(r.comprobados)} facturas; ${miles(r.sin_comprobar)} no se han podido comprobar` : `${I.ok} Comprobado: las ${miles(r.comprobados)} facturas enviadas están en Holded`;
+    return `<div class="hd-cuadre">${CUADRE.map(([k, titulo, color, ic, u]) => {
+      const c = S.c[k], faltan = c.total - c.dentro, pc = c.total ? Math.floor(100 * c.dentro / c.total) : 100;
+      return `<button class="pv-panel g-vidrio hd-cua k-${color}" onclick="hdFalta('${k}', true)"><span class="hd-cua-cab"><span class="hd-sit-ico">${ic()}</span><b>${titulo}</b><em class="${faltan ? 'falta' : 'todo'}">${faltan ? (faltan === 1 ? 'Falta 1' : `Faltan ${miles(faltan)}`) : 'Todo importado'}</em></span>
+        <span class="hd-cua-num"><strong>${miles(c.dentro)}</strong> de ${miles(c.total)} ${u[1]} en Holded</span>
+        <span class="pv-bh-pista ancha"><i style="background:var(--c)" data-ancho="${pc}%"></i></span>
+        <span class="hd-cua-pie"><span><small>En Holded</small>${eur(c.importe_dentro)}</span><span><small>En ORUM Central</small>${eur(c.importe_total)}</span></span></button>`;
+    }).join('')}</div>
+    <div class="hd-cua-nota"><span>Desde el ${desde.toLocaleDateString('es-ES', { timeZone: 'UTC' })}. ${real}</span><button class="pv-boton g-vidrio" onclick="hdComprobarReal()" ${r && r.cargando ? 'disabled' : ''}>${I.girar}Comprobar en Holded</button></div>`;
+  }
+  function sinImportar() {
+    if (!S.c) return '';
+    const l = S.c[S.falta].faltan, ir = { ventas: "hdIr('ventas','incidencias')", cobros: "hdIr('ventas','cobros')", gastos: "hdIr('gastos')" }[S.falta];
+    const color = { ventas: 'venta', cobros: 'cobro', gastos: 'holded' };
+    return `<div class="pv-panel g-vidrio hd-lista" id="hd-sin-importar"><div class="hd-lista-cab"><h3>Sin importar</h3><div class="hd-falta-filtro">${CUADRE.map(([k, t]) => `<button class="pv-chip k-${color[k]}${S.falta === k ? ' activo' : ''}" onclick="hdFalta('${k}')">${k === 'ventas' ? 'Ventas' : k === 'cobros' ? 'Cobros' : 'Gastos'} <b>${miles(S.c[k].faltan.length)}</b></button>`).join('')}</div></div>
+      ${l.length ? `<div class="hd-faltan">${l.slice(0, 200).map(f => `<div class="hd-fal"><span class="hd-punto ${f.sola ? 'curso-fijo' : 'mal'}"></span><span><b>${esc(f.nombre || 'Sin nombre')}</b><small>${esc([f.numero, f.fecha ? ff(f.fecha) : 'sin fecha'].filter(Boolean).join(' · '))}</small></span><span class="hd-fal-mot">${esc(f.motivo)}</span><strong>${eur(f.importe)}</strong></div>`).join('')}</div>
+        ${l.some(f => !f.sola) ? `<div class="hd-fal-pie"><button class="pv-boton prim" onclick="${ir}">Ir a resolverlo</button></div>` : ''}`
+      : `<div class="hd-fal-vacio k-ok"><span class="hd-sit-ico">${I.ok}</span>No falta nada por importar</div>`}</div>`;
+  }
+  function porMeses() {
+    if (!S.c) return '';
+    const meses = [...new Set(CUADRE.flatMap(([k]) => Object.keys(S.c[k].meses)))].sort().reverse();
+    const nombre = m => { if (!/^\d{4}-\d\d$/.test(m)) return 'Sin fecha'; const t = new Date(m + '-15T12:00:00Z').toLocaleDateString('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' de ', ' '); return t[0].toUpperCase() + t.slice(1); };
+    const celda = c => !c ? '<td class="pv-sutil">Nada</td>' : `<td><span class="hd-mes ${c.dentro === c.total ? 'todo' : 'falta'}">${c.dentro === c.total ? I.ok : ''}${miles(c.dentro)} de ${miles(c.total)}</span></td>`;
+    return `<div class="pv-panel g-vidrio hd-lista"><div class="hd-lista-cab"><h3>Mes a mes</h3><span class="pv-sutil">En Holded, de las que hay</span></div>
+      <table class="pv-tabla hd-meses"><thead><tr><th>Mes</th><th>Ventas</th><th>Cobros</th><th>Gastos</th></tr></thead><tbody>${meses.map(m => `<tr><td><b>${nombre(m)}</b></td>${CUADRE.map(([k]) => celda(S.c[k].meses[m])).join('')}</tr>`).join('') || '<tr><td colspan="4" class="pv-vacio">Todavía no hay facturas</td></tr>'}</tbody></table></div>`;
+  }
+  window.hdFalta = (k, bajar) => { S.falta = k; pintar(); if (bajar) { const e = $('hd-sin-importar'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } };
+  window.hdComprobarReal = async () => {
+    S.real = { cargando: true }; pintar();
+    try { S.real = await api('GET', '/api/holded/cuadre/comprobar'); } catch (e) { S.real = { error: e.message }; }
+    if (vivo() && S.pestana === 'resumen') pintar();
+  };
 
   // ── Gastos por aprobar ──
   function vistaGastos() {

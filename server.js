@@ -5604,6 +5604,16 @@ app.get('/api/holded/volcado/estado', requiereLogin, soloHolded, (req, res) => {
 // ver lib/holdedCompras.js.
 const holdedCompras = require('./lib/holdedCompras');
 holdedCompras.configurar({ url: APPS_SCRIPT_FACTURAS_URL, token: APPS_SCRIPT_FACTURAS_TOKEN, datos: facturasDatos, archivo: archivoFactura });
+// Holded → Hoy: totales de ORUM Central frente a Holded y lo que falta.
+const holdedCuadre = require('./lib/holdedCuadre').crear(supabase, holdedSync, holdedCompras);
+app.get('/api/holded/cuadre', requiereLogin, soloHolded, async (req, res) => {
+  try { res.json({ ok: true, ...(await holdedCuadre.cuadre()) }); }
+  catch (err) { console.error('Error en /api/holded/cuadre:', err); res.status(500).json({ error: err.message }); }
+});
+app.get('/api/holded/cuadre/comprobar', requiereLogin, soloHolded, async (req, res) => {
+  try { res.json({ ok: true, ...(await holdedCuadre.comprobar()) }); }
+  catch (err) { console.error('Error en /api/holded/cuadre/comprobar:', err); res.status(500).json({ error: err.message }); }
+});
 app.get('/api/holded/gastos', requiereLogin, soloHolded, async (req, res) => {
   try { res.json({ ok: true, ...(await holdedCompras.estadoGastos()) }); }
   catch (err) { console.error('Error en /api/holded/gastos:', err); res.status(500).json({ error: err.message }); }
