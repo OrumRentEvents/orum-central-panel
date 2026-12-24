@@ -4,7 +4,7 @@
    apartado «Holded ↗» por esta pantalla). NO tiene lógica propia: llama a
    /api/holded/*. 24 dic 2026 (Sergio: botones grandes con icono, sin
    submenús): cada botón enseña su cifra y al pulsarlo sale su lista debajo.
-   Gastos · Pagos · Cobros · Problemas · Enviado · Cuentas.
+   Gastos · Pagos · Cobros · Problemas · Historial · Cuentas.
    Estilos: reutiliza los de Facturas Proveedores (.pv-*, proveedores.css)
    más public/holded-glass.css (.hd-*).
    ================================================================ */
@@ -42,6 +42,7 @@
     doc: ico('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>'), pago: ico('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>'),
     reloj: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), subir: ico('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>'),
     ajustes: ico('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
+    coche: ico('<path d="M4 16v-4l2-5h9l4 5 1 1v3h-2M8 16h6"/><path d="M5 12h14"/><circle cx="6.5" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>'), moneda: ico('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.6A4.6 4.6 0 1 0 15.5 15.4M7 11h6M7 13.4h6"/>'),
     girar: ico('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'), venta: ico('<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>'),
     enlace: ico('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
     mas: ico('<path d="M12 5v14M5 12h14"/>'), holdedIco: ico('<path d="M4 4h16v16H4z"/><path d="M8 12l3 3 5-6"/>'), leasing: ico('<path d="M3 17h18M5 17V9l7-4 7 4v8"/><path d="M9 17v-5h6v5"/>')
@@ -189,10 +190,10 @@
     const l = [
       ['gastos', 'Gastos', 'por aprobar', g ? n : '', 'holded', "hdIr('gastos')", I.doc],
       ['pagos', 'Pagos', vencidas ? `<b class="rojo">${vencidas} ${vencidas === 1 ? 'vencido' : 'vencidos'}</b>` : 'por hacer', g ? pagar.length : '', 'sinpago', "hdIr('pagos')", I.pago],
-      ['cobros', 'Cobros', 'sin forma de pago', p ? sinForma : '', 'venta', "hdIr('ventas','cobros')", I.venta],
+      ['cobros', 'Cobros', 'sin forma de pago', p ? sinForma : '', 'venta', "hdIr('ventas','cobros')", I.moneda],
       ['problemas', 'Problemas', 'en ventas', p ? mal : '', 'revisar', "hdIr('ventas','incidencias')", I.alerta],
-      ['historial', 'Enviado', 'a Holded', null, 'sinmatricula', "hdIr('historial')", I.subir],
-      ['cuentas', 'Cuentas', 'y vehículos', null, 'albaranes', "hdIr('cuentas')", I.holdedIco]
+      ['historial', 'Historial', 'lo ya enviado', null, 'historial', "hdIr('historial')", I.reloj],
+      ['cuentas', 'Cuentas', 'y vehículos', null, 'cuentas', "hdIr('cuentas')", I.coche]
     ];
     return `<nav class="hd-grandes" aria-label="Holded">${l.map(([k, t, sub, c, color, ir, ic]) => `
       <button class="pv-pend g-vidrio ${c === 0 ? 'cero' : 'hay'} k-${color} ${activo === k ? 'hd-activo' : ''}" ${activo === k ? 'aria-current="page"' : ''} onclick="${ir}">
