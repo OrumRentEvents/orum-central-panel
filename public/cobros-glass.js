@@ -198,7 +198,7 @@
     pintar();
   }
 
-  const publico = { abrir, abrirCliente, pintar, seleccion };
+  const publico = { abrir, abrirCliente, pintar, seleccion, verFactura };
   if (typeof module !== 'undefined' && module.exports) module.exports = publico;
   else window.cobros = publico;
 })();

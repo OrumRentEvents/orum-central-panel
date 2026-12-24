@@ -36,6 +36,8 @@
     config: [['Inicio', ['config-inicio']], ['Apariencia', ['apariencia']], ['Financiero', ['fin-fact-config', 'fin-cuentas-gasto', 'fin-gastos-anuales', 'clientes-credito']],
       ['Personal', ['per-config', 'bolsa-config']], ['Sistema', ['usuarios', 'actividad', 'sync-status']]]
   };
+  // Estas ya llevan botones grandes dentro: se abren directas, sin desplegable (24 dic 2026)
+  const CON_BOTONES = ['Cobros', 'Contabilidad', 'Informes'];
   const MAX_PESTANAS = 7;
 
   // ── Fotografías por módulo (configuración central) ──
@@ -369,7 +371,7 @@
     const subPorId = Object.fromEntries(subs.map(s => [s.id, s]));
     cont.innerHTML = grupos.map((g, i) => {
       const activa = g.ids.includes(activoId);
-      if (g.ids.length === 1) {
+      if (g.ids.length === 1 || CON_BOTONES.includes(g.nombre)) {
         const s = subPorId[g.ids[0]];
         return `<button type="button" class="g-pestana${activa ? ' activa' : ''}" data-ir="${s.id}">${esc(g.nombre)}${s.especial ? ' ↗' : ''}</button>`;
       }
