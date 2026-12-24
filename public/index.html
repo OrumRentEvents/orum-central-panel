@@ -183,8 +183,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
 <script src="frases-dia.js?v=1"></script>
 <script src="rutas-plan.js?v=14"></script>
-<script src="proveedores.js?v=10"></script>
-<script src="holded-glass.js?v=6"></script>
+<script src="proveedores.js?v=11"></script>
+<script src="holded-glass.js?v=7"></script>
 <script src="glass.js?v=28"></script>
 <link rel="stylesheet" href="apariencia.css?v=4">
 <script src="configuracion.js?v=5"></script>
@@ -207,7 +207,7 @@
 <script src="pantallas/ayuda.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/perfil.css?v=2">
 <script src="pantallas/perfil.js?v=2"></script>
-<script src="subir-factura.js?v=2"></script>
+<script src="subir-factura.js?v=3"></script>
 <link rel="stylesheet" href="pantallas/tareas.css?v=6">
 <script src="pantallas/tareas.js?v=8"></script>
 <link rel="stylesheet" href="pantallas/incidencias.css?v=2">
@@ -346,6 +346,7 @@ function inicialesNombre(nombre) {
   return ((partes[0] || '')[0] || '') + ((partes[1] || '')[0] || '');
 }
 async function mostrarApp() {
+  if (window.ORUMSubirFactura) ORUMSubirFactura.cargarFormas(); // formas de pago de su rol
   // El rol Trabajador (dic 2026) no tiene panel: en el PC va directo a su perfil
   if (usuarioActual.rol === 'Trabajador') { location.replace('/perfil'); return; }
   // «Mi perfil» solo sale a quien tiene ficha de trabajador
@@ -6931,7 +6932,7 @@ function pintarListaSubidaFacturas() {
 function htmlCompletarFactura(c, i) {
   if (c.guardado) return `<div style="font-size:12px; color:#3B6D11; margin-top:4px;">✔ ${escHtml(c.formaPago || 'Pendiente de pago')}${c.matricula ? ' · ' + escHtml(c.matricula) : ''}</div>`;
   const sel = 'font-size:12px; padding:3px 6px; border:1px solid var(--border); border-radius:6px;';
-  const formas = FORMAS_PAGO_FACTURA.map(v => `<option value="${v}" ${v === c.formaPago ? 'selected' : ''}>${v || 'Pendiente de pago'}</option>`).join('');
+  const formas = formasPagoFactura().map(v => `<option value="${v}" ${v === c.formaPago ? 'selected' : ''}>${v || 'Pendiente de pago'}</option>`).join('');
   let vehiculo;
   if (c.esVehiculo) {
     const fija = VEHICULOS_ORUM_FACTURAS.some(v => v.matricula === c.matricula);
@@ -7057,7 +7058,7 @@ const MESES_ES_FACTURAS = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Ju
 // - se solapaba con "Domiciliación" y confundía; se deja solo Domiciliación.
 // Las pocas facturas antiguas que aún tengan ese valor literal guardado
 // simplemente no coincidirán con ninguna opción hasta que se corrijan a mano.
-const FORMAS_PAGO_FACTURA = ['', 'Transferencia', 'Tarjeta', 'Domiciliación', 'Efectivo', 'PayPal', 'Otro'];
+const formasPagoFactura = () => [''].concat(ORUMSubirFactura.FORMAS_PAGO); // las de su rol (lib/formasPago.js)
 // Flota de ORUM - para facturas de vehículos externos al grupo (VMS,
 // Isabella...) se elige "Otro" y se escribe una nota libre en el campo de al lado.
 // Desde el módulo Vehículos (oct 2026) la lista sale de la tabla `vehiculos`

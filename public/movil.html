@@ -957,9 +957,14 @@ function pintarSubidas() {
 // Tras leer la factura (26 oct 2026, igual que en el panel): forma de pago y,
 // si es de un vehículo, matrícula, guardadas en todas sus líneas
 // (POST /api/facturas-proveedores/:fileId/completar). Vacía = pendiente de pago.
-var FORMAS_PAGO = ['', 'Transferencia', 'Tarjeta', 'Domiciliación', 'Efectivo', 'PayPal', 'Otro'];
+var FORMAS_PAGO = ['', 'Transferencia', 'Tarjeta Sergio', 'Domiciliación', 'Efectivo', 'PayPal', 'Otro'];
+// Las de su rol (lib/formasPago.js): solo administración ve la Tarjeta Alberto
+function cargarFormasPago() {
+  fetch('/api/formas-pago').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.formas) FORMAS_PAGO = [''].concat(d.formas); }).catch(function () {});
+}
 var vehiculosFact = [];
 function cargarVehiculosFact() {
+  cargarFormasPago();
   if (vehiculosFact.length) return;
   fetch('/api/vehiculos/lista').then(function (r) { return r.json(); }).then(function (d) {
     vehiculosFact = (d.vehiculos || []).map(function (v) { return { matricula: v.matricula, label: v.label }; });

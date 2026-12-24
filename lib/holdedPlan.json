@@ -1,0 +1,543 @@
+{
+ "nota": "Plan de cuentas definitivo del Holded nuevo (24 dic 2026): cuentas de gasto y a cual pasa cada cuenta de gasto de Sage.",
+ "cuentas": [
+  {
+   "numero": 62110008,
+   "nombre": "RENTING - CITROËN C3 AIRCROSS - 7710NHY"
+  },
+  {
+   "numero": 62210001,
+   "nombre": "REPARACIONES - IVECO DAILY - 6625MYZ"
+  },
+  {
+   "numero": 62210002,
+   "nombre": "REPARACIONES - RENAULT - 7594MPZ"
+  },
+  {
+   "numero": 62210003,
+   "nombre": "REPARACIONES - MERCEDES ATEGO - 8939LDW"
+  },
+  {
+   "numero": 62210004,
+   "nombre": "REPARACIONES - NISSAN INTERSTAR - 6275MDP"
+  },
+  {
+   "numero": 62210005,
+   "nombre": "REPARACIONES - MAN TGE 3.140 - 9063NCW"
+  },
+  {
+   "numero": 62210006,
+   "nombre": "REPARACIONES - MAN TGE 3.140 - 2786NDL"
+  },
+  {
+   "numero": 62210007,
+   "nombre": "REPARACIONES - VOLKSWAGEN CRAFTER - 4424HVB"
+  },
+  {
+   "numero": 62210008,
+   "nombre": "REPARACIONES - CITROËN C3 AIRCROSS - 7710NHY"
+  },
+  {
+   "numero": 62210009,
+   "nombre": "REPARACIONES - MERCEDES COMERCIAL - 1663HNF"
+  },
+  {
+   "numero": 62210010,
+   "nombre": "REPARACIONES - PEUGEOT 508 - 5097JTZ"
+  },
+  {
+   "numero": 62210099,
+   "nombre": "REPARACIONES - OTROS VEHÍCULOS"
+  },
+  {
+   "numero": 62510001,
+   "nombre": "SEGURO - IVECO DAILY - 6625MYZ"
+  },
+  {
+   "numero": 62510002,
+   "nombre": "SEGURO - RENAULT - 7594MPZ"
+  },
+  {
+   "numero": 62510003,
+   "nombre": "SEGURO - MERCEDES ATEGO - 8939LDW"
+  },
+  {
+   "numero": 62510004,
+   "nombre": "SEGURO - NISSAN INTERSTAR - 6275MDP"
+  },
+  {
+   "numero": 62510005,
+   "nombre": "SEGURO - MAN TGE 3.140 - 9063NCW"
+  },
+  {
+   "numero": 62510006,
+   "nombre": "SEGURO - MAN TGE 3.140 - 2786NDL"
+  },
+  {
+   "numero": 62510007,
+   "nombre": "SEGURO - VOLKSWAGEN CRAFTER - 4424HVB"
+  },
+  {
+   "numero": 62510008,
+   "nombre": "SEGURO - CITROËN C3 AIRCROSS - 7710NHY"
+  },
+  {
+   "numero": 62510009,
+   "nombre": "SEGURO - MERCEDES COMERCIAL - 1663HNF"
+  },
+  {
+   "numero": 62510010,
+   "nombre": "SEGURO - PEUGEOT 508 - 5097JTZ"
+  },
+  {
+   "numero": 62510099,
+   "nombre": "SEGURO - OTROS VEHÍCULOS"
+  },
+  {
+   "numero": 62810000,
+   "nombre": "COMBUSTIBLE - DEPÓSITO NAVE"
+  },
+  {
+   "numero": 62810001,
+   "nombre": "COMBUSTIBLE - IVECO DAILY - 6625MYZ"
+  },
+  {
+   "numero": 62810002,
+   "nombre": "COMBUSTIBLE - RENAULT - 7594MPZ"
+  },
+  {
+   "numero": 62810003,
+   "nombre": "COMBUSTIBLE - MERCEDES ATEGO - 8939LDW"
+  },
+  {
+   "numero": 62810004,
+   "nombre": "COMBUSTIBLE - NISSAN INTERSTAR - 6275MDP"
+  },
+  {
+   "numero": 62810005,
+   "nombre": "COMBUSTIBLE - MAN TGE 3.140 - 9063NCW"
+  },
+  {
+   "numero": 62810006,
+   "nombre": "COMBUSTIBLE - MAN TGE 3.140 - 2786NDL"
+  },
+  {
+   "numero": 62810007,
+   "nombre": "COMBUSTIBLE - VOLKSWAGEN CRAFTER - 4424HVB"
+  },
+  {
+   "numero": 62810008,
+   "nombre": "COMBUSTIBLE - CITROËN C3 AIRCROSS - 7710NHY"
+  },
+  {
+   "numero": 62810009,
+   "nombre": "COMBUSTIBLE - MERCEDES COMERCIAL - 1663HNF"
+  },
+  {
+   "numero": 62810010,
+   "nombre": "COMBUSTIBLE - PEUGEOT 508 - 5097JTZ"
+  },
+  {
+   "numero": 62810099,
+   "nombre": "COMBUSTIBLE - OTROS VEHÍCULOS"
+  },
+  {
+   "numero": 62910001,
+   "nombre": "ITV, PEAJES Y OTROS - IVECO DAILY - 6625MYZ"
+  },
+  {
+   "numero": 62910002,
+   "nombre": "ITV, PEAJES Y OTROS - RENAULT - 7594MPZ"
+  },
+  {
+   "numero": 62910003,
+   "nombre": "ITV, PEAJES Y OTROS - MERCEDES ATEGO - 8939LDW"
+  },
+  {
+   "numero": 62910004,
+   "nombre": "ITV, PEAJES Y OTROS - NISSAN INTERSTAR - 6275MDP"
+  },
+  {
+   "numero": 62910005,
+   "nombre": "ITV, PEAJES Y OTROS - MAN TGE 3.140 - 9063NCW"
+  },
+  {
+   "numero": 62910006,
+   "nombre": "ITV, PEAJES Y OTROS - MAN TGE 3.140 - 2786NDL"
+  },
+  {
+   "numero": 62910007,
+   "nombre": "ITV, PEAJES Y OTROS - VOLKSWAGEN CRAFTER - 4424HVB"
+  },
+  {
+   "numero": 62910008,
+   "nombre": "ITV, PEAJES Y OTROS - CITROËN C3 AIRCROSS - 7710NHY"
+  },
+  {
+   "numero": 62910009,
+   "nombre": "ITV, PEAJES Y OTROS - MERCEDES COMERCIAL - 1663HNF"
+  },
+  {
+   "numero": 62910010,
+   "nombre": "ITV, PEAJES Y OTROS - PEUGEOT 508 - 5097JTZ"
+  },
+  {
+   "numero": 62910099,
+   "nombre": "ITV, PEAJES Y OTROS - OTROS VEHÍCULOS"
+  },
+  {
+   "numero": 63110001,
+   "nombre": "IMPUESTO CIRCULACIÓN - IVECO DAILY - 6625MYZ"
+  },
+  {
+   "numero": 63110002,
+   "nombre": "IMPUESTO CIRCULACIÓN - RENAULT - 7594MPZ"
+  },
+  {
+   "numero": 63110003,
+   "nombre": "IMPUESTO CIRCULACIÓN - MERCEDES ATEGO - 8939LDW"
+  },
+  {
+   "numero": 63110004,
+   "nombre": "IMPUESTO CIRCULACIÓN - NISSAN INTERSTAR - 6275MDP"
+  },
+  {
+   "numero": 63110005,
+   "nombre": "IMPUESTO CIRCULACIÓN - MAN TGE 3.140 - 9063NCW"
+  },
+  {
+   "numero": 63110006,
+   "nombre": "IMPUESTO CIRCULACIÓN - MAN TGE 3.140 - 2786NDL"
+  },
+  {
+   "numero": 63110007,
+   "nombre": "IMPUESTO CIRCULACIÓN - VOLKSWAGEN CRAFTER - 4424HVB"
+  },
+  {
+   "numero": 63110008,
+   "nombre": "IMPUESTO CIRCULACIÓN - CITROËN C3 AIRCROSS - 7710NHY"
+  },
+  {
+   "numero": 63110009,
+   "nombre": "IMPUESTO CIRCULACIÓN - MERCEDES COMERCIAL - 1663HNF"
+  },
+  {
+   "numero": 63110010,
+   "nombre": "IMPUESTO CIRCULACIÓN - PEUGEOT 508 - 5097JTZ"
+  },
+  {
+   "numero": 63110099,
+   "nombre": "IMPUESTO CIRCULACIÓN - OTROS VEHÍCULOS"
+  },
+  {
+   "numero": 62510011,
+   "nombre": "SEGURO - LAVADORA"
+  },
+  {
+   "numero": 62510012,
+   "nombre": "SEGURO - CALANDRA"
+  },
+  {
+   "numero": 66231001,
+   "nombre": "INTERESES - IVECO DAILY - 6625MYZ"
+  },
+  {
+   "numero": 66231002,
+   "nombre": "INTERESES - RENAULT - 7594MPZ"
+  },
+  {
+   "numero": 66231004,
+   "nombre": "INTERESES - NISSAN INTERSTAR - 6275MDP"
+  },
+  {
+   "numero": 66231011,
+   "nombre": "INTERESES - LAVADORA"
+  },
+  {
+   "numero": 66231012,
+   "nombre": "INTERESES - CALANDRA"
+  },
+  {
+   "numero": 60000001,
+   "nombre": "COMPRAS - MERCADERÍAS"
+  },
+  {
+   "numero": 60700003,
+   "nombre": "RECOGIDA DE RESIDUOS"
+  },
+  {
+   "numero": 62100001,
+   "nombre": "ALQUILER - LOCAL MERCURIO 8"
+  },
+  {
+   "numero": 62100007,
+   "nombre": "ALQUILER - VEHÍCULOS"
+  },
+  {
+   "numero": 62100009,
+   "nombre": "ALQUILER - MAQUINARIA"
+  },
+  {
+   "numero": 62100010,
+   "nombre": "ALQUILER - NAVE MONDA"
+  },
+  {
+   "numero": 62200016,
+   "nombre": "REPARACIONES - TALLER Y MATERIAL"
+  },
+  {
+   "numero": 62200039,
+   "nombre": "REPARACIONES - NAVES"
+  },
+  {
+   "numero": 62300000,
+   "nombre": "SERVICIOS PROFESIONALES"
+  },
+  {
+   "numero": 62300006,
+   "nombre": "SERVICIOS PRESTADOS - ARROCHA"
+  },
+  {
+   "numero": 62400001,
+   "nombre": "TRANSPORTES - PORTES CONTRATADOS"
+  },
+  {
+   "numero": 62500002,
+   "nombre": "SEGURO - NAVES Y LOCALES"
+  },
+  {
+   "numero": 62500014,
+   "nombre": "SEGURO - AUTÓNOMO"
+  },
+  {
+   "numero": 62600001,
+   "nombre": "COMISIONES - TPV"
+  },
+  {
+   "numero": 62600002,
+   "nombre": "COMISIONES - BANCOS"
+  },
+  {
+   "numero": 62700000,
+   "nombre": "PUBLICIDAD"
+  },
+  {
+   "numero": 62800003,
+   "nombre": "SUMINISTROS - ELECTRICIDAD"
+  },
+  {
+   "numero": 62800004,
+   "nombre": "SUMINISTROS - AGUA"
+  },
+  {
+   "numero": 62900001,
+   "nombre": "MATERIAL DE OFICINA"
+  },
+  {
+   "numero": 62900004,
+   "nombre": "TELEFONÍA E INTERNET"
+  },
+  {
+   "numero": 62900005,
+   "nombre": "GASTOS VARIOS"
+  },
+  {
+   "numero": 62900006,
+   "nombre": "ALARMA Y SEGURIDAD"
+  },
+  {
+   "numero": 62900009,
+   "nombre": "DIETAS Y VIAJES"
+  },
+  {
+   "numero": 62900010,
+   "nombre": "COMUNIDAD DE PROPIETARIOS"
+  },
+  {
+   "numero": 62900012,
+   "nombre": "UNIFORMES"
+  },
+  {
+   "numero": 62900015,
+   "nombre": "COMPRAS - LAVANDERÍA Y BOBINAS"
+  },
+  {
+   "numero": 62900023,
+   "nombre": "SELECCIÓN Y FORMACIÓN"
+  },
+  {
+   "numero": 62900024,
+   "nombre": "SOFTWARE E INFORMÁTICA"
+  },
+  {
+   "numero": 62900099,
+   "nombre": "SUMINISTROS - BUTANO"
+  },
+  {
+   "numero": 62900109,
+   "nombre": "COMISIONES - COLABORADORES"
+  },
+  {
+   "numero": 63100010,
+   "nombre": "IMPUESTOS - IBI, IAE Y BASURA"
+  },
+  {
+   "numero": 64000000,
+   "nombre": "SUELDOS Y SALARIOS"
+  },
+  {
+   "numero": 64100000,
+   "nombre": "INDEMNIZACIONES"
+  },
+  {
+   "numero": 64200000,
+   "nombre": "SEGURIDAD SOCIAL EMPRESA"
+  },
+  {
+   "numero": 66230000,
+   "nombre": "INTERESES - PRÉSTAMOS Y PÓLIZAS"
+  },
+  {
+   "numero": 66230003,
+   "nombre": "INTERESES - APLAZAMIENTOS HACIENDA"
+  },
+  {
+   "numero": 67800000,
+   "nombre": "GASTOS EXCEPCIONALES"
+  },
+  {
+   "numero": 67800001,
+   "nombre": "GASTOS EXCEPCIONALES - DAVID"
+  },
+  {
+   "numero": 67800004,
+   "nombre": "SANCIONES Y MULTAS"
+  },
+  {
+   "numero": 68100000,
+   "nombre": "AMORTIZACIÓN"
+  }
+ ],
+ "equivalencias": {
+  "60000003": 60000001,
+  "60000099": 60000001,
+  "60000101": 60000001,
+  "60000999": 60000001,
+  "62100011": 62110008,
+  "62100012": 62100009,
+  "62200000": 62200016,
+  "62200002": 62210099,
+  "62200011": 62210099,
+  "62200015": 62200016,
+  "62200018": 62900024,
+  "62200019": 62210009,
+  "62200020": 62210099,
+  "62200023": 62210003,
+  "62200027": 62900024,
+  "62200028": 62210007,
+  "62200029": 62210099,
+  "62200033": 62210099,
+  "62200034": 62210004,
+  "62200036": 62210001,
+  "62200040": 62900024,
+  "62200041": 62210099,
+  "62200042": 62210002,
+  "62200043": 62210099,
+  "62200044": 62210099,
+  "62200045": 62200016,
+  "62200046": 62200039,
+  "62200047": 62210005,
+  "62200048": 62200016,
+  "62200049": 62200039,
+  "62200050": 62200016,
+  "62300008": 62300000,
+  "62300009": 62300000,
+  "62300010": 62300000,
+  "62500003": 62500014,
+  "62500004": 62500002,
+  "62500018": 62510007,
+  "62500019": 62510099,
+  "62500020": 62510011,
+  "62500022": 62510012,
+  "62500025": 62510004,
+  "62500027": 62510099,
+  "62500030": 62510099,
+  "62500032": 62510005,
+  "62500033": 62510099,
+  "62500035": 62510006,
+  "62500036": 62510099,
+  "62500037": 62510001,
+  "62500038": 62500002,
+  "62500039": 62510003,
+  "62600000": 62600002,
+  "62600004": 62600002,
+  "62600005": 62600002,
+  "62600007": 62600002,
+  "62700001": 62700000,
+  "62700002": 62700000,
+  "62700003": 62700000,
+  "62700004": 62700000,
+  "62700006": 62700000,
+  "62800000": 62800003,
+  "62800002": 62800003,
+  "62800006": 62800003,
+  "62800007": 62800003,
+  "62800008": 62800003,
+  "62900000": 62900005,
+  "62900003": 62910099,
+  "62900007": 62900009,
+  "62900014": 62810000,
+  "62900019": 62900023,
+  "62900022": 62900009,
+  "62900025": 62900005,
+  "62900026": 62900024,
+  "62900101": 62900015,
+  "62900106": 62900005,
+  "62900119": 62900024,
+  "62900121": 62900024,
+  "62900122": 62900109,
+  "62900123": 62900004,
+  "62900124": 62900109,
+  "62900125": 62900024,
+  "62900126": 62810099,
+  "62900130": 62910099,
+  "62900131": 62900001,
+  "62900132": 62810002,
+  "62900133": 62900001,
+  "62900134": 62810005,
+  "62900135": 62810008,
+  "62900136": 62810099,
+  "62900137": 62810001,
+  "62900138": 62900005,
+  "62900139": 62900109,
+  "62900140": 62810007,
+  "62901004": 62900109,
+  "62901014": 62900109,
+  "62901015": 62810007,
+  "62901016": 62810002,
+  "62901018": 62810004,
+  "62901019": 62810003,
+  "62901021": 62810099,
+  "62901023": 62810099,
+  "62901024": 62810001,
+  "62901025": 62900109,
+  "62901026": 62900109,
+  "62901027": 62900109,
+  "62901028": 62900109,
+  "63100000": 63100010,
+  "63100002": 63110009,
+  "63100004": 63110099,
+  "63100006": 63100010,
+  "63100007": 63100010,
+  "63100008": 63100010,
+  "63100009": 63100010,
+  "63100011": 63100010,
+  "63100012": 63100010,
+  "64100001": 64100000,
+  "64200001": 64200000,
+  "66230001": 66230000,
+  "67800003": 67800000,
+  "67800005": 67800001,
+  "67800009": 67800000
+ }
+}

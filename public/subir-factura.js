@@ -7,7 +7,16 @@
 //   ORUMSubirFactura.completar(fileId, formaPago, matricula)
 //   ORUMSubirFactura.FORMAS_PAGO
 (function () {
-  var FORMAS_PAGO = ['Transferencia', 'Tarjeta', 'Domiciliación', 'Efectivo', 'PayPal', 'Otro'];
+  // Las que puede elegir cada uno las dice el servidor (lib/formasPago.js): Logística
+  // y las tablets no ven la Tarjeta Alberto.
+  var FORMAS_PAGO = ['Transferencia', 'Tarjeta Sergio', 'Domiciliación', 'Efectivo', 'PayPal', 'Otro'];
+  function cargarFormas() {
+    return fetch('/api/formas-pago').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.formas) FORMAS_PAGO.splice.apply(FORMAS_PAGO, [0, FORMAS_PAGO.length].concat(d.formas));
+      return FORMAS_PAGO;
+    }).catch(function () { return FORMAS_PAGO; });
+  }
+  cargarFormas();
 
   // Fotos grandes del móvil: se reducen a 2400 px en JPG (igual que la app)
   function preparar(file) {
@@ -44,5 +53,5 @@
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ formaPago: formaPago || '', matricula: matricula || '' })
     }).then(json).then(function (d) { if (d.error) throw new Error(d.error); return d; });
   }
-  window.ORUMSubirFactura = { subir: subir, completar: completar, preparar: preparar, FORMAS_PAGO: FORMAS_PAGO };
+  window.ORUMSubirFactura = { subir: subir, completar: completar, preparar: preparar, FORMAS_PAGO: FORMAS_PAGO, cargarFormas: cargarFormas };
 })();

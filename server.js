@@ -2860,14 +2860,17 @@ async function datosParaCompletarFactura(proveedor, matriculaLeida) {
     return { es_vehiculo: false, matricula_sugerida: '', matricula_leida: matriculaLeida || '' };
   }
 }
-const FORMAS_PAGO_SUBIDA = ['Transferencia', 'Tarjeta', 'Domiciliación', 'Efectivo', 'PayPal', 'Otro'];
+// Dos tarjetas de empresa (24 dic 2026): Logística y las tablets solo la de Sergio.
+const { errorFormaPago, formasPagoDe } = require('./lib/formasPago');
+app.get('/api/formas-pago', requiereLogin, (req, res) => res.json({ ok: true, formas: formasPagoDe(req.session.usuario.rol) }));
 // Guarda forma de pago y matrícula en todas las líneas de la factura (una por
 // periodo). Forma de pago vacía = pendiente de pago (no se vuelca a Holded).
 app.post('/api/facturas-proveedores/:fileId/completar', requiereLogin, bloquearComercial, async (req, res) => {
   try {
     const formaPago = String((req.body && req.body.formaPago) || '').trim();
     const matricula = String((req.body && req.body.matricula) || '').trim();
-    if (formaPago && !FORMAS_PAGO_SUBIDA.includes(formaPago)) return res.status(400).json({ error: 'Forma de pago no válida' });
+    const motivoForma = errorFormaPago(formaPago, req.session.usuario.rol);
+    if (motivoForma) return res.status(400).json({ error: motivoForma });
     const { data: lineas, error } = await supabase.from('facturas_proveedores_lineas').select('id').eq('file_id', req.params.fileId);
     if (error) throw error;
     if (!lineas || !lineas.length) return res.status(404).json({ error: 'Factura no encontrada' });
@@ -4853,6 +4856,8 @@ app.post('/api/facturas-proveedores/actualizar', requiereLogin, bloquearComercia
     if (!CAMPOS_FACTURA_EDITABLES.includes(campo)) return res.status(400).json({ error: 'Campo no editable: ' + campo });
     // «Marcar como revisada» (19 nov 2026): la confianza solo se puede subir a alta
     if (campo === 'confianza' && valor !== 'alta') return res.status(400).json({ error: 'La confianza solo se puede marcar como revisada (alta)' });
+    const motivoForma = campo === 'formaPago' ? errorFormaPago(String(valor || '').trim(), req.session.usuario.rol) : null;
+    if (motivoForma) return res.status(400).json({ error: motivoForma });
     const usuario = req.session.usuario.nombre || req.session.usuario.usuario;
     const data = await facturasDatos.actualizarCampo(fila, campo, valor, usuario);
     if (data.error) return res.status(500).json({ error: data.error });
@@ -5648,8 +5653,36 @@ app.post('/api/holded/gastos/:fileId/pago', requiereLogin, soloHolded, async (re
 // (9 oct 2026) El contable acepta la factura → compra aprobada en Holded.
 app.post('/api/holded/gastos/:fileId/aceptar', requiereLogin, soloHolded, async (req, res) => {
   const b = req.body || {};
-  try { res.json(await holdedCompras.aceptar(req.params.fileId, { cuenta: b.cuenta, guardarHabitual: !!b.guardarHabitual, fecha: b.fecha, vencimiento: b.vencimiento, pagoFecha: b.pagoFecha, pagoTesoreria: b.pagoTesoreria, reparto: Array.isArray(b.reparto) ? b.reparto : null, sinPagar: !!b.sinPagar }, req.session.usuario.nombre)); }
+  try { res.json(await holdedCompras.aceptar(req.params.fileId, { cuenta: b.cuenta, guardarHabitual: !!b.guardarHabitual, fecha: b.fecha, vencimiento: b.vencimiento, pagoFecha: b.pagoFecha, pagoTesoreria: b.pagoTesoreria, reparto: Array.isArray(b.reparto) ? b.reparto : null, leasingFinal: b.leasingFinal, noEsLeasing: !!b.noEsLeasing, sinPagar: !!b.sinPagar }, req.session.usuario.nombre)); }
   catch (err) { console.error('Error en /api/holded/gastos/aceptar:', err); res.status(500).json({ error: err.message }); }
+});
+// (24 dic 2026) Cuentas de cada vehículo y máquina, y alta de las de uno nuevo.
+const holdedVehiculos = require('./lib/holdedVehiculos').crear({
+  supabase, planCuentas: holdedCompras.planCuentas, crearCuentaHolded: holdedCompras.crearCuentaHolded,
+  todasHolded: async () => (await holdedSync.resolverEmpresa({ forzar: true })).cuentas.map(a => ({ numero: Number(a.number || a.num), nombre: a.name }))
+});
+app.get('/api/holded/vehiculos', requiereLogin, soloHolded, async (req, res) => {
+  try { res.json({ ok: true, ...(await holdedVehiculos.listado()) }); }
+  catch (err) { console.error('Error en /api/holded/vehiculos:', err); res.status(500).json({ error: err.message }); }
+});
+app.post('/api/holded/vehiculos', requiereLogin, soloHolded, async (req, res) => {
+  const b = req.body || {};
+  try { res.json(await holdedVehiculos.anadir({ modelo: b.modelo, matricula: b.matricula, propiedad: b.propiedad }, req.session.usuario.nombre || req.session.usuario.usuario)); }
+  catch (err) { console.error('Error en POST /api/holded/vehiculos:', err); res.status(400).json({ error: err.message }); }
+});
+// (24 dic 2026) Preguntas de María a Sergio sobre una factura o un cobro.
+const holdedPreguntas = require('./lib/holdedPreguntas').crear({ supabase, enviarPush: enviarPushUsuarios });
+app.get('/api/holded/preguntas', requiereLogin, soloHolded, async (req, res) => {
+  try { res.json({ ok: true, puede_responder: req.session.usuario.rol === 'Direccion', ...(await holdedPreguntas.listar()) }); }
+  catch (err) { console.error('Error en /api/holded/preguntas:', err); res.status(500).json({ error: err.message }); }
+});
+app.post('/api/holded/preguntas', requiereLogin, soloHolded, async (req, res) => {
+  try { res.json(await holdedPreguntas.preguntar(req.body || {}, req.session.usuario)); }
+  catch (err) { res.status(400).json({ error: err.message }); }
+});
+app.post('/api/holded/preguntas/:id/responder', requiereLogin, soloHolded, async (req, res) => {
+  try { res.json(await holdedPreguntas.responder(req.params.id, (req.body || {}).respuesta, req.session.usuario)); }
+  catch (err) { res.status(err.status || 400).json({ error: err.message }); }
 });
 // Financiero → Config. Cuentas de gasto: plan de cuentas 6 y cuenta habitual
 // de cada proveedor (la ficha se guarda con /api/holded/gastos/proveedor).

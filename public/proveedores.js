@@ -19,7 +19,8 @@
     renting: { n: 'Renting', c: '#9C7A54' }, otro: { n: 'Otro', c: '#A9A196' },
     sin: { n: 'Sin tipo', c: '#D9D2C7' } // gasto de vehículo al que aún no se le ha puesto tipo
   };
-  const FORMAS_PAGO = ['Transferencia', 'Tarjeta', 'Domiciliación', 'Efectivo', 'PayPal', 'Otro'];
+  // Las de su rol (lib/formasPago.js); una factura antigua conserva su «Tarjeta» hasta cambiarla.
+  const formasPago = actual => { const l = ORUMSubirFactura.FORMAS_PAGO; return actual && !l.includes(actual) ? [actual, ...l] : l; };
   const PALETA = ['#B8956A', '#5B8DEF', '#2E9D5B', '#C9822B', '#8E6CC9', '#3C8C93', '#C0392B', '#A9A196'];
 
   const S = {
@@ -416,7 +417,7 @@
           <h4>${ls.length > 1 ? ls.length + ' periodos' : 'Importes'}</h4>${periodos}
           <h4>Pago y contabilidad</h4>
           <div class="pv-campos" data-fila="${esc(f.fila)}" data-todas="1">
-            <label class="pv-campo"><span>Forma de pago</span><select onchange="pvGuardar(this,'formaPago')"><option value="">Sin pagar</option>${FORMAS_PAGO.map(v => `<option ${v === f.formaPago ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+            <label class="pv-campo"><span>Forma de pago</span><select onchange="pvGuardar(this,'formaPago')"><option value="">Sin pagar</option>${formasPago(f.formaPago).map(v => `<option ${v === f.formaPago ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
             <label class="pv-campo"><span>Holded</span><input disabled value="${f.contabilizada ? 'Contabilizada ✓' : 'Pendiente'}"></label>
           </div>
           <div class="pv-campos">${deps}</div>

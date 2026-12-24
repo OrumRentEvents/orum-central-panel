@@ -442,7 +442,7 @@ function repartoHtml(i, c){
     '<td style="padding:2px 4px"><input id="prc'+i+'_'+k+'" list="dl-cuentas" value="'+esc(etiquetaCuenta(l.cuenta))+'" placeholder="nueva: se crea (o busca nº/nombre)" onfocus="this.select()" title="'+(l.cuenta?esc(etiquetaCuenta(l.cuenta)):'Contrato nuevo: al aceptar se crea su cuenta en Holded con el número siguiente al último. Si ya existe, búscala aquí')+'" style="width:230px;font-size:12px"></td>'+
     '<td style="padding:2px 4px"><input id="pri'+i+'_'+k+'" value="'+String(l.importe).replace('.',',')+'" oninput="sumaReparto('+i+')" style="width:80px;font-size:12px;text-align:right"></td></tr>').join('');
   return '<div style="font-size:12px"><b>Leasing</b> '+esc(r.contrato||'')+(r.bien?' · '+esc(r.bien):'')+
-    (r.contrato_existe?'':'<div class="av" style="font-size:11px">Contrato nuevo: al aceptar se crean sus cuentas 524 (amortización) y 625 (seguro)</div>')+'</div>'+
+    '<div class="av" style="font-size:11px">Las cuotas de leasing se confirman en ORUM Central: Financiero, Holded, Por revisar</div>'+'</div>'+
     '<table style="margin:3px 0 0">'+filas+'</table><div id="prs'+i+'" class="sub" style="margin:2px 0 0;font-size:11px"></div>';
 }
 function lineasReparto(i){
