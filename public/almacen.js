@@ -138,7 +138,7 @@ async function almDocumentos() {
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;"><span>¿Es nuevo? Súbelo aquí (también queda en Proveedores):</span>
         ${[['albaran', 'Subir albarán'], ['factura', 'Subir factura']].map(([t, n]) => `<label class="veh-btn prim" style="cursor:pointer;">${n}<input type="file" accept="image/*,application/pdf" style="display:none;" onchange="almSubirDoc('${t}', this.files[0])"></label>`).join('')}</div>
       <input type="search" placeholder="Buscar proveedor o número…" oninput="almBuscarDoc(this.value)" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px;">
-      ${almDocs.length ? `<div class="veh-tabla-wrap" style="max-height:50vh; overflow:auto;"><table><tbody>${almDocs.map((d, i) => `<tr class="alm-doc"><td>${vehEsc(d.fecha || '—')}</td><td>${d.tipo === 'factura' ? 'Factura' : 'Albarán'}</td><td><b>${vehEsc(d.proveedor)}</b></td><td>${vehEsc(d.numero || '—')}</td><td>${vehEsc(d.concepto || '')}</td><td>${d.cargado ? '✓ Ya cargado' : `<button class="veh-btn mini prim" onclick="almLeerDoc(${i})">Cargar</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p>Todavía no hay documentos.</p>'}<p>${almCerrarAlb}</p>`);
+      ${almDocs.length ? `<div class="veh-tabla-wrap" style="max-height:50vh; overflow:auto;"><table><tbody>${almDocs.map((d, i) => `<tr class="alm-doc"><td>${vehEsc(d.fecha || '—')}</td><td>${d.tipo === 'factura' ? 'Factura' : 'Albarán'}</td><td><b>${vehEsc(d.proveedor)}</b></td><td>${vehEsc(d.numero || '—')}</td><td>${vehEsc(d.concepto || '')}</td><td>${d.cargado ? '✓ Ya cargado' : `${d.precios ? '<span class="veh-sub">Precios ya apuntados</span> ' : ''}<button class="veh-btn mini prim" onclick="almLeerDoc(${i})">Cargar</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p>Todavía no hay documentos.</p>'}<p>${almCerrarAlb}</p>`);
   } catch (err) { almCajaAlb(vehEsc(err.message) + ' ' + almCerrarAlb); }
 }
 // Sube por el mismo camino que Proveedores y abre directamente sus líneas
@@ -179,10 +179,15 @@ async function almLeerDoc(i) {
     almCajaAlb(`<h3>${vehEsc(d.proveedor)} · ${d.tipo === 'factura' ? 'factura' : 'albarán'} ${vehEsc(d.numero || '')}</h3><p class="veh-sub">Comprueba a qué artículo va cada línea y cuánto se suma. Las líneas en «No cargar» no suman.</p>
       ${almLineas.some(l => l.ya) || r.relacionado ? `<p style="background:#fdf0d5; padding:8px 10px; border-radius:8px;">⚠ Parte de esto ya entró con ${d.tipo === 'factura' ? 'su albarán' : 'su factura'}: ya está descontado de la columna «Sumar». Revísalo.</p>` : ''}
       <div class="veh-tabla-wrap"><table><thead><tr><th>En el documento</th><th>En el inventario</th><th>Pone</th><th>Sumar</th><th>Precio sin IVA</th></tr></thead><tbody>${almLineas.map((l, n) => `<tr><td>${vehEsc(l.descripcion)}</td>
-      <td><select id="alm-al-art-${n}" style="max-width:320px;"><option value="">No cargar</option><option value="nuevo">➕ Crear artículo nuevo</option>${arts.map(x => `<option value="${x.id}" ${x.id === l.articulo_id ? 'selected' : ''}>${vehEsc(x.articulo)}</option>`).join('')}</select></td>
+      <td><select id="alm-al-art-${n}" style="max-width:320px;"><option value="">No cargar</option><option value="nuevo">➕ Crear artículo nuevo</option>${arts.map(x => `<option value="${x.id}" ${x.id === l.articulo_id ? 'selected' : ''}>${vehEsc(x.articulo)}</option>`).join('')}</select>${(l.avisos || []).map(a => `<div style="background:#fdf0d5; padding:5px 8px; border-radius:8px; margin-top:5px; font-size:12.5px;">⚠ Ya entraron ${vehNum(a.cantidad)} el ${a.fecha.split('-').reverse().join('/')} ${a.como}. Si es este mismo material, pon Sumar 0.</div>`).join('')}</td>
       <td>${vehNum(l.cantidad)}${l.ya ? `<div class="veh-sub">ya entraron ${vehNum(l.ya)}</div>` : ''}</td><td><input id="alm-al-can-${n}" inputmode="decimal" style="width:80px;" value="${l.sumar}"></td><td><input id="alm-al-pre-${n}" inputmode="decimal" style="width:90px;" value="${l.precio || ''}"></td></tr>`).join('')}</tbody></table></div>
+      <label style="display:flex; gap:10px; align-items:center; margin:12px 0 0; font-size:15px; cursor:pointer;"><input type="checkbox" id="alm-solo-precios" style="width:22px; height:22px;" onchange="almSoloPrecios(this.checked)"> <b>No sumar al almacén</b>, solo apuntar proveedor y precio</label>
       <div class="veh-error" id="alm-al-error"></div><p><button class="veh-btn prim" id="alm-al-ok" onclick="almCargarDoc(${i})">Meter en el almacén</button> ${almCerrarAlb}</p>`);
   } catch (err) { almCajaAlb(vehEsc(err.message) + ' ' + almCerrarAlb); }
+}
+function almSoloPrecios(si) {
+  almLineas.forEach((l, n) => { const c = document.getElementById('alm-al-can-' + n); c.value = si ? 0 : l.sumar; c.disabled = si; });
+  document.getElementById('alm-al-ok').textContent = si ? 'Guardar precios' : 'Meter en el almacén';
 }
 async function almCargarDoc(i) {
   const v = id => document.getElementById(id).value.trim();
@@ -508,3 +513,40 @@ new MutationObserver(() => {
     'html.glass.oscuro body #alm-tabla .veh-tabla-wrap thead th{background:#23211d; box-shadow:0 1px 0 #3a372f;}';
   document.head.appendChild(st);
 })();
+
+// Proveedor: se busca en la lista y, si no está, se crea al guardar
+let almProveedores = null;
+function almProveedor(input) {
+  input.dataset.proveedor = '1';
+  input.autocomplete = 'off';
+  input.placeholder = '🔍 Busca o escribe uno nuevo';
+  const caja = document.createElement('div'), lista = document.createElement('div');
+  caja.className = 'alm-busca';
+  lista.className = 'alm-busca-lista';
+  lista.hidden = true;
+  caja.appendChild(lista);
+  input.after(caja);
+  const opcion = (texto, valor) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => { input.value = valor; input.blur(); };
+    lista.appendChild(b);
+  };
+  const filtrar = async q => {
+    if (!almProveedores) almProveedores = vehApi('/api/almacen/proveedores').then(r => r.proveedores).catch(() => []);
+    const todos = await almProveedores, palabras = almSinTildes(q).split(/\s+/).filter(Boolean), nuevo = q.trim();
+    if (document.activeElement !== input) return;
+    lista.innerHTML = '';
+    if (nuevo && !todos.some(p => almSinTildes(p) === almSinTildes(nuevo))) opcion('➕ Crear «' + nuevo + '»', nuevo);
+    todos.filter(p => palabras.every(x => almSinTildes(p).includes(x))).forEach(p => opcion(p, p));
+    lista.hidden = !lista.children.length;
+  };
+  input.addEventListener('focus', () => { input.select(); filtrar(''); });
+  input.addEventListener('input', () => filtrar(input.value));
+  input.addEventListener('blur', () => { lista.hidden = true; });
+}
+new MutationObserver(() => {
+  document.querySelectorAll('#ficha-proveedor:not([data-proveedor]), #alm-a-proveedor:not([data-proveedor])').forEach(almProveedor);
+}).observe(document.body, { childList: true, subtree: true });
