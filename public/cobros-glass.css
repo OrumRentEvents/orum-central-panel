@@ -1,0 +1,48 @@
+/* Financiero → Cobros (public/cobros-glass.js). Los botones grandes y las listas son los de Holded. */
+.hd-grandes.cb-seis { grid-template-columns: repeat(6, 1fr); }
+.hd-grandes.cb-seis small { font-variant-numeric: tabular-nums; }
+.cb-filtros { display: flex; flex-wrap: wrap; gap: 14px 28px; padding: 14px 18px; border-bottom: 1px solid var(--g-linea); }
+.cb-grupo small { display: block; margin-bottom: 6px; font-size: 12.5px; color: var(--g-suave); }
+html.glass .cb-tabla th button { all: unset; cursor: pointer; white-space: nowrap; }
+html.glass .cb-tabla th button:focus-visible { outline: 2px solid var(--g-champ); outline-offset: 3px; border-radius: 4px; }
+.cb-tabla td { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.cb-tabla td:first-child b { font-size: 14px; font-weight: 600; } .cb-tabla small { margin-top: 2px; color: var(--g-suave); font-size: 12.5px; }
+.cb-tabla :is(th, td):first-child { padding-left: 18px !important; } .cb-tabla :is(th, td):last-child { padding-right: 18px !important; }
+.cb-etq { display: inline-block; padding: 3px 10px; border-radius: 99px; background: var(--g-hover); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.cb-etq.bien { color: #176B43; background: rgba(46, 157, 91, .16); } .cb-etq.aviso { color: #8A3A12; background: rgba(217, 120, 30, .18); } .cb-etq.mal { color: #9E2A1F; background: rgba(203, 59, 46, .15); }
+.cb-aviso { color: #8A3A12; } .cb-mal { color: #9E2A1F; }
+html.glass.oscuro .cb-etq.bien { color: #8FD9AE; } html.glass.oscuro :is(.cb-etq.aviso, .cb-aviso) { color: #F0B27E; } html.glass.oscuro :is(.cb-etq.mal, .cb-mal) { color: #F2A198; }
+.cb-mas { padding: 14px; text-align: center; }
+.cb-extracto { padding: 18px; }
+.cb-deben h3 { margin: 6px 0 12px; font-size: 16px; }
+.cb-deben > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.cb-deben button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 16px; border: 1px solid var(--g-borde); border-radius: 14px; color: var(--g-tinta); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.cb-deben button:hover { background: var(--g-hover); } .cb-deben b { font-weight: 600; } .cb-deben strong { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1500px) { .hd-grandes.cb-seis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) {
+  .hd-grandes.cb-seis { grid-template-columns: 1fr 1fr; }
+  .cb-tabla thead { display: none; }
+  .cb-tabla :is(tbody, tr, td) { display: block; }
+  html.glass .cb-tabla tr { padding: 12px 16px; border-bottom: 1px solid var(--g-linea); }
+  html.glass .cb-tabla td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 !important; border: 0; }
+  html.glass .cb-tabla td:first-child, html.glass .cb-vacia td { display: block; padding-bottom: 6px !important; }
+  .cb-tabla td:not(:first-child)::before { content: attr(data-t); color: var(--g-suave); }
+}
+#cb-extracto:has(#extracto-imprimible) + .cb-deben { display: none; }
+#cb-root :is(.pv-chip, .pv-boton, .pv-enlace) { font-family: inherit; }
+#cb-root .pv-buscar svg { flex: none; width: 17px; height: 17px; } #cb-root .pv-buscar input { font-size: 14px; }
+#cb-root .pv-boton { display: inline-flex; align-items: center; gap: 7px; } #cb-root .pv-boton svg { flex: none; width: 16px; height: 16px; }
+html.glass .cb-tabla th.n { text-align: right; }
+@media (min-width: 641px) and (max-width: 1500px) { html.glass .cb-tabla :is(th, td) { padding-left: 7px; padding-right: 7px; } .cb-tabla :is(th, td):is([data-t="Nº"], .cb-num) { display: none; } .cb-tabla td { font-size: 13px; } }
+@media screen { #cb-root .solo-impresion { display: none !important; } } /* la cabecera con el logo es solo del PDF */
+@media (min-width: 641px) { .cb-tabla :is(th, td):first-child { min-width: 170px; } }
+@media print {
+  html.glass #cb-root .cb-extracto { padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
+  #cb-root #extracto-imprimible { padding: 0; }
+  #cb-root #extracto-imprimible :is(th, td) { padding: 5px 4px !important; font-size: 10px !important; letter-spacing: 0 !important; }
+}
+/* Sin esto el panel (alto fijo con su barra) deja en el papel solo la primera página del extracto */
+@media print {
+  html:has(#extracto-imprimible) :is(body, #app-screen, .app-layout, .main-content), html:has(#extracto-imprimible) { display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }
+  #extracto-imprimible tr { break-inside: avoid; }
+}

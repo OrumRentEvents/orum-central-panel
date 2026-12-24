@@ -145,7 +145,6 @@
   }
   .loading-text { color: var(--gray-400); font-size: 13px; padding: 2rem 0; }
   select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; background: #fff; color: var(--text-primary); }
-  .pnc-filtro-btn { font-size:13px; padding:6px 14px; border-radius:2px; background:#fff; color:var(--text-secondary); border:1px solid var(--border); cursor:pointer; }
   .btn-material { background: var(--accent-light); color: var(--accent-dark); border: none; border-radius: 4px; padding: 1px 5px; cursor: pointer; font-size: 10px; margin-left: 4px; vertical-align: middle; }
   /* Extracto de Cliente (Financiero) - "Exportar PDF" usa window.print() en
      vez de una librería: oculta el chrome de la app (sidebar/cabecera/
@@ -181,12 +180,14 @@
 <link rel="stylesheet" href="proveedores.css?v=5">
 <link rel="stylesheet" href="holded-glass.css?v=7">
 <link rel="stylesheet" href="financiero-resumen.css?v=1">
+<link rel="stylesheet" href="cobros-glass.css?v=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
 <script src="frases-dia.js?v=1"></script>
 <script src="rutas-plan.js?v=14"></script>
 <script src="proveedores.js?v=11"></script>
 <script src="holded-glass.js?v=8"></script>
 <script src="financiero-resumen.js?v=1"></script>
+<script src="cobros-glass.js?v=1"></script>
 <script src="glass.js?v=28"></script>
 <link rel="stylesheet" href="apariencia.css?v=4">
 <script src="configuracion.js?v=5"></script>
@@ -1045,7 +1046,6 @@ function registrarPantallaMenu(idActivo) {
   registrarVista('pantalla', id);
 }
 let financieroDataGlobal = null;
-let pestanaFinancieroActiva = 'proyectos';
 async function cargarFinancieroResumen() {
   document.getElementById('content-title').textContent = 'Financiero · Resumen';
   const body = document.getElementById('content-body');
@@ -1063,124 +1063,14 @@ async function cargarFinancieroResumen() {
     body.innerHTML = '<p class="loading-text">Error de conexión</p>';
   }
 }
+// Financiero → Cobros: public/cobros-glass.js
 function irAControlPagosConFiltro(tipo) {
-  marcarMenuActivo('menu-item-fin-control-pagos');
-  cargarFinanciero().then(() => {
-    if (tipo === 'sin-registro') filtrarSoloSinRegistro();
-    else if (tipo === 'pnc-no-cuadran') filtrarSoloNoCuadranPNC();
-    else if (tipo === 'pend-facturar') {
-      cambiarPestanaFinanciero('proyectos');
-      setTimeout(() => { const btn = document.getElementById('btn-proy-pend-facturar'); if (btn) btn.click(); }, 0);
-    }
-  });
+  if (tipo === 'sin-registro') return cobros.abrir('facturas', 'sinregistro');
+  if (tipo === 'pnc-no-cuadran') return cobros.abrir('pnc', 'descuadre');
+  return cobros.abrir('proyectos', 'facturar');
 }
-async function cargarFinancieroVencidas() {
-  document.getElementById('content-title').textContent = 'Financiero · Vencidas y morosidad';
-  const body = document.getElementById('content-body');
-  body.innerHTML = '<p class="loading-text">Cruzando datos...</p>';
-  try {
-    if (!financieroDataGlobal) {
-      const resp = await fetch('/api/financiero');
-      financieroDataGlobal = await resp.json();
-    }
-    const data = financieroDataGlobal;
-    if (data.error) { body.innerHTML = '<p class="loading-text">Error: ' + data.error + '</p>'; return; }
-    actualizarIndicadorFecha(data.ultima_actualizacion);
-    pintarVencidas(data);
-  } catch (err) {
-    body.innerHTML = '<p class="loading-text">Error de conexión</p>';
-  }
-}
-function pintarVencidas(data) {
-  const body = document.getElementById('content-body');
-  const vencidas = data.facturas_vencidas;
-  const totalVencido = vencidas.reduce((sum, f) => sum + (parseFloat(f.pendiente_cobro) || 0), 0);
-  let html = `
-    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin-bottom:1.5rem;">
-      <div style="background:#FCEBEB; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#A32D2D; margin:0 0 6px;">Total vencido pendiente</p>
-        <p style="font-size:22px; font-weight:500; color:#501313; margin:0;">${euros(totalVencido)}</p>
-      </div>
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 6px;">Nº de facturas vencidas</p>
-        <p style="font-size:22px; font-weight:500; margin:0;">${vencidas.length}</p>
-      </div>
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 6px;">Mayor retraso</p>
-        <p style="font-size:22px; font-weight:500; margin:0;">${vencidas.length > 0 ? vencidas[0].dias_retraso + ' días' : '—'}</p>
-      </div>
-    </div>
-    <div style="display:flex; gap:8px; margin-bottom:1rem; align-items:center;">
-      <span id="total-filtrado-vencidas" style="font-size:13px; color:#6b6a64;"></span>
-      <div class="search-box" style="margin-left:auto;">
-        <input type="text" id="buscador-vencidas" placeholder="Buscar cliente o nº factura..." oninput="aplicarFiltroVencidas()">
-      </div>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th style="cursor:pointer;" onclick="cambiarOrdenVencidas('numero_factura')">Nº Factura${flechaOrdenVencidas('numero_factura')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenVencidas('fecha_vencimiento')">Fecha vencimiento${flechaOrdenVencidas('fecha_vencimiento')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenVencidas('dias_retraso')">Días de retraso${flechaOrdenVencidas('dias_retraso')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenVencidas('cliente')">Cliente${flechaOrdenVencidas('cliente')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenVencidas('comercial')">Comercial${flechaOrdenVencidas('comercial')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenVencidas('pendiente_cobro')">Pendiente${flechaOrdenVencidas('pendiente_cobro')}</th>
-        </tr>
-      </thead>
-      <tbody id="tabla-vencidas-body"></tbody>
-    </table>
-  `;
-  body.innerHTML = html;
-  window.vencidasDataActual = vencidas;
-  renderTablaVencidas(vencidas);
-}
-function aplicarFiltroVencidas() {
-  const busqueda = document.getElementById('buscador-vencidas').value.toLowerCase();
-  let filtradas = window.vencidasDataActual;
-  if (busqueda) {
-    filtradas = filtradas.filter(f =>
-      (f.cliente || '').toLowerCase().includes(busqueda) ||
-      String(f.numero_factura || '').includes(busqueda)
-    );
-  }
-  renderTablaVencidas(filtradas);
-}
-let ordenVencidas = { campo: 'dias_retraso', asc: false };
-function cambiarOrdenVencidas(campo) {
-  if (ordenVencidas.campo === campo) ordenVencidas.asc = !ordenVencidas.asc;
-  else { ordenVencidas.campo = campo; ordenVencidas.asc = true; }
-  aplicarFiltroVencidas();
-}
-function flechaOrdenVencidas(campo) {
-  if (ordenVencidas.campo !== campo) return '';
-  return ordenVencidas.asc ? ' ▲' : ' ▼';
-}
-function renderTablaVencidas(listaOriginal) {
-  const tbody = document.getElementById('tabla-vencidas-body');
-  const lista = ordenarLista(listaOriginal, ordenVencidas);
-  const elTotal = document.getElementById('total-filtrado-vencidas');
-  if (elTotal) {
-    const totalFiltrado = lista.reduce((sum, f) => sum + (parseFloat(f.pendiente_cobro) || 0), 0);
-    elTotal.textContent = lista.length + (lista.length === 1 ? ' factura · ' : ' facturas · ') + euros(totalFiltrado);
-  }
-  if (lista.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" style="padding:1.5rem 4px; color:#9a988f;">No hay facturas vencidas con este filtro.</td></tr>';
-    return;
-  }
-  tbody.innerHTML = lista.map(f => {
-    const colorDias = f.dias_retraso > 30 ? '#A32D2D' : '#854F0B';
-    return `
-      <tr>
-        <td>${enlaceFacturaRentman(f.factura_id, f.numero_factura)}</td>
-        <td>${f.fecha_vencimiento || '—'}</td>
-        <td style="text-align:right; color:${colorDias}; font-weight:500;">${f.dias_retraso} días</td>
-        <td>${f.cliente || ''}</td>
-        <td>${f.comercial || ''}</td>
-        <td style="text-align:right; font-weight:500;">${euros(f.pendiente_cobro)}</td>
-      </tr>
-    `;
-  }).join('');
-}
+function cargarFinanciero() { return cobros.abrir('cobrar'); }
+function cargarFinancieroVencidas() { return cobros.abrir('vencidas'); }
 // ================================================================
 // CIERRE MENSUAL (10 sep 2026) — Financiero → Cierre Mensual. Fase 1: vista
 // visual del año (tarjetas + gráfico de barras + tabla por mes con desglose
@@ -5824,23 +5714,6 @@ function copiarAlPortapapeles(texto, elemento) {
     }
   }).catch(() => {});
 }
-async function cargarFinanciero() {
-  document.getElementById('content-title').textContent = 'Financiero · Control de pagos';
-  const body = document.getElementById('content-body');
-  body.innerHTML = '<p class="loading-text">Cruzando datos...</p>';
-  try {
-    if (!financieroDataGlobal) {
-      const resp = await fetch('/api/financiero');
-      financieroDataGlobal = await resp.json();
-    }
-    const data = financieroDataGlobal;
-    if (data.error) { body.innerHTML = '<p class="loading-text">Error: ' + data.error + '</p>'; return; }
-    actualizarIndicadorFecha(data.ultima_actualizacion);
-    pintarFinanciero();
-  } catch (err) {
-    body.innerHTML = '<p class="loading-text">Error de conexión</p>';
-  }
-}
 function euros(valor) {
   const n = parseFloat(valor) || 0;
   // Espacio NO separable ( ) antes de "€": con espacio normal, en
@@ -5889,189 +5762,6 @@ const CODIGOS_CONTABLES_FORMA_PAGO = {
   'tpv-marbella': '52000100',
   'tpv-monda': '52000200'
 };
-function pintarFinanciero() {
-  const data = financieroDataGlobal;
-  const body = document.getElementById('content-body');
-  const k = data.kpis;
-  let html = `
-    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1rem;">
-      <div style="background:#f7f6f2; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#6b6a64; margin:0 0 6px;">Total facturado</p>
-        <p style="font-size:22px; font-weight:500; margin:0;">${euros(k.total_facturado)}</p>
-      </div>
-      <div style="background:#EAF3DE; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#27500A; margin:0 0 6px;">Cobrado</p>
-        <p style="font-size:22px; font-weight:500; color:#173404; margin:0;">${euros(k.total_cobrado)}</p>
-      </div>
-      <div style="background:#FAEEDA; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#854F0B; margin:0 0 6px;">Pendiente de cobro</p>
-        <p style="font-size:22px; font-weight:500; color:#412402; margin:0;">${euros(k.total_pendiente)}</p>
-      </div>
-      <div style="background:#FCEBEB; border-radius:8px; padding:1rem;">
-        <p style="font-size:13px; color:#A32D2D; margin:0 0 6px;">Vencidas</p>
-        <p style="font-size:22px; font-weight:500; color:#501313; margin:0;">${euros(k.total_vencidas)}</p>
-      </div>
-    </div>
-    <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; margin-bottom:1.5rem;">
-      <div style="background:#FCEBEB; border:0.5px solid #F3C9C9; border-radius:8px; padding:0.85rem 1rem; display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="filtrarSoloSinRegistro()">
-        <span style="font-size:18px;">⚠️</span>
-        <div>
-          <p style="font-size:13px; color:#A32D2D; margin:0; font-weight:500;">${data.facturas_sin_registro_caja} facturas pagadas sin registro en Caja</p>
-          <p style="font-size:11px; color:#854F0B; margin:2px 0 0;">Haz clic para filtrar</p>
-        </div>
-      </div>
-      <div style="background:#FAEEDA; border:0.5px solid #F0DCB0; border-radius:8px; padding:0.85rem 1rem; display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="cambiarPestanaFinanciero('pnc'); filtrarSoloNoCuadranPNC();">
-        <span style="font-size:18px;">⚖️</span>
-        <div>
-          <p style="font-size:13px; color:#854F0B; margin:0; font-weight:500;">${data.pnc_que_no_cuadran} proyectos PNC no cuadran</p>
-          <p style="font-size:11px; color:#854F0B; margin:2px 0 0;">Haz clic para revisar</p>
-        </div>
-      </div>
-    </div>
-    <div style="display:flex; gap:4px; border-bottom:0.5px solid #e2e2de; margin-bottom:1rem;">
-      <div id="tab-proyectos-fin" onclick="cambiarPestanaFinanciero('proyectos')" style="padding:8px 16px; font-size:13px; cursor:pointer;"></div>
-      <div id="tab-facturas" onclick="cambiarPestanaFinanciero('facturas')" style="padding:8px 16px; font-size:13px; cursor:pointer;"></div>
-      <div id="tab-pnc" onclick="cambiarPestanaFinanciero('pnc')" style="padding:8px 16px; font-size:13px; cursor:pointer;"></div>
-    </div>
-    <div id="financiero-filtros"></div>
-    <div id="financiero-tabla"></div>
-  `;
-  body.innerHTML = html;
-  cambiarPestanaFinanciero(pestanaFinancieroActiva);
-}
-function estiloTab(activa) {
-  return activa
-    ? 'font-weight:500; color:#8a6d1e; border-bottom:2px solid #b8956a;'
-    : 'color:#6b6a64; border-bottom:2px solid transparent;';
-}
-function cambiarPestanaFinanciero(pestana) {
-  pestanaFinancieroActiva = pestana;
-  document.getElementById('tab-proyectos-fin').textContent = 'Proyectos';
-  document.getElementById('tab-proyectos-fin').style.cssText += estiloTab(pestana === 'proyectos');
-  document.getElementById('tab-facturas').textContent = 'Facturas';
-  document.getElementById('tab-facturas').style.cssText += estiloTab(pestana === 'facturas');
-  document.getElementById('tab-pnc').textContent = 'PNC (No confirmados)';
-  document.getElementById('tab-pnc').style.cssText += estiloTab(pestana === 'pnc');
-  if (pestana === 'proyectos') pintarFiltrosYTablaProyectos();
-  else if (pestana === 'facturas') pintarFiltrosYTablaFacturas();
-  else pintarFiltrosYTablaPNC();
-}
-function filtrarSoloSinRegistro() {
-  cambiarPestanaFinanciero('facturas');
-  setTimeout(() => {
-    const sel = document.getElementById('filtro-forma-pago');
-    if (sel) { sel.value = 'sin-registro'; aplicarFiltrosFacturas(); }
-  }, 0);
-}
-function filtrarSoloNoCuadranPNC() {
-  setTimeout(() => {
-    const btn = document.getElementById('btn-pnc-no-cuadran');
-    if (btn) btn.click();
-  }, 0);
-}
-window.estadosSeleccionados = {};
-function htmlFiltroEstados(idDropdown, todosLosEstados, onChangeFn) {
-  if (!window.estadosSeleccionados[idDropdown]) {
-    window.estadosSeleccionados[idDropdown] = new Set();
-  }
-  const checkboxes = todosLosEstados.map(estado => `
-    <label style="display:flex; align-items:center; gap:6px; padding:4px 8px; font-size:13px; cursor:pointer; white-space:nowrap;">
-      <input type="checkbox" value="${estado}"
-        ${window.estadosSeleccionados[idDropdown].has(estado) ? 'checked' : ''}
-        onchange="toggleEstadoFiltro('${idDropdown}', '${estado}', '${onChangeFn}')">
-      ${estado}
-    </label>
-  `).join('');
-  return `
-    <div style="position:relative; display:inline-block;">
-      <button onclick="toggleDropdownEstados('${idDropdown}')" style="font-size:13px; padding:6px 14px; border-radius:8px; border:0.5px solid #e2e2de; background:#fff; color:#4a4944; cursor:pointer;">
-        Estado${window.estadosSeleccionados[idDropdown].size > 0 ? ' (' + window.estadosSeleccionados[idDropdown].size + ')' : ': Todos'} ▾
-      </button>
-      <div id="dropdown-${idDropdown}" style="display:none; position:absolute; top:36px; left:0; background:#fff; border:0.5px solid #e2e2de; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.08); padding:6px; z-index:10; min-width:180px;">
-        ${checkboxes}
-      </div>
-    </div>
-  `;
-}
-function toggleDropdownEstados(idDropdown) {
-  document.querySelectorAll('[id^="dropdown-"]').forEach(el => {
-    if (el.id !== 'dropdown-' + idDropdown) el.style.display = 'none';
-  });
-  const el = document.getElementById('dropdown-' + idDropdown);
-  el.style.display = el.style.display === 'none' ? 'block' : 'none';
-}
-function toggleEstadoFiltro(idDropdown, estado, onChangeFn) {
-  const set = window.estadosSeleccionados[idDropdown];
-  if (set.has(estado)) set.delete(estado);
-  else set.add(estado);
-  window[onChangeFn]();
-}
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('[id^="dropdown-"]') && !e.target.closest('button[onclick^="toggleDropdownEstados"]')) {
-    document.querySelectorAll('[id^="dropdown-"]').forEach(el => el.style.display = 'none');
-  }
-});
-function pintarFiltrosYTablaFacturas() {
-  const data = financieroDataGlobal;
-  const comerciales = [...new Set(data.cruce_facturas.map(f => f.comercial).filter(Boolean))].sort();
-  const estados = [...new Set(data.cruce_facturas.map(f => f.estado_proyecto).filter(Boolean))].sort();
-  document.getElementById('financiero-filtros').innerHTML = `
-    <div style="display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; align-items:center;">
-      <select id="filtro-forma-pago" onchange="aplicarFiltrosFacturas()" style="width:auto; font-size:13px;">
-        <option value="">Forma de pago: Todas</option>
-        <option value="transferencia">Transferencia</option>
-        <option value="efectivo-marbella">Efectivo Marbella</option>
-        <option value="efectivo-monda">Efectivo Monda</option>
-        <option value="tpv-marbella">TPV Marbella</option>
-        <option value="tpv-monda">TPV Monda</option>
-        <option value="sin-registro">Sin registro</option>
-      </select>
-      <select id="filtro-comercial" onchange="aplicarFiltrosFacturas()" style="width:auto; font-size:13px;">
-        <option value="">Comercial: Todos</option>
-        ${comerciales.map(c => `<option value="${c}">${c}</option>`).join('')}
-      </select>
-      <select id="filtro-estado" onchange="aplicarFiltrosFacturas()" style="width:auto; font-size:13px;">
-        <option value="">Pagada/Pendiente: Todas</option>
-        <option value="pagada">Pagadas</option>
-        <option value="pendiente">Pendientes</option>
-      </select>
-      ${htmlFiltroEstados('facturas', estados, 'aplicarFiltrosFacturas')}
-      <div class="search-box" style="margin-left:auto;">
-        <input type="text" id="buscador-facturas" placeholder="Buscar cliente o nº factura..." oninput="aplicarFiltrosFacturas()">
-      </div>
-    </div>
-  `;
-  renderTablaFacturas(data.cruce_facturas);
-}
-function aplicarFiltrosFacturas() {
-  const data = financieroDataGlobal;
-  const formaPago = document.getElementById('filtro-forma-pago').value;
-  const comercial = document.getElementById('filtro-comercial').value;
-  const estado = document.getElementById('filtro-estado').value;
-  const busqueda = document.getElementById('buscador-facturas').value.toLowerCase();
-  let filtradas = data.cruce_facturas;
-  if (formaPago === 'sin-registro') filtradas = filtradas.filter(f => f.sin_registro_caja);
-  // Usa formas_pago_reales (array) en vez de forma_pago_real (solo el
-  // primer pago) - así una factura partida en 2+ métodos aparece al
-  // filtrar por CUALQUIERA de ellos, no solo por el primero.
-  else if (formaPago) filtradas = filtradas.filter(f => (f.formas_pago_reales || []).includes(formaPago));
-  if (comercial) filtradas = filtradas.filter(f => f.comercial === comercial);
-  if (estado === 'pagada') filtradas = filtradas.filter(f => f.esta_pagada === 'SI');
-  if (estado === 'pendiente') filtradas = filtradas.filter(f => f.esta_pagada !== 'SI');
-  if (busqueda) {
-    filtradas = filtradas.filter(f =>
-      (f.cliente || '').toLowerCase().includes(busqueda) ||
-      String(f.numero_factura || '').includes(busqueda)
-    );
-  }
-  const estadosFiltro = window.estadosSeleccionados['facturas'];
-  if (estadosFiltro && estadosFiltro.size > 0) {
-    filtradas = filtradas.filter(f => estadosFiltro.has(f.estado_proyecto));
-  }
-  renderTablaFacturas(filtradas);
-}
-let ordenFacturas = { campo: 'numero_factura', asc: false };
-let ordenPNC = { campo: 'numero', asc: false };
 function ordenarLista(lista, orden) {
   const copia = [...lista];
   copia.sort((a, b) => {
@@ -6101,77 +5791,6 @@ function parsearFechaDDMMYYYY(str) {
   if (partes.length !== 3) return new Date(0);
   return new Date(partes[2], partes[1] - 1, partes[0]);
 }
-function cambiarOrden(tabla, campo) {
-  const orden = tabla === 'facturas' ? ordenFacturas : ordenPNC;
-  if (orden.campo === campo) orden.asc = !orden.asc;
-  else { orden.campo = campo; orden.asc = true; }
-  if (tabla === 'facturas') aplicarFiltrosFacturas();
-  else aplicarFiltrosPNC();
-}
-function flechaOrden(tabla, campo) {
-  const orden = tabla === 'facturas' ? ordenFacturas : ordenPNC;
-  if (orden.campo !== campo) return '';
-  return orden.asc ? ' ▲' : ' ▼';
-}
-function renderTablaFacturas(lista) {
-  const ordenada = ordenarLista(lista, ordenFacturas);
-  let html = `
-    <table>
-      <thead>
-        <tr>
-          <th style="cursor:pointer;" onclick="cambiarOrden('facturas','numero_factura')">Nº Factura${flechaOrden('facturas','numero_factura')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('facturas','fecha_entrega')">Fecha proyecto${flechaOrden('facturas','fecha_entrega')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('facturas','cliente')">Cliente${flechaOrden('facturas','cliente')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('facturas','comercial')">Comercial${flechaOrden('facturas','comercial')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('facturas','estado_proyecto')">Estado proyecto${flechaOrden('facturas','estado_proyecto')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrden('facturas','importe_con_iva')">Importe${flechaOrden('facturas','importe_con_iva')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrden('facturas','importe_cobrado_real')">Cobrado${flechaOrden('facturas','importe_cobrado_real')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('facturas','esta_pagada')">Estado factura${flechaOrden('facturas','esta_pagada')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('facturas','forma_pago')">Forma de pago${flechaOrden('facturas','forma_pago')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('facturas','cuadra_con_cobro')">Cuadra${flechaOrden('facturas','cuadra_con_cobro')}</th>
-        </tr>
-      </thead>
-      <tbody>
-  `;
-  if (ordenada.length === 0) {
-    html += '<tr><td colspan="10" style="padding:1.5rem 4px; color:#9a988f;">Sin resultados para este filtro.</td></tr>';
-  }
-  ordenada.forEach(f => {
-    const badgeEstado = f.esta_pagada === 'SI'
-      ? '<span class="badge badge-success">Pagada</span>'
-      : '<span class="badge badge-warning">Pendiente</span>';
-    // Si la factura se cobró con 2+ métodos distintos (pago partido, ej.
-    // mitad transferencia/mitad TPV) se listan todos, separados por " + ".
-    // Si son varios pagos pero todos con el mismo método, sale uno solo.
-    const formaPagoHtml = f.sin_registro_caja
-      ? '<span class="badge badge-danger">Sin registro</span>'
-      : (f.es_rectificativa_a_cero
-          ? '<span class="badge badge-neutral">Rectificativa</span>'
-          : ((f.formas_pago && f.formas_pago.length)
-              ? f.formas_pago.map(m => ETIQUETAS_FORMA_PAGO[m] || m).join(' + ')
-              : '<span style="color:#9a988f;">—</span>'));
-    const badgeCuadra = f.cuadra_con_cobro
-      ? '<span class="badge badge-success">Cuadra</span>'
-      : '<span class="badge badge-danger">No cuadra</span>';
-    html += `
-      <tr>
-        <td>${enlaceFacturaRentman(f.factura_id, f.numero_factura)}</td>
-        <td>${f.fecha_entrega || '<span style="color:#9a988f;">—</span>'}</td>
-        <td>${f.cliente || ''}</td>
-        <td>${f.comercial || ''}</td>
-        <td><span class="badge badge-neutral">${f.estado_proyecto || '—'}</span></td>
-        <td style="text-align:right;">${euros(f.importe_con_iva)}</td>
-        <td style="text-align:right;">${euros(f.importe_cobrado_real)}</td>
-        <td>${badgeEstado}</td>
-        <td>${formaPagoHtml}</td>
-        <td>${badgeCuadra}</td>
-      </tr>
-    `;
-  });
-  html += '</tbody></table>';
-  document.getElementById('financiero-tabla').innerHTML = html;
-}
-
 // ================================================================
 // EXTRACTO DE CLIENTE (15 sep 2026) — reutiliza financieroDataGlobal.
 // cruce_facturas (mismo dato que ya usa "Control de pagos"), así que no
@@ -6183,19 +5802,7 @@ function renderTablaFacturas(lista) {
 let extractoClienteActual = null;
 let extractoClienteVista = 'resumen'; // 'resumen' | 'detalle'
 
-async function cargarExtractoCliente() {
-  marcarMenuActivo('menu-item-fin-extracto-cliente');
-  document.getElementById('content-title').textContent = 'Financiero · Extracto de Cliente';
-  const body = document.getElementById('content-body');
-  body.innerHTML = '<p class="loading-text">Cargando datos...</p>';
-  if (!financieroDataGlobal) {
-    const resp = await fetch('/api/financiero');
-    financieroDataGlobal = await resp.json();
-  }
-  extractoClienteActual = null;
-  extractoClienteVista = 'resumen';
-  pintarExtractoCliente();
-}
+function cargarExtractoCliente() { return cobros.abrir('cliente'); }
 
 function listaClientesExtracto() {
   const data = financieroDataGlobal;
@@ -6203,8 +5810,7 @@ function listaClientesExtracto() {
   return nombres.sort((a, b) => a.localeCompare(b, 'es'));
 }
 
-function pintarExtractoCliente() {
-  const body = document.getElementById('content-body');
+function pintarExtractoCliente(body) {
   const clientes = listaClientesExtracto();
   body.innerHTML = `
     <div class="no-imprimir search-box" style="margin-bottom:1.25rem;">
@@ -6525,228 +6131,6 @@ function renderDetalleExtractoCliente() {
   `;
 }
 
-let ordenProyectosFin = { campo: 'numero', asc: false };
-function pintarFiltrosYTablaProyectos() {
-  const data = financieroDataGlobal;
-  const comerciales = [...new Set(data.cruce_proyectos.map(p => p.comercial).filter(Boolean))].sort();
-  const estados = [...new Set(data.cruce_proyectos.map(p => p.estado).filter(Boolean))].sort();
-  document.getElementById('financiero-filtros').innerHTML = `
-    <div style="display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; align-items:center;">
-      <button id="btn-proy-todos" onclick="filtrarProyectosFin('todos')" class="pnc-filtro-btn">Todos</button>
-      <button id="btn-proy-pend-facturar" onclick="filtrarProyectosFin('pend-facturar')" class="pnc-filtro-btn">Pendiente facturar</button>
-      <button id="btn-proy-pend-cobrar" onclick="filtrarProyectosFin('pend-cobrar')" class="pnc-filtro-btn">Pendiente cobrar</button>
-      <select id="filtro-proy-comercial" onchange="aplicarFiltrosProyectosFin()" style="width:auto; font-size:13px;">
-        <option value="">Comercial: Todos</option>
-        ${comerciales.map(c => `<option value="${c}">${c}</option>`).join('')}
-      </select>
-      ${htmlFiltroEstados('proyectos', estados, 'aplicarFiltrosProyectosFin')}
-      <div class="search-box" style="margin-left:auto;">
-        <input type="text" id="buscador-proy-fin" placeholder="Buscar cliente o nº proyecto..." oninput="aplicarFiltrosProyectosFin()">
-      </div>
-    </div>
-  `;
-  window.filtroProyectosFinActivo = 'todos';
-  renderTablaProyectosFin(data.cruce_proyectos);
-  actualizarEstiloBotonesProyectosFin();
-}
-function filtrarProyectosFin(modo) {
-  window.filtroProyectosFinActivo = modo;
-  actualizarEstiloBotonesProyectosFin();
-  aplicarFiltrosProyectosFin();
-}
-function actualizarEstiloBotonesProyectosFin() {
-  const activo = window.filtroProyectosFinActivo;
-  const estilo = (esActivo) => 'font-size:13px; padding:6px 14px; border-radius:8px; ' + (esActivo
-    ? 'background:#f3ead9; color:#8a6d1e; border:0.5px solid #e0cba6;'
-    : 'background:#fff; color:#4a4944; border:0.5px solid #e2e2de;');
-  document.getElementById('btn-proy-todos').style.cssText = estilo(activo === 'todos');
-  document.getElementById('btn-proy-pend-facturar').style.cssText = estilo(activo === 'pend-facturar');
-  document.getElementById('btn-proy-pend-cobrar').style.cssText = estilo(activo === 'pend-cobrar');
-}
-function aplicarFiltrosProyectosFin() {
-  const data = financieroDataGlobal;
-  const comercial = document.getElementById('filtro-proy-comercial').value;
-  const busqueda = document.getElementById('buscador-proy-fin').value.toLowerCase();
-  let filtrados = data.cruce_proyectos;
-  if (window.filtroProyectosFinActivo === 'pend-facturar') filtrados = filtrados.filter(p => Math.abs(p.pendiente_facturar) >= 0.05);
-  if (window.filtroProyectosFinActivo === 'pend-cobrar') filtrados = filtrados.filter(p => Math.abs(p.pendiente_cobrar) >= 0.05);
-  if (comercial) filtrados = filtrados.filter(p => p.comercial === comercial);
-  if (busqueda) {
-    filtrados = filtrados.filter(p =>
-      (p.cliente || '').toLowerCase().includes(busqueda) ||
-      String(p.numero || '').includes(busqueda)
-    );
-  }
-  const estadosFiltro = window.estadosSeleccionados['proyectos'];
-  if (estadosFiltro && estadosFiltro.size > 0) {
-    filtrados = filtrados.filter(p => estadosFiltro.has(p.estado));
-  }
-  renderTablaProyectosFin(filtrados);
-}
-function renderTablaProyectosFin(lista) {
-  const ordenada = ordenarLista(lista, ordenProyectosFin);
-  let html = `
-    <table>
-      <thead>
-        <tr>
-          <th style="cursor:pointer;" onclick="cambiarOrdenProyectosFin('numero')">Nº${flechaOrdenProyectosFin('numero')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenProyectosFin('fecha_entrega')">Fecha${flechaOrdenProyectosFin('fecha_entrega')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenProyectosFin('cliente')">Cliente${flechaOrdenProyectosFin('cliente')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenProyectosFin('comercial')">Comercial${flechaOrdenProyectosFin('comercial')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenProyectosFin('estado')">Estado${flechaOrdenProyectosFin('estado')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenProyectosFin('valor_proyecto_sin_iva')">Valor s/IVA${flechaOrdenProyectosFin('valor_proyecto_sin_iva')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenProyectosFin('valor_proyecto')">Valor c/IVA${flechaOrdenProyectosFin('valor_proyecto')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenProyectosFin('total_facturado')">Facturado${flechaOrdenProyectosFin('total_facturado')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenProyectosFin('total_cobrado')">Cobrado${flechaOrdenProyectosFin('total_cobrado')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenProyectosFin('pendiente_facturar')">Pend. facturar${flechaOrdenProyectosFin('pendiente_facturar')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrdenProyectosFin('pendiente_cobrar')">Pend. cobrar${flechaOrdenProyectosFin('pendiente_cobrar')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrdenProyectosFin('formas_pago')">Forma de pago${flechaOrdenProyectosFin('formas_pago')}</th>
-        </tr>
-      </thead>
-      <tbody>
-  `;
-  if (ordenada.length === 0) {
-    html += '<tr><td colspan="12" style="padding:1.5rem 4px; color:#9a988f;">Sin resultados para este filtro.</td></tr>';
-  }
-  ordenada.forEach(p => {
-    const colorPendFacturar = Math.abs(p.pendiente_facturar) >= 0.05 ? '#854F0B' : '#9a988f';
-    const colorPendCobrar = Math.abs(p.pendiente_cobrar) >= 0.05 ? '#A32D2D' : '#9a988f';
-    const badgePNC = p.es_pnc ? ' <span class="badge badge-neutral" style="font-size:11px;">PNC</span>' : '';
-    const celdaSinIva = p.es_pnc ? '<span style="color:#9a988f;">—</span>' : euros(p.valor_proyecto_sin_iva);
-    const celdaPendFacturar = p.es_pnc ? '<span style="color:#9a988f;">—</span>' : euros(p.pendiente_facturar);
-    const formasPago = (p.formas_pago || []).map(fp => {
-      if (fp === 'Sin registro') return '<span class="badge badge-danger" style="font-size:11px;">Sin registro</span>';
-      if (fp === 'Rectificativa') return '<span class="badge badge-neutral" style="font-size:11px;">Rectificativa</span>';
-      return ETIQUETAS_FORMA_PAGO[fp] || fp;
-    }).join(', ') || '<span style="color:#9a988f;">—</span>';
-    html += `
-      <tr>
-        <td>${enlaceProyectoRentman(p.id, p.numero)}${badgePNC}</td>
-        <td>${p.fecha_entrega || '<span style="color:#9a988f;">—</span>'}</td>
-        <td>${p.cliente || ''}</td>
-        <td>${p.comercial || ''}</td>
-        <td><span class="badge badge-neutral">${p.estado || '—'}</span></td>
-        <td style="text-align:right; color:#6b6a64;">${celdaSinIva}</td>
-        <td style="text-align:right;">${euros(p.valor_proyecto)}</td>
-        <td style="text-align:right;">${euros(p.total_facturado)}</td>
-        <td style="text-align:right;">${euros(p.total_cobrado)}</td>
-        <td style="text-align:right; color:${colorPendFacturar};">${celdaPendFacturar}</td>
-        <td style="text-align:right; color:${colorPendCobrar}; font-weight:500;">${euros(p.pendiente_cobrar)}</td>
-        <td>${formasPago}</td>
-      </tr>
-    `;
-  });
-  html += '</tbody></table>';
-  document.getElementById('financiero-tabla').innerHTML = html;
-}
-function cambiarOrdenProyectosFin(campo) {
-  if (ordenProyectosFin.campo === campo) ordenProyectosFin.asc = !ordenProyectosFin.asc;
-  else { ordenProyectosFin.campo = campo; ordenProyectosFin.asc = true; }
-  aplicarFiltrosProyectosFin();
-}
-function flechaOrdenProyectosFin(campo) {
-  if (ordenProyectosFin.campo !== campo) return '';
-  return ordenProyectosFin.asc ? ' ▲' : ' ▼';
-}
-function pintarFiltrosYTablaPNC() {
-  const data = financieroDataGlobal;
-  const comerciales = [...new Set(data.cruce_pnc.map(p => p.comercial).filter(Boolean))].sort();
-  const estados = [...new Set(data.cruce_pnc.map(p => p.estado).filter(Boolean))].sort();
-  document.getElementById('financiero-filtros').innerHTML = `
-    <div style="display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; align-items:center;">
-      <button id="btn-pnc-todos" onclick="filtrarPNC('todos')" class="pnc-filtro-btn">Todos</button>
-      <button id="btn-pnc-no-cuadran" onclick="filtrarPNC('no-cuadran')" class="pnc-filtro-btn">No cuadran</button>
-      <select id="filtro-pnc-comercial" onchange="aplicarFiltrosPNC()" style="width:auto; font-size:13px;">
-        <option value="">Comercial: Todos</option>
-        ${comerciales.map(c => `<option value="${c}">${c}</option>`).join('')}
-      </select>
-      ${htmlFiltroEstados('pnc', estados, 'aplicarFiltrosPNC')}
-      <div class="search-box" style="margin-left:auto;">
-        <input type="text" id="buscador-pnc" placeholder="Buscar cliente o nº proyecto..." oninput="aplicarFiltrosPNC()">
-      </div>
-    </div>
-  `;
-  window.filtroPNCActivo = 'todos';
-  renderTablaPNC(data.cruce_pnc);
-  actualizarEstiloBotonesPNC();
-}
-function filtrarPNC(modo) {
-  window.filtroPNCActivo = modo;
-  actualizarEstiloBotonesPNC();
-  aplicarFiltrosPNC();
-}
-function actualizarEstiloBotonesPNC() {
-  const activo = window.filtroPNCActivo;
-  document.getElementById('btn-pnc-todos').style.cssText =
-    'font-size:13px; padding:6px 14px; border-radius:8px; ' + (activo === 'todos'
-      ? 'background:#f3ead9; color:#8a6d1e; border:0.5px solid #e0cba6;'
-      : 'background:#fff; color:#4a4944; border:0.5px solid #e2e2de;');
-  document.getElementById('btn-pnc-no-cuadran').style.cssText =
-    'font-size:13px; padding:6px 14px; border-radius:8px; ' + (activo === 'no-cuadran'
-      ? 'background:#f3ead9; color:#8a6d1e; border:0.5px solid #e0cba6;'
-      : 'background:#fff; color:#4a4944; border:0.5px solid #e2e2de;');
-}
-function aplicarFiltrosPNC() {
-  const data = financieroDataGlobal;
-  const comercial = document.getElementById('filtro-pnc-comercial').value;
-  const busqueda = document.getElementById('buscador-pnc').value.toLowerCase();
-  let filtrados = data.cruce_pnc;
-  if (window.filtroPNCActivo === 'no-cuadran') filtrados = filtrados.filter(p => !p.cuadra);
-  if (comercial) filtrados = filtrados.filter(p => p.comercial === comercial);
-  if (busqueda) {
-    filtrados = filtrados.filter(p =>
-      (p.cliente || '').toLowerCase().includes(busqueda) ||
-      String(p.numero || '').includes(busqueda)
-    );
-  }
-  const estadosFiltro = window.estadosSeleccionados['pnc'];
-  if (estadosFiltro && estadosFiltro.size > 0) {
-    filtrados = filtrados.filter(p => estadosFiltro.has(p.estado));
-  }
-  renderTablaPNC(filtrados);
-}
-function renderTablaPNC(lista) {
-  const ordenada = ordenarLista(lista, ordenPNC);
-  let html = `
-    <table>
-      <thead>
-        <tr>
-          <th style="cursor:pointer;" onclick="cambiarOrden('pnc','numero')">Nº Proyecto${flechaOrden('pnc','numero')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('pnc','fecha_entrega')">Fecha${flechaOrden('pnc','fecha_entrega')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('pnc','cliente')">Cliente${flechaOrden('pnc','cliente')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('pnc','comercial')">Comercial${flechaOrden('pnc','comercial')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrden('pnc','valor_esperado')">Esperado${flechaOrden('pnc','valor_esperado')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrden('pnc','total_cobrado_formulario')">Cobrado${flechaOrden('pnc','total_cobrado_formulario')}</th>
-          <th style="text-align:right; cursor:pointer;" onclick="cambiarOrden('pnc','diferencia')">Diferencia${flechaOrden('pnc','diferencia')}</th>
-          <th style="cursor:pointer;" onclick="cambiarOrden('pnc','cuadra')">Cuadra${flechaOrden('pnc','cuadra')}</th>
-        </tr>
-      </thead>
-      <tbody>
-  `;
-  if (ordenada.length === 0) {
-    html += '<tr><td colspan="8" style="padding:1.5rem 4px; color:#9a988f;">Sin resultados para este filtro.</td></tr>';
-  }
-  ordenada.forEach(p => {
-    const badge = p.cuadra
-      ? '<span class="badge badge-success">Cuadra</span>'
-      : '<span class="badge badge-danger">No cuadra</span>';
-    const colorDif = p.cuadra ? '#27500A' : '#A32D2D';
-    html += `
-      <tr>
-        <td>${enlaceProyectoRentman(p.id, p.numero)}</td>
-        <td>${p.fecha_entrega || '<span style="color:#9a988f;">—</span>'}</td>
-        <td>${p.cliente || ''}</td>
-        <td>${p.comercial || ''}</td>
-        <td style="text-align:right;">${euros(p.valor_esperado)}</td>
-        <td style="text-align:right;">${euros(p.total_cobrado_formulario)}</td>
-        <td style="text-align:right; color:${colorDif}; font-weight:500;">${euros(p.diferencia)}</td>
-        <td>${badge}</td>
-      </tr>
-    `;
-  });
-  html += '</tbody></table>';
-  document.getElementById('financiero-tabla').innerHTML = html;
-}
 // ================================================================
 // FACTURAS PROVEEDORES
 // ================================================================

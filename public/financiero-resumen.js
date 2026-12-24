@@ -144,8 +144,8 @@
     if ('mas' in d) { S.verDeudores = !S.verDeudores; return pintar(D); }
     if (d.aviso) return irAControlPagosConFiltro(d.aviso);
     if (d.ir === 'cobros') { marcarMenuActivo('menu-item-fin-control-pagos'); return cargarFinanciero(); }
-    if (d.ir === 'vencidas') { marcarMenuActivo('menu-item-fin-vencidas'); return cargarFinancieroVencidas(); }
-    if (d.cliente) return cargarExtractoCliente().then(() => { extractoClienteActual = d.cliente; pintarExtractoCliente(); });
+    if (d.ir === 'vencidas') return cargarFinancieroVencidas();
+    if (d.cliente) return cobros.abrirCliente(d.cliente);
   }
 
   const publico = { pintar, calcular, porMeses, rango };
