@@ -328,7 +328,7 @@
   // Gasto de un vehículo sin matrícula clara: se elige el vehículo y la cuenta sale sola
   function campoVehiculo(x) {
     const id = x.file_id, s = x.serie_vehiculo, elegida = numeroDe(B(id).cuenta), l = ((S.g || {}).vehiculos || []).filter(v => v.cuentas[s]);
-    return `<label class="pv-campo ancho"><span>${NOMBRE_SERIE[s] || 'Gasto de vehículo'}: ¿de qué vehículo?${x.matricula ? ` (leída ${esc(x.matricula)})` : ''}</span><select onchange="hdVehiculo('${esc(id)}',this)"><option value="">Elegir vehículo…</option>${s === 'combustible' && etiquetaCuenta(62810000).length > 8 ? `<option value="62810000" ${elegida === '62810000' ? 'selected' : ''}>Depósito de la nave</option>` : ''}${l.map(v => `<option value="${v.cuentas[s]}" ${elegida === String(v.cuentas[s]) ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}<option value="otra">No es de un vehículo</option></select></label>`;
+    return `<label class="pv-campo ancho"><span>${NOMBRE_SERIE[s] || 'Gasto de vehículo'}: ¿de qué vehículo?${x.matricula ? ` (leída ${esc(x.matricula)})` : ''}</span><select onchange="hdVehiculo('${esc(id)}',this)"><option value="">Elegir vehículo…</option>${s === 'combustible' && etiquetaCuenta(62900014).length > 8 ? `<option value="62900014" ${elegida === '62900014' ? 'selected' : ''}>Depósito de la nave</option>` : ''}${l.map(v => `<option value="${v.cuentas[s]}" ${elegida === String(v.cuentas[s]) ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('')}<option value="otra">No es de un vehículo</option></select></label>`;
   }
   window.hdVehiculo = (id, el) => {
     const b = B(id);

@@ -120,7 +120,7 @@ test('«Tarjeta» a secas obliga a elegir cuál y la deja escrita', async () => 
 test('un gasto con matrícula propone la cuenta de ese vehículo; sin ella, la pide', async () => {
   const ex = { ...EX, leasing: null };
   preparar(ex, 'Transferencia', { matricula: '6625 MYZ', gasto_vehiculo: 'combustible' });
-  assert.equal((await hc.estadoGastos()).por_aprobar[0].cuenta_propuesta, 62810001);
+  assert.equal((await hc.estadoGastos()).por_aprobar[0].cuenta_propuesta, 62920001);
   preparar(ex, 'Transferencia', { gasto_vehiculo: 'reparacion' });
   const x = (await hc.estadoGastos()).por_aprobar[0];
   assert.equal(x.cuenta_propuesta, null); assert.equal(x.serie_vehiculo, 'reparaciones');
@@ -140,7 +140,7 @@ test('vehículo nuevo: siguiente final en todas las series y nombre CONCEPTO - M
   const p = veh.planVehiculo(plan, { modelo: 'Ford  Transit', matricula: '1234-abc', propiedad: 'leasing' });
   assert.equal(p.final, 13); // 11 y 12 son lavadora y calandra; 99 es «otros»
   assert.equal(p.crear.length, 8);
-  assert.deepEqual(p.crear[0], { serie: 'combustible', numero: 62810013, nombre: 'COMBUSTIBLE - FORD TRANSIT - 1234ABC' });
+  assert.deepEqual(p.crear[0], { serie: 'combustible', numero: 62920013, nombre: 'COMBUSTIBLE - FORD TRANSIT - 1234ABC' });
   // Uno que ya existe solo recibe lo que le falta, con su mismo final
   const q = veh.planVehiculo(PLAN, { modelo: 'x', matricula: '7710NHY', propiedad: 'leasing' });
   assert.deepEqual(q.crear.map(c => c.numero), [52410008, 17410008, 66231008]);
