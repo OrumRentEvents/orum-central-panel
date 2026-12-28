@@ -266,7 +266,7 @@
     Promise.all([pedir('/api/almacen/lineas-documento', lineas ? formulario({ archivos: [] }, datos) : formulario(d, datos)), pedir('/api/almacen')]).then(function (r) {
       if (d.pedido !== pedido) return;
       almacen = { areas: r[1].areas, articulos: r[1].articulos.sort(function (a, b) { return a.articulo.localeCompare(b.articulo, 'es'); }) };
-      d.lineas = r[0].lineas.map(function (l) { return { descripcion: l.descripcion, cantidad: l.cantidad, leido: l.precio, leida: l.unidad || 'Unidad', unidad: l.unidad || 'Unidad', dudoso: !!l.envase_dudoso, ya: l.ya, avisos: l.avisos, art: l.articulo_id ? String(l.articulo_id) : '', sumar: corta(l.sumar), precio: l.precio ? String(l.precio).replace('.', ',') : '' }; });
+      d.lineas = r[0].lineas.map(function (l) { return { descripcion: l.descripcion, cantidad: l.cantidad, leido: l.precio, leida: l.unidad || 'Unidad', unidad: l.unidad || 'Unidad', dudoso: !!l.envase_dudoso, ya: l.ya, avisos: l.avisos, art: l.articulo_id ? String(l.articulo_id) : (Number(l.sumar) > 0 ? 'nuevo' : ''), sumar: corta(l.sumar), precio: l.precio ? String(l.precio).replace('.', ',') : '' }; });
       d.relacionado = r[0].relacionado; d.version = version;
     }, function (e) { if (d.pedido === pedido) d.errorLineas = 'No se han podido leer las líneas: ' + e.message; })
       .then(function () { if (d.pedido !== pedido) return; d.leyendoLineas = false; if (d.lineas && !d.guardado && JSON.stringify(datosDoc(d)) !== clave) casar(d, d.lineas); pintarStock(d); }); // si se cambiaron datos mientras tanto, se casa otra vez
