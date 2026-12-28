@@ -208,20 +208,20 @@
     if (d.errorLineas) return h + '<div class="er">' + esc(d.errorLineas) + '</div><button class="bt" data-lineas>Volver a intentar</button>';
     if (!d.lineas) return h;
     if (!d.lineas.length) return h + '<div class="av">No se ha encontrado ninguna línea de material. Elige «No sumar».</div>';
-    var nuevo = false;
     h += (d.relacionado || d.lineas.some(function (l) { return l.ya; }) ? '<div class="av">⚠ Parte de esto ya entró con ' + (d.f.tipo === 'factura' ? 'su albarán' : 'su factura') + ': ya está descontado de «Sumar». Revísalo.</div>' : '');
     h += d.lineas.map(function (l, i) {
-      nuevo = nuevo || l.art === 'nuevo';
       var a = almacen.articulos.filter(function (y) { return String(y.id) === l.art; })[0], suya = a ? a.unidad || 'Unidad' : l.unidad;
       return '<div class="li' + (l.art ? '' : ' no') + '"><b>' + esc(l.descripcion) + '</b><label class="c">En el inventario<select data-linea="' + i + '" data-k="art">' + opcion('', 'No sumar esta línea', !l.art) + opcion('nuevo', '➕ Crear artículo nuevo', l.art === 'nuevo') +
         almacen.articulos.map(function (a) { return opcion(a.id, a.articulo, String(a.id) === l.art); }).join('') + '</select></label>' +
         (l.avisos || []).map(function (a) { return '<div class="av">⚠ Ya entraron ' + corta(a.cantidad) + ' el ' + esc(a.fecha.split('-').reverse().join('/')) + ' ' + esc(a.como) + '. Si es este mismo material, pon Sumar 0.</div>'; }).join('') +
         (l.dudoso ? '<div class="av">⚠ Son ' + corta(l.cantidad) + ' piezas y no pone cuántas trae cada caja. Pon tú las cajas y el precio de cada una.</div>' : '') +
         (a && sin(suya) !== sin(l.leida) ? '<div class="av">⚠ En el inventario se cuenta por «' + esc(suya) + '» y aquí viene por «' + esc(l.leida) + '». Pon la cantidad en «' + esc(suya) + '».</div>' : '') +
+        (a ? '<small style="color:#6b6a64">Familia: ' + esc((a.areas || []).map(function (k) { return almacen.areas[k] || k; }).join(', ') || '—') + '</small>' : '') +
+        (l.art === 'nuevo' ? '<label class="c">Familia<select data-linea="' + i + '" data-k="area">' + opcion('', 'Elige la familia…', !l.area) + Object.keys(almacen.areas).map(function (k) { return opcion(k, almacen.areas[k], k === l.area); }).join('') + '</select></label>' : '') +
         (l.art === 'nuevo' ? '<label class="c">Se cuenta por<input data-linea="' + i + '" data-k="unidad" autocomplete="off" list="sd-uni" value="' + esc(l.unidad) + '"></label>' : '') +
         (l.art ? '<div class="dos"><label class="c">Sumar (pone ' + corta(l.cantidad) + (l.leida === 'Unidad' ? '' : ' × ' + esc(l.leida)) + (l.ya ? ', ya entraron ' + corta(l.ya) : '') + ')<input data-linea="' + i + '" data-k="sumar" inputmode="decimal" autocomplete="off" value="' + esc(l.sumar) + '"></label><label class="c">Precio sin IVA<input data-linea="' + i + '" data-k="precio" inputmode="decimal" autocomplete="off" value="' + esc(l.precio) + '"></label></div>' : '') + '</div>';
     }).join('');
-    return h + '<datalist id="sd-uni"><option value="Unidad"><option value="Caja"><option value="Caja de 100"><option value="Paquete"><option value="Bolsa"><option value="Rollo"><option value="Garrafa"></datalist>' + (nuevo ? '<label class="c">Familia de los artículos nuevos<select data-area>' + Object.keys(almacen.areas).map(function (k) { return opcion(k, almacen.areas[k], k === (d.area || 'almacen')); }).join('') + '</select></label>' : '');
+    return h + '<datalist id="sd-uni"><option value="Unidad"><option value="Caja"><option value="Caja de 100"><option value="Paquete"><option value="Bolsa"><option value="Rollo"><option value="Garrafa"></datalist>';
   }
   function htmlVisor(d) {
     if (d.pdf) return '<div class="visor">' + (op.movil ? '' : '<iframe title="Documento" src="' + d.vistas[0] + '"></iframe>') + '</div>';
@@ -294,6 +294,7 @@
     if (f.stock === 'si') {
       if (!d.lineas) return 'Espera a que se lean las líneas o elige «No sumar»';
       var van = d.lineas.filter(function (l) { return l.art; });
+      if (van.some(function (l) { return l.art === 'nuevo' && !l.area && numero(l.sumar) > 0; })) return 'Elige la familia de cada artículo nuevo';
       if (van.some(function (l) { return no(l.sumar) || (l.precio && no(l.precio)); })) return 'Revisa las cantidades y los precios del stock';
       if (!van.some(function (l) { return numero(l.sumar) > 0 || (l.art !== 'nuevo' && numero(l.precio) > 0); })) return 'No hay ninguna línea que sumar: elige artículos o «No sumar»';
     }
@@ -315,8 +316,8 @@
       if (r.duplicada) { d.duplicada = r.duplicada; d.estado = 'duplicada'; d.ocupado = false; return volver(); }
       d.guardado = r; d.f.proveedor = r.proveedor || d.f.proveedor; if (r.albaranes) d.cruce = r.albaranes;
       if (d.f.stock !== 'si') return acabar(d, op.almacen ? 'Sin sumar al stock' : '');
-      var lineas = d.lineas.filter(function (l) { return l.art; }).map(function (l) { return { descripcion: l.descripcion, articulo_id: l.art, unidad: l.unidad.trim() || 'Unidad', cantidad: String(numero(l.sumar)), precio: l.precio ? String(numero(l.precio)) : '' }; });
-      var enviar = pedir('/api/almacen/documentos/' + r.tipo + '/' + encodeURIComponent(r.id) + '/cargar', { area: d.area || 'almacen', lineas: lineas });
+      var lineas = d.lineas.filter(function (l) { return l.art; }).map(function (l) { return { descripcion: l.descripcion, articulo_id: l.art, area: l.area || '', unidad: l.unidad.trim() || 'Unidad', cantidad: String(numero(l.sumar)), precio: l.precio ? String(numero(l.precio)) : '' }; });
+      var enviar = pedir('/api/almacen/documentos/' + r.tipo + '/' + encodeURIComponent(r.id) + '/cargar', { lineas: lineas });
       return enviar.then(function (s) { version++; acabar(d, 'Inventario: ' + s.lineas + (s.lineas === 1 ? ' línea guardada' : ' líneas guardadas')); }, function (e) {
         if (/ya está cargado/.test(e.message)) { version++; return acabar(d, 'Ya constaba en el inventario: compruébalo allí'); } // se cargó y se perdió la respuesta
         throw e;
@@ -426,7 +427,7 @@
     if (x.s === 'matricula') { d.f.otro = v === '__otro__'; d.f.matricula = d.f.otro ? '' : v; pintarRevision(); }
     else if (x.s) d.f[x.s] = v;
     else if (x.k === 'art') { d.lineas[x.linea].art = v; pintarStock(d); }
-    else if ('area' in x) d.area = v;
+    else if (x.k === 'area') d.lineas[x.linea].area = v;
     else if ('abono' in x) d.f.abono = e.target.checked;
     else if (['proveedor', 'numero', 'fecha'].indexOf(x.f) !== -1 && recasar(d)) pintarStock(d);
   }

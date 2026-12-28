@@ -168,13 +168,22 @@ async function almLeerDoc(i) {
     const arts = [...almDatos.articulos].sort((x, y) => x.articulo.localeCompare(y.articulo, 'es'));
     almCajaAlb(`<h3>${vehEsc(d.proveedor)} · ${d.tipo === 'factura' ? 'factura' : 'albarán'} ${vehEsc(d.numero || '')}</h3><p class="veh-sub">Comprueba a qué artículo va cada línea y cuánto se suma. Las líneas en «No cargar» no suman.</p>
       ${almLineas.some(l => l.ya) || r.relacionado ? `<p style="background:#fdf0d5; padding:8px 10px; border-radius:8px;">⚠ Parte de esto ya entró con ${d.tipo === 'factura' ? 'su albarán' : 'su factura'}: ya está descontado de la columna «Sumar». Revísalo.</p>` : ''}
-      <style>#alm-al-tabla td{vertical-align:top} #alm-al-tabla td input:not([type=checkbox]),#alm-al-tabla td select{height:44px;box-sizing:border-box;margin:0} #alm-al-tabla .veh-sub{white-space:nowrap} #alm-al-tabla td.t{line-height:20px;padding-top:calc(10px + 12px)}</style>
-      <div class="veh-tabla-wrap"><table id="alm-al-tabla"><thead><tr><th>En el documento</th><th>En el inventario</th><th>Pone</th><th>Sumar</th><th>Precio sin IVA</th></tr></thead><tbody>${almLineas.map((l, n) => `<tr><td class="t">${vehEsc(l.descripcion)}</td>
-      <td><select id="alm-al-art-${n}" style="max-width:320px;"><option value="">No cargar</option><option value="nuevo">➕ Crear artículo nuevo</option>${arts.map(x => `<option value="${x.id}" ${x.id === l.articulo_id ? 'selected' : ''}>${vehEsc(x.articulo)}</option>`).join('')}</select>${(l.avisos || []).map(a => `<div style="background:#fdf0d5; padding:5px 8px; border-radius:8px; margin-top:5px; font-size:12.5px;">⚠ Ya entraron ${vehNum(a.cantidad)} el ${a.fecha.split('-').reverse().join('/')} ${a.como}. Si es este mismo material, pon Sumar 0.</div>`).join('')}</td>
+      <style>html body #alm-form > .veh-seccion:has(#alm-al-tabla){width:1140px} #alm-al-tabla .alm-busca{width:280px} #alm-al-tabla select[id^="alm-al-fam"]{width:160px;font-size:15px;padding:0 8px;border:2px solid #b7ab97;border-radius:10px;background:#fff} #alm-al-tabla select:disabled{opacity:.6} #alm-al-tabla td{vertical-align:top} #alm-al-tabla td input:not([type=checkbox]),#alm-al-tabla td select{height:44px;box-sizing:border-box;margin:0} #alm-al-tabla .veh-sub{white-space:nowrap} #alm-al-tabla td.t{line-height:20px;padding-top:calc(10px + 12px)}</style>
+      <div class="veh-tabla-wrap"><table id="alm-al-tabla"><thead><tr><th>En el documento</th><th>En el inventario</th><th>Familia</th><th>Pone</th><th>Sumar</th><th>Precio sin IVA</th></tr></thead><tbody>${almLineas.map((l, n) => `<tr><td class="t">${vehEsc(l.descripcion)}</td>
+      <td><select id="alm-al-art-${n}" style="max-width:320px;" onchange="almFamiliaLinea(${n})"><option value="">No cargar</option><option value="nuevo">➕ Crear artículo nuevo</option>${arts.map(x => `<option value="${x.id}" ${x.id === l.articulo_id ? 'selected' : ''}>${vehEsc(x.articulo)}</option>`).join('')}</select>${(l.avisos || []).map(a => `<div style="background:#fdf0d5; padding:5px 8px; border-radius:8px; margin-top:5px; font-size:12.5px;">⚠ Ya entraron ${vehNum(a.cantidad)} el ${a.fecha.split('-').reverse().join('/')} ${a.como}. Si es este mismo material, pon Sumar 0.</div>`).join('')}</td>
+      <td><select id="alm-al-fam-${n}"><option value="">Elige…</option>${Object.entries(almDatos.areas).map(([k, t]) => `<option value="${k}" ${k === almFamilia ? 'selected' : ''}>${vehEsc(t)}</option>`).join('')}</select></td>
       <td class="t">${vehNum(l.cantidad)}${l.unidad && l.unidad !== 'Unidad' ? `<div class="veh-sub">${vehEsc(l.unidad)}</div>` : ''}${l.envase_dudoso ? '<div class="veh-sub">⚠ En piezas: no pone cuántas trae cada caja</div>' : ''}${l.ya ? `<div class="veh-sub">ya entraron ${vehNum(l.ya)}</div>` : ''}</td><td><input id="alm-al-can-${n}" inputmode="decimal" style="width:80px;" value="${l.sumar}"></td><td><input id="alm-al-pre-${n}" inputmode="decimal" style="width:90px;" value="${l.precio || ''}"></td></tr>`).join('')}</tbody></table></div>
       <label style="display:flex; gap:10px; align-items:center; margin:12px 0 0; font-size:15px; cursor:pointer;"><input type="checkbox" id="alm-solo-precios" style="width:22px; height:22px;" onchange="almSoloPrecios(this.checked)"> <span><b>No sumar al almacén</b>, solo apuntar proveedor y precio</span></label>
       <div class="veh-error" id="alm-al-error"></div><p><button class="veh-btn prim" id="alm-al-ok" onclick="almCargarDoc(${i})">Meter en el almacén</button> ${almCerrarAlb}</p>`);
+    almLineas.forEach((l, n) => almFamiliaLinea(n));
   } catch (err) { almCajaAlb(vehEsc(err.message) + ' ' + almCerrarAlb); }
+}
+// La familia se elige en los artículos nuevos; los que ya existen enseñan la suya
+function almFamiliaLinea(n) {
+  const v = document.getElementById('alm-al-art-' + n).value, a = almDatos.articulos.find(x => String(x.id) === v), f = document.getElementById('alm-al-fam-' + n);
+  if (a) f.value = (a.areas || [])[0] || '';
+  else if (f.disabled) f.value = almDatos.areas[almFamilia] ? almFamilia : '';
+  f.disabled = !!a;
 }
 function almSoloPrecios(si) {
   almLineas.forEach((l, n) => { const c = document.getElementById('alm-al-can-' + n); c.value = si ? 0 : l.sumar; c.disabled = si; });
@@ -182,8 +191,9 @@ function almSoloPrecios(si) {
 }
 async function almCargarDoc(i) {
   const v = id => document.getElementById(id).value.trim();
-  const lineas = almLineas.map((l, n) => ({ descripcion: l.descripcion, unidad: l.unidad, articulo_id: v('alm-al-art-' + n), cantidad: v('alm-al-can-' + n), precio: v('alm-al-pre-' + n) })).filter(l => l.articulo_id);
+  const lineas = almLineas.map((l, n) => ({ descripcion: l.descripcion, unidad: l.unidad, articulo_id: v('alm-al-art-' + n), area: v('alm-al-fam-' + n), cantidad: v('alm-al-can-' + n), precio: v('alm-al-pre-' + n) })).filter(l => l.articulo_id);
   const btn = document.getElementById('alm-al-ok');
+  if (lineas.some(l => l.articulo_id === 'nuevo' && !l.area && Number(l.cantidad.replace(',', '.')) > 0)) return vehError('alm-al-error', 'Elige la familia de cada artículo nuevo');
   btn.disabled = true;
   try {
     await vehApi(almDocRuta(almDocs[i]) + '/cargar', { method: 'POST', body: { area: almFamilia, lineas } });
@@ -475,7 +485,7 @@ function almBuscable(sel) {
       b.type = 'button';
       b.textContent = o.text;
       b.onmousedown = e => e.preventDefault(); // que el clic no cierre la lista antes de elegir
-      b.onclick = () => { sel.value = o.value; elegido(); texto.blur(); };
+      b.onclick = () => { sel.value = o.value; elegido(); texto.blur(); sel.dispatchEvent(new Event('change')); };
       lista.appendChild(b);
     });
     lista.hidden = false;
