@@ -46,6 +46,7 @@
     var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
     return [].map.call(b, function (x, i) { return (i === 4 || i === 6 || i === 8 || i === 10 ? '-' : '') + (x + 256).toString(16).slice(1); }).join('');
   }
+  function sin(t) { return String(t || '').trim().toLowerCase(); }
   function $(s) { return caja.querySelector(s); }
 
   // Petición con límite de tiempo; si caducó la sesión, se renueva y se repite una vez
@@ -211,12 +212,16 @@
     h += (d.relacionado || d.lineas.some(function (l) { return l.ya; }) ? '<div class="av">⚠ Parte de esto ya entró con ' + (d.f.tipo === 'factura' ? 'su albarán' : 'su factura') + ': ya está descontado de «Sumar». Revísalo.</div>' : '');
     h += d.lineas.map(function (l, i) {
       nuevo = nuevo || l.art === 'nuevo';
+      var a = almacen.articulos.filter(function (y) { return String(y.id) === l.art; })[0], suya = a ? a.unidad || 'Unidad' : l.unidad;
       return '<div class="li' + (l.art ? '' : ' no') + '"><b>' + esc(l.descripcion) + '</b><label class="c">En el inventario<select data-linea="' + i + '" data-k="art">' + opcion('', 'No sumar esta línea', !l.art) + opcion('nuevo', '➕ Crear artículo nuevo', l.art === 'nuevo') +
         almacen.articulos.map(function (a) { return opcion(a.id, a.articulo, String(a.id) === l.art); }).join('') + '</select></label>' +
         (l.avisos || []).map(function (a) { return '<div class="av">⚠ Ya entraron ' + corta(a.cantidad) + ' el ' + esc(a.fecha.split('-').reverse().join('/')) + ' ' + esc(a.como) + '. Si es este mismo material, pon Sumar 0.</div>'; }).join('') +
-        (l.art ? '<div class="dos"><label class="c">Sumar (pone ' + corta(l.cantidad) + (l.ya ? ', ya entraron ' + corta(l.ya) : '') + ')<input data-linea="' + i + '" data-k="sumar" inputmode="decimal" autocomplete="off" value="' + esc(l.sumar) + '"></label><label class="c">Precio sin IVA<input data-linea="' + i + '" data-k="precio" inputmode="decimal" autocomplete="off" value="' + esc(l.precio) + '"></label></div>' : '') + '</div>';
+        (l.dudoso ? '<div class="av">⚠ Son ' + corta(l.cantidad) + ' piezas y no pone cuántas trae cada caja. Pon tú las cajas y el precio de cada una.</div>' : '') +
+        (a && sin(suya) !== sin(l.leida) ? '<div class="av">⚠ En el inventario se cuenta por «' + esc(suya) + '» y aquí viene por «' + esc(l.leida) + '». Pon la cantidad en «' + esc(suya) + '».</div>' : '') +
+        (l.art === 'nuevo' ? '<label class="c">Se cuenta por<input data-linea="' + i + '" data-k="unidad" autocomplete="off" list="sd-uni" value="' + esc(l.unidad) + '"></label>' : '') +
+        (l.art ? '<div class="dos"><label class="c">Sumar (pone ' + corta(l.cantidad) + (l.leida === 'Unidad' ? '' : ' × ' + esc(l.leida)) + (l.ya ? ', ya entraron ' + corta(l.ya) : '') + ')<input data-linea="' + i + '" data-k="sumar" inputmode="decimal" autocomplete="off" value="' + esc(l.sumar) + '"></label><label class="c">Precio sin IVA<input data-linea="' + i + '" data-k="precio" inputmode="decimal" autocomplete="off" value="' + esc(l.precio) + '"></label></div>' : '') + '</div>';
     }).join('');
-    return h + (nuevo ? '<label class="c">Familia de los artículos nuevos<select data-area>' + Object.keys(almacen.areas).map(function (k) { return opcion(k, almacen.areas[k], k === (d.area || 'almacen')); }).join('') + '</select></label>' : '');
+    return h + '<datalist id="sd-uni"><option value="Unidad"><option value="Caja"><option value="Caja de 100"><option value="Paquete"><option value="Bolsa"><option value="Rollo"><option value="Garrafa"></datalist>' + (nuevo ? '<label class="c">Familia de los artículos nuevos<select data-area>' + Object.keys(almacen.areas).map(function (k) { return opcion(k, almacen.areas[k], k === (d.area || 'almacen')); }).join('') + '</select></label>' : '');
   }
   function htmlVisor(d) {
     if (d.pdf) return '<div class="visor">' + (op.movil ? '' : '<iframe title="Documento" src="' + d.vistas[0] + '"></iframe>') + '</div>';
@@ -256,12 +261,12 @@
   // Con líneas ya leídas solo se vuelven a casar (no se gasta otra lectura)
   function casar(d, lineas) {
     var datos = datosDoc(d), clave = JSON.stringify(datos), pedido = d.pedido = {}; // si se pide otra vez, la respuesta vieja no cuenta
-    if (lineas) datos.lineas = lineas.map(function (l) { return { descripcion: l.descripcion, cantidad: l.cantidad, precio: l.leido }; });
+    if (lineas) datos.lineas = lineas.map(function (l) { return { descripcion: l.descripcion, cantidad: l.cantidad, precio: l.leido, unidad: l.leida, envase_dudoso: l.dudoso }; });
     d.leyendoLineas = true; d.errorLineas = '';
     Promise.all([pedir('/api/almacen/lineas-documento', lineas ? formulario({ archivos: [] }, datos) : formulario(d, datos)), pedir('/api/almacen')]).then(function (r) {
       if (d.pedido !== pedido) return;
       almacen = { areas: r[1].areas, articulos: r[1].articulos.sort(function (a, b) { return a.articulo.localeCompare(b.articulo, 'es'); }) };
-      d.lineas = r[0].lineas.map(function (l) { return { descripcion: l.descripcion, cantidad: l.cantidad, leido: l.precio, ya: l.ya, avisos: l.avisos, art: l.articulo_id ? String(l.articulo_id) : '', sumar: corta(l.sumar), precio: l.precio ? String(l.precio).replace('.', ',') : '' }; });
+      d.lineas = r[0].lineas.map(function (l) { return { descripcion: l.descripcion, cantidad: l.cantidad, leido: l.precio, leida: l.unidad || 'Unidad', unidad: l.unidad || 'Unidad', dudoso: !!l.envase_dudoso, ya: l.ya, avisos: l.avisos, art: l.articulo_id ? String(l.articulo_id) : '', sumar: corta(l.sumar), precio: l.precio ? String(l.precio).replace('.', ',') : '' }; });
       d.relacionado = r[0].relacionado; d.version = version;
     }, function (e) { if (d.pedido === pedido) d.errorLineas = 'No se han podido leer las líneas: ' + e.message; })
       .then(function () { if (d.pedido !== pedido) return; d.leyendoLineas = false; if (d.lineas && !d.guardado && JSON.stringify(datosDoc(d)) !== clave) casar(d, d.lineas); pintarStock(d); }); // si se cambiaron datos mientras tanto, se casa otra vez
@@ -310,7 +315,7 @@
       if (r.duplicada) { d.duplicada = r.duplicada; d.estado = 'duplicada'; d.ocupado = false; return volver(); }
       d.guardado = r; d.f.proveedor = r.proveedor || d.f.proveedor; if (r.albaranes) d.cruce = r.albaranes;
       if (d.f.stock !== 'si') return acabar(d, op.almacen ? 'Sin sumar al stock' : '');
-      var lineas = d.lineas.filter(function (l) { return l.art; }).map(function (l) { return { descripcion: l.descripcion, articulo_id: l.art, cantidad: String(numero(l.sumar)), precio: l.precio ? String(numero(l.precio)) : '' }; });
+      var lineas = d.lineas.filter(function (l) { return l.art; }).map(function (l) { return { descripcion: l.descripcion, articulo_id: l.art, unidad: l.unidad.trim() || 'Unidad', cantidad: String(numero(l.sumar)), precio: l.precio ? String(numero(l.precio)) : '' }; });
       var enviar = pedir('/api/almacen/documentos/' + r.tipo + '/' + encodeURIComponent(r.id) + '/cargar', { area: d.area || 'almacen', lineas: lineas });
       return enviar.then(function (s) { version++; acabar(d, 'Inventario: ' + s.lineas + (s.lineas === 1 ? ' línea guardada' : ' líneas guardadas')); }, function (e) {
         if (/ya está cargado/.test(e.message)) { version++; return acabar(d, 'Ya constaba en el inventario: compruébalo allí'); } // se cargó y se perdió la respuesta

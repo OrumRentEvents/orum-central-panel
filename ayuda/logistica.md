@@ -238,7 +238,7 @@ En **Logística → Facturas Proveedores** ves todas las facturas de proveedores
 
 **Albaranes:** cuando un proveedor entrega mercancía con albarán y factura a final de mes, sube el albarán desde la app → «Subir factura o albarán» (foto o PDF). La IA distingue si es factura o albarán; si se equivoca, lo cambias al revisar. Queda pendiente hasta que llegue la factura del proveedor; Contabilidad lo cruza con ella. El albarán no cuenta como gasto y no pide forma de pago.
 
-**Cómo se sube desde la app:** añade los documentos que quieras (con «+ Otra hoja» juntas varias fotos en uno), pulsa «Leer» y revisa cada uno antes de guardarlo: datos (en amarillo, lo que hay que comprobar), si la factura está pagada y con qué, y, para Leo, Jesús, Rafa y Sergio, si el material se suma al stock. No se guarda nada hasta pulsar «OK, guardar». Si falla la lectura, «Volver a intentar» usa la misma foto, y «Rellenar a mano» deja poner los datos.
+**Cómo se sube desde la app:** añade los documentos que quieras (con «+ Otra hoja» juntas varias fotos en uno), pulsa «Leer» y revisa cada uno antes de guardarlo: datos (en amarillo, lo que hay que comprobar), si la factura está pagada y con qué, y, para Leo, Jesús, Rafa y Sergio, si el material se suma al stock. Tornillos, tuercas, bridas y otras piezas pequeñas se cuentan por cajas o paquetes («Caja de 100»), no por piezas; si el documento no dice cuántas trae cada caja, la app avisa y las pones tú. No se guarda nada hasta pulsar «OK, guardar». Si falla la lectura, «Volver a intentar» usa la misma foto, y «Rellenar a mano» deja poner los datos.
 
 ### Facturas de taller por confirmar
 
