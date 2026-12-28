@@ -22,7 +22,7 @@ async function cargarAlmacen() {
 
 // Pestañas por familia. «Todos» son los del almacén; «Vehículos» es el inventario
 // del garaje (mismos datos que Vehículos → Inventario), con su propio stock.
-const ALM_ICONO = { todos: '🗂️', office: '🍽️', lavanderia: '🧺', mantenimiento: '🔧', almacen: '📦', uniforme: '👕', vehiculos: '🚚' };
+const ALM_ICONO = { todos: '🗂️', office: '🍽️', lavanderia: '🧺', mantenimiento: '🔧', almacen: '📦', uniforme: '👕', herramientas: '🛠️', vehiculos: '🚚' };
 function almFamilias() {
   const d = almDatos, b = (id, t) => `<button class="veh-btn${almFamilia === id ? ' prim' : ''}" style="display:flex; align-items:center; gap:7px; font-size:14px; font-weight:600; padding:11px 11px; white-space:nowrap;" onclick="almElegir('${id}')"><span style="font-size:21px; line-height:1;">${ALM_ICONO[id] || '📁'}</span>${t}</button>`;
   return `<div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:14px;">${b('todos', 'Todos (' + d.articulos.length + ')')}${Object.entries(d.areas).map(([id, n]) => b(id, n + ' (' + d.articulos.filter(a => a.areas.includes(id)).length + ')')).join('')}${b('vehiculos', 'Vehículos')}</div>`;

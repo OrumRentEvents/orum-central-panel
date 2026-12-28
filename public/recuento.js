@@ -3,7 +3,7 @@
 // Solo responsables (POST /api/almacen/recuento en lib/almacen.js).
 (function () {
   var caja = null, datos = null, nuevos = {}, familia = 'todos', busca = '', guardando = false, aviso = '';
-  var ICONO = { todos: '🗂️', office: '🍽️', lavanderia: '🧺', mantenimiento: '🔧', almacen: '📦', uniforme: '👕' };
+  var ICONO = { todos: '🗂️', office: '🍽️', lavanderia: '🧺', mantenimiento: '🔧', almacen: '📦', uniforme: '👕', herramientas: '🛠️' };
   var CSS = '.rec{position:fixed;inset:0;z-index:3000;background:#f7f6f2;color:#14264a;display:flex;flex-direction:column;font-family:system-ui,sans-serif;text-align:left}' +
     '.rec *{box-sizing:border-box;margin:0;padding:0}.rec button{font:inherit;color:inherit;cursor:pointer;border:1px solid #d9d2bf;background:#fff;border-radius:10px}' +
     '.rec header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#fff;font-size:19px}.rec header button{padding:8px 14px}' +
