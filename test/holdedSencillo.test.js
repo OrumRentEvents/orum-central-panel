@@ -128,7 +128,7 @@ test('un gasto con matrícula propone la cuenta de ese vehículo; sin ella, la p
 
 test('las cuentas de Sage se traducen al plan nuevo y se juntan', () => {
   const plan = Object.fromEntries(PLAN.map(c => [c.numero, c.nombre]));
-  const r = hc.traducirCuentasSage([{ cuenta: '62800008', apuntes: 3, importe: 10 }, { cuenta: 62800003, apuntes: 2, importe: 5 }], plan);
+  const r = hc.traducirCuentasSage([{ cuenta: '62800006', apuntes: 3, importe: 10 }, { cuenta: 62800003, apuntes: 2, importe: 5 }], plan);
   assert.deepEqual(r.map(c => [c.cuenta, c.apuntes, c.importe]), [[62800003, 5, 15]]);
   Object.values(equivalencias).forEach(n => assert.ok(plan[n], 'falta ' + n));
   // Con el plan antiguo todavía cargado no se cambia nada
