@@ -289,14 +289,15 @@ async function almAnular(id) {
 function almFormArticulo(id) {
   const a = id ? almDatos.articulos.find(x => x.id === id) : { unidad: 'Unidad', minimo: 1, categoria: '', areas: almFamilia === 'todos' ? [] : [almFamilia] };
   const c = (campo, etiqueta, extra) => `<div><label>${etiqueta}</label><input id="alm-a-${campo}" value="${vehEsc(a[campo] == null ? '' : a[campo])}" autocomplete="off" ${extra || ''}></div>`;
-  const cats = [...new Set(almDatos.articulos.map(x => x.categoria))];
+  const cats = [...new Set(almDatos.articulos.map(x => x.categoria).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es'));
+  const categoria = `<div><label>Categoría</label><select id="alm-a-categoria" onchange="const n = document.getElementById('alm-a-categoria-nueva'); n.style.display = this.value === '__nueva' ? '' : 'none'; if (this.value === '__nueva') n.focus()"><option value="">Elige una categoría…</option>${cats.map(x => `<option value="${vehEsc(x)}" ${x === a.categoria ? 'selected' : ''}>${vehEsc(x)}</option>`).join('')}<option value="__nueva">➕ Nueva categoría…</option></select><input id="alm-a-categoria-nueva" autocomplete="off" placeholder="Nombre de la categoría nueva" style="display:none; margin-top:6px;"></div>`;
   const form = document.getElementById('alm-form');
   form.innerHTML = `<div class="veh-seccion"><h3>${id ? 'Editar ' + vehEsc(a.articulo) : 'Nuevo artículo'}</h3><div class="veh-form">
-    ${c('articulo', 'Artículo')}${c('categoria', 'Categoría', 'list="alm-cats"')}${c('unidad', 'Unidad (garrafa, caja…)')}${c('minimo', 'Mínimo (avisa por debajo)', 'inputmode="decimal"')}
+    ${c('articulo', 'Artículo')}${categoria}${c('unidad', 'Unidad (garrafa, caja…)')}${c('minimo', 'Mínimo (avisa por debajo)', 'inputmode="decimal"')}
     <div><label>${id ? 'Cantidad contada (vacío = no cambiar)' : 'Cantidad que hay'}</label><input id="alm-a-stock" inputmode="decimal" autocomplete="off"></div>
     ${c('ubicacion', 'Ubicación')}${c('proveedor', 'Proveedor')}
   </div>
-  ${almZonaFoto(a.foto)}<datalist id="alm-cats">${cats.map(x => `<option value="${vehEsc(x)}">`).join('')}</datalist>
+  ${almZonaFoto(a.foto)}
   <div style="display:flex; gap:6px 14px; flex-wrap:wrap; font-size:12.5px; margin-top:10px;"><span>Familia:</span>${Object.entries(almDatos.areas).map(([k, n]) => `<label><input type="checkbox" class="alm-a-area" value="${k}" ${a.areas.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
   <button type="button" class="veh-btn" style="margin-top:8px;" onclick="almBuscarFoto()">🔍 Buscar foto en internet</button>
   <span class="veh-sub">Clic derecho en la imagen → «Copiar imagen», vuelve aquí y pulsa Ctrl+V.</span>
@@ -350,6 +351,7 @@ function almVistaFoto() {
 async function almGuardar(id) {
   const datos = { areas: [...document.querySelectorAll('.alm-a-area:checked')].map(x => x.value) };
   ['articulo', 'categoria', 'unidad', 'minimo', 'stock', 'ubicacion', 'proveedor'].forEach(c => { datos[c] = document.getElementById('alm-a-' + c).value.trim(); });
+  if (datos.categoria === '__nueva') datos.categoria = document.getElementById('alm-a-categoria-nueva').value.trim();
   const foto = document.getElementById('alm-a-foto').files[0];
   const btn = document.getElementById('alm-a-guardar');
   btn.disabled = true;

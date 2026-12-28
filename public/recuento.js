@@ -17,9 +17,9 @@
     '.rec .cant input{flex:1;min-width:0;height:46px;text-align:center;font-size:22px;font-weight:700;border:1px solid #d9d2bf;border-radius:10px;color:#14264a}' +
     '.rec .antes{font-size:12px;color:#8a6d1e;min-height:15px;text-align:center}' +
     '.rec .alta{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}.rec .alta label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700}' +
-    '.rec .alta input:not([type=checkbox]):not([type=file]){padding:12px;font-size:16px;border:1px solid #d9d2bf;border-radius:10px;background:#fff;color:#14264a;width:100%}' +
+    '.rec .alta input:not([type=checkbox]):not([type=file]),.rec .alta select{padding:12px;font-size:16px;border:1px solid #d9d2bf;border-radius:10px;background:#fff;color:#14264a;width:100%}' +
     '.rec .alta label.camara{align-items:center;justify-content:center;min-height:170px;border:2px dashed #b9ae95;border-radius:14px;background:#fff;font-size:17px;cursor:pointer;overflow:hidden}.rec .camara img{max-height:220px;max-width:100%}' +
-    '.rec .alta .fam{display:flex;flex-wrap:wrap;gap:8px}.rec .alta .fam label{flex-direction:row;align-items:center;gap:6px;padding:10px 12px;border:1px solid #d9d2bf;border-radius:10px;background:#fff}' +
+    '.rec .alta [hidden]{display:none}.rec .alta .fam{display:flex;flex-wrap:wrap;gap:8px}.rec .alta .fam label{flex-direction:row;align-items:center;gap:6px;padding:10px 12px;border:1px solid #d9d2bf;border-radius:10px;background:#fff}' +
     '.rec .err{color:#b3261e;font-size:14px;font-weight:700}.rec button.crear{margin:0 14px 12px;padding:14px;font-size:16px;font-weight:700;border:2px dashed #14264a}' +
     '.rec footer{padding:12px 14px;background:#fff;border-top:1px solid #e4dcca}.rec footer button{width:100%;padding:16px;font-size:18px;font-weight:700;background:#c08a2e;border:0}.rec footer button:disabled{opacity:.45}';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -72,12 +72,13 @@
   var foto = null;
   function formulario() {
     foto = null;
-    var cats = [...new Set(datos.articulos.map(function (a) { return a.categoria; }))];
+    var cats = [...new Set(datos.articulos.map(function (a) { return a.categoria; }).filter(Boolean))].sort(function (a, b) { return a.localeCompare(b, 'es'); });
     var campo = function (id, t, extra) { return '<label>' + t + '<input id="rec-' + id + '" autocomplete="off" ' + (extra || '') + '></label>'; };
     caja.innerHTML = '<header><b>Nuevo artículo</b><button data-volver>Volver</button></header><div class="alta">' +
       '<label class="camara"><span>📷 Hacer foto o elegirla</span><img alt="" hidden><input type="file" accept="image/*" hidden></label>' +
-      campo('articulo', 'Nombre', 'value="' + esc(busca) + '"') + campo('categoria', 'Categoría', 'list="rec-cats"') + campo('unidad', 'Unidad (garrafa, caja…)', 'value="Unidad"') +
-      campo('stock', 'Cuántos hay', 'inputmode="decimal" value="1"') + '<datalist id="rec-cats">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+      campo('articulo', 'Nombre', 'value="' + esc(busca) + '"') + '<label>Categoría<select id="rec-categoria"><option value="">Elige una categoría…</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('') +
+      '<option value="__nueva">➕ Nueva categoría…</option></select><input id="rec-categoria-nueva" autocomplete="off" placeholder="Nombre de la categoría nueva" hidden></label>' + campo('unidad', 'Unidad (garrafa, caja…)', 'value="Unidad"') +
+      campo('stock', 'Cuántos hay', 'inputmode="decimal" value="1"') +
       '<div><b style="font-size:13px">Familia</b><div class="fam" style="margin-top:5px">' + Object.keys(datos.areas).map(function (k) { return '<label><input type="checkbox" value="' + k + '"' + (k === familia ? ' checked' : '') + '> ' + (ICONO[k] || '') + ' ' + esc(datos.areas[k]) + '</label>'; }).join('') + '</div></div>' +
       '<div class="err"></div></div><footer><button data-crear>Guardar artículo</button></footer>';
   }
@@ -98,7 +99,7 @@
   function respuesta(r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'No se ha podido guardar'); return d; }); }
   function crear(boton) {
     var v = function (id) { return caja.querySelector('#rec-' + id).value.trim(); };
-    var body = { articulo: v('articulo'), categoria: v('categoria'), unidad: v('unidad'), stock: v('stock'), areas: [].map.call(caja.querySelectorAll('.fam input:checked'), function (x) { return x.value; }) };
+    var body = { articulo: v('articulo'), categoria: v('categoria') === '__nueva' ? v('categoria-nueva') : v('categoria'), unidad: v('unidad'), stock: v('stock'), areas: [].map.call(caja.querySelectorAll('.fam input:checked'), function (x) { return x.value; }) };
     boton.disabled = true;
     fetch('/api/almacen/articulos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(respuesta).then(function (d) {
       if (!foto) return;
@@ -145,6 +146,7 @@
     caja.addEventListener('input', function (e) { if (e.target.className === 'busca') { busca = e.target.value; filtrar(); } });
     caja.addEventListener('change', function (e) {
       if (e.target.type === 'file') return elegirFoto(e.target.files[0]);
+      if (e.target.id === 'rec-categoria') { var nueva = caja.querySelector('#rec-categoria-nueva'); nueva.hidden = e.target.value !== '__nueva'; if (!nueva.hidden) nueva.focus(); return; }
       var a = e.target.dataset.num && art(e.target.dataset.num), v = e.target.value.trim().replace(',', '.'), n = Number(v);
       if (a) poner(a, v !== '' && n >= 0 ? n : hay(a));
     });
