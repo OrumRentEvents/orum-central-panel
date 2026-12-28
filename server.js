@@ -251,7 +251,9 @@ require('./lib/almacen').registrar(app, { supabase, requiereLogin, bcrypt, envia
     const archivo = await facturasArchivos.leer(fileId);
     if (!archivo) throw new Error('No encuentro el archivo del documento en ORUM Central');
     return lecturaFacturas.leerLineasAlbaran(archivo);
-  } });
+  },
+  // Documento que se está subiendo y aún no está guardado (public/subir-documentos.js)
+  leerArchivos: async archivos => lecturaFacturas.leerLineasAlbaran(await require('./lib/revisarDocumento').documentoDe(archivos)) });
 // Panel de Tareas (dic 2026): tablero tipo Trello de todo el equipo — lib/tareas.js
 require('./lib/tareas').registrar(app, { supabase, requiereLogin, bcrypt });
 // Financiero → Informe semanal (No Confirmados / Resto en PDF guardado) — lib/informeSemanalProyectos.js
@@ -2838,6 +2840,19 @@ app.post('/api/facturas-proveedores/subir', requiereLogin, bloquearComercial, su
     await facturasArchivos.borrar(fileId).catch(() => {});
     await supabase.from('facturas_proveedores').delete().eq('file_id', fileId);
     res.status(500).json({ error: 'Error guardando la factura: ' + e.message });
+  }
+});
+
+// Subir revisando antes de guardar (28 dic 2026) — lib/revisarDocumento.js. Es lo que
+// usan la app y Facturas Proveedores; /subir sigue para Tareas, Vehículos e Inventario.
+require('./lib/revisarDocumento').registrar(app, {
+  supabase, permisos: [requiereLogin, bloquearComercial], subida: subidaFactura, facturasArchivos, facturasDatos, albaranes: albaranesModulo,
+  leerParaRevisar: lecturaFacturas.leerParaRevisar, lineasSheet: lecturaFacturas.lineasSheet, proveedorPorNif, proveedorPorNombre,
+  buscarDuplicada: async lectura => duplicadaEnSheet(lectura, indiceFacturasSheet(await facturasDatos.listado())),
+  datosParaCompletar: datosParaCompletarFactura,
+  alGuardarFactura: (proveedor, lectura) => {
+    if (lectura.emisor_web) supabase.from('proveedores_web').upsert({ proveedor, dominio: lectura.emisor_web }, { onConflict: 'proveedor', ignoreDuplicates: true }).then(() => {}, () => {});
+    vehiculosModulo.sincronizarConfirmaciones();
   }
 });
 

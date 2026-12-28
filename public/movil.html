@@ -143,36 +143,11 @@ button { font-family: inherit; }
 .campo input.grande { font-size: 22px; font-weight: 600; padding: 12px; }
 
 /* Subir factura */
-.acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-.accion { background: #1a1a18; color: #fff; border: none; border-radius: 12px; padding: 18px 10px; font-size: 15px; font-weight: 500; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.accion.sec { background: #fff; color: #1a1a18; border: 0.5px solid #e2e2de; }
-.accion svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.accion:active { opacity: .8; }
 .campo label { display: block; font-size: 12px; color: #6b6a64; margin-bottom: 4px; }
 .campo input { width: 100%; padding: 11px 12px; font-size: 16px; border: 0.5px solid #d8d4c8; border-radius: 10px; background: #fff; color: #1a1a18; }
 .campo input:focus { outline: none; border-color: #1a1a18; }
 .nota { font-size: 12px; color: #9a988f; margin-top: 6px; line-height: 1.4; }
 .lista { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
-.item { background: #fff; border: 0.5px solid #e2e2de; border-radius: 12px; padding: 12px; display: flex; gap: 12px; align-items: flex-start; }
-.item img, .item .pdf { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #f0efe9; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #8a6d1e; }
-.item .txt { flex: 1; min-width: 0; font-size: 13px; }
-.item .nom { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item .est { font-size: 12px; color: #6b6a64; margin-top: 3px; line-height: 1.4; }
-.item.ok { border-color: #9FE1CB; background: #f4fcf9; }
-.item.error .est { color: #A32D2D; }
-.item.duplicada { border-color: #f0d9a8; background: #fdf8ee; }
-.item .quitar { background: none; border: none; color: #9a988f; font-size: 18px; padding: 0 4px; cursor: pointer; }
-.completar { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-.completar select, .completar input { width: 100%; padding: 9px 10px; font-size: 16px; border: 0.5px solid #d8d4c8; border-radius: 8px; background: #fff; color: #1a1a18; font-family: inherit; }
-.completar .enlace { font-size: 13px; color: #6b6a64; text-decoration: underline; background: none; border: none; padding: 2px 0; text-align: left; }
-.completar .guardar { padding: 10px; font-size: 15px; font-weight: 500; border: none; border-radius: 8px; background: #1a1a18; color: #fff; }
-.completar .hecho { font-size: 13px; color: #3B6D11; }
-.completar .fallo { font-size: 12px; color: #A32D2D; }
-.alstock { margin-top: 10px; padding: 12px; border: 1.5px solid #8a6d1e; border-radius: 12px; background: #fdf6e8; font-size: 15px; font-weight: 600; }
-.alstock div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-.alstock button { padding: 13px 6px; font-size: 15px; font-weight: 600; border-radius: 10px; border: 1px solid #1a1a18; background: #fff; color: #1a1a18; }
-.alstock button.si { background: #1a1a18; color: #fff; }
-.completar .etq { font-size: 12px; color: #6b6a64; margin-bottom: -2px; }
 .enviar { width: 100%; margin-top: 14px; padding: 15px; border: none; border-radius: 12px; background: #8a6d1e; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
 .enviar:disabled { opacity: .5; }
 </style>
@@ -205,14 +180,13 @@ button { font-family: inherit; }
 </div>
 
 <script src="/recorte-documento.js"></script>
+<script src="/subir-factura.js?v=3"></script>
+<script src="/subir-documentos.js?v=1"></script>
 <script src="/chat-boton.js"></script>
 <script src="/stock.js?v=12"></script>
 <script src="/recuento.js?v=3"></script>
-<script src="/albaran-stock.js?v=1"></script>
 <script src="/mis-tareas.js?v=4"></script>
 <script src="/actividad-registro.js"></script>
-<input type="file" id="in-camara" accept="image/*" capture="environment" class="oculto">
-<input type="file" id="in-archivo" accept="application/pdf,image/jpeg,image/png,image/webp" multiple class="oculto">
 
 <script>
 // App móvil de ORUM Central (oct 2026). Se entra con el PIN de 4 cifras de
@@ -461,6 +435,7 @@ function entrar(u) {
   if (ROLES_TABLET.indexOf(u.rol) !== -1) { location.replace(PANTALLA_ROL[u.rol]); return; }
   mostrar('app');
   irInicio();
+  apartarSubirDocumentos(false); // si había documentos a medias, siguen ahí
   if (window.registrarVista) registrarVista('pantalla', 'App · Inicio');
   fetch('/api/mis-accesos').then(function (r) { return r.json(); }).then(function (d) {
     CON_FICHA = !!d.trabajador;
@@ -895,188 +870,24 @@ function cargarListaIsabella() {
   }).catch(function () {});
 }
 
-// ── Subir factura ──
-// Igual que en el panel (POST /api/facturas-proveedores/subir): cada archivo
-// se sube y la IA lo lee en el servidor, de uno en uno. Las fotos se reducen
-// antes (lado largo 2400 px, JPEG), que desde el móvil pesan mucho.
-var subidas = [];
-var subiendo = false;
-// (3 dic 2026) Factura o albarán: el albarán queda pendiente hasta que llegue
-// la factura del proveedor y se cruce con ella en el panel. No cuenta como gasto.
-var tipoSubida = 'factura';
-function elegirTipoSubida(t) {
-  tipoSubida = t;
-  document.querySelectorAll('#f-tipo button').forEach(function (b) { b.classList.toggle('on', b.dataset.tipo === t); });
-  document.getElementById('f-nota-alb').style.display = t === 'albaran' ? '' : 'none';
-}
-function pantallaFactura() {
-  abrirPantalla('Subir factura o albarán');
-  subidas = [];
-  tipoSubida = 'factura';
-  document.getElementById('cuerpo').innerHTML =
-    '<div class="campo"><label>¿Qué subes?</label><div class="segmentos" id="f-tipo">' +
-      '<button data-tipo="factura" class="on" onclick="elegirTipoSubida(\'factura\')">Factura</button>' +
-      '<button data-tipo="albaran" onclick="elegirTipoSubida(\'albaran\')">Albarán</button></div></div>' +
-    '<div class="nota" id="f-nota-alb" style="display:none">El albarán queda pendiente hasta que llegue la factura del proveedor. No hace falta poner forma de pago.</div>' +
-    '<div class="acciones">' +
-      '<button class="accion" onclick="document.getElementById(\'in-camara\').click()">' + ICONOS.factura + 'Hacer foto</button>' +
-      '<button class="accion sec" onclick="document.getElementById(\'in-archivo\').click()">' + ICONOS.archivo + 'Elegir PDF o foto</button>' +
-    '</div>' +
-    '<div class="campo"><label for="f-proveedor">Proveedor (opcional)</label>' +
-      '<input id="f-proveedor" list="f-proveedores" placeholder="Se detecta solo por el NIF" autocomplete="off"><datalist id="f-proveedores"></datalist></div>' +
-    '<div class="nota">Después de la foto podrás ajustar las esquinas para quedarte solo con la hoja. Si la factura tiene varias hojas, haz una foto de cada una o, mejor, súbela en PDF.</div>' +
-    '<div class="lista" id="f-lista"></div>' +
-    '<button class="enviar oculto" id="f-enviar" onclick="enviarFacturas()">Subir y leer</button>';
-  cargarVehiculosFact();
-  fetch('/api/facturas-proveedores/proveedores').then(function (r) { return r.json(); }).then(function (d) {
-    var dl = document.getElementById('f-proveedores');
-    if (dl && d.proveedores) dl.innerHTML = d.proveedores.map(function (p) { return '<option value="' + esc(p) + '">'; }).join('');
-  }).catch(function () {});
-}
-// Las fotos pasan antes por el recorte (public/recorte-documento.js): se
-// queda solo la hoja de la factura. De una en una si se eligen varias.
-async function anadirArchivos(files) {
-  for (var file of [].slice.call(files || [])) {
-    var valido = /^(application\/pdf|image\/)/.test(file.type) || /\.pdf$/i.test(file.name);
-    if (valido && /^image\//.test(file.type)) file = await recortarDocumento(file);
-    subidas.push({ file: file, estado: valido ? 'pendiente' : 'error', mensaje: valido ? 'Lista para subir' : 'Formato no admitido (solo PDF o foto)', vista: /^image\//.test(file.type) ? URL.createObjectURL(file) : null });
-    pintarSubidas();
-  }
-}
-document.getElementById('in-camara').onchange = function () { anadirArchivos(this.files); this.value = ''; };
-document.getElementById('in-archivo').onchange = function () { anadirArchivos(this.files); this.value = ''; };
-function pintarSubidas() {
-  var cont = document.getElementById('f-lista');
-  if (!cont) return;
-  cont.innerHTML = subidas.map(function (x, i) {
-    var mini = x.vista ? '<img src="' + x.vista + '" alt="">' : '<div class="pdf">PDF</div>';
-    var quitar = (x.estado === 'pendiente' || x.estado === 'error') && !subiendo ? '<button class="quitar" onclick="subidas.splice(' + i + ',1); pintarSubidas();" aria-label="Quitar">×</button>' : '';
-    return '<div class="item ' + x.estado + '">' + mini + '<div class="txt"><div class="nom">' + (x.tipo === 'albaran' ? '<b>Albarán</b> · ' : '') + esc(x.file.name) + '</div><div class="est">' + x.mensaje + '</div>' + (x.completar ? htmlCompletar(x.completar, i) : '') + (x.stock ? htmlStock(x.stock, i) : '') + '</div>' + quitar + '</div>';
-  }).join('');
-  var hay = subidas.some(function (x) { return x.estado === 'pendiente'; });
-  var btn = document.getElementById('f-enviar');
-  btn.classList.toggle('oculto', !hay && !subiendo);
-  btn.disabled = subiendo;
-  btn.textContent = subiendo ? 'Subiendo…' : 'Subir y leer (' + subidas.filter(function (x) { return x.estado === 'pendiente'; }).length + ')';
-}
-// Tras subir (28 dic 2026, igual que en el panel): los responsables del almacén
-// dicen si el material se suma al stock (public/albaran-stock.js)
-function respAlmacen() { return ['leo', 'jesus', 'rafa', 'sergio'].indexOf(String(USUARIO.usuario || '').toLowerCase()) !== -1 && !USUARIO.solo_lectura; }
-function htmlStock(s, i) {
-  if (s.hecho) return '<div class="completar"><div class="hecho">✔ ' + esc(s.hecho) + '</div></div>';
-  if (s.no) return '<div class="completar"><button class="enlace" onclick="sumarStock(' + i + ')">No sumado al stock. Cambiar</button></div>';
-  return '<div class="alstock">📦 ¿Sumar este material al stock?<div><button class="si" onclick="sumarStock(' + i + ')">Sí, sumar</button><button onclick="noSumarStock(' + i + ')">No sumar</button></div></div>';
-}
-function noSumarStock(i) { subidas[i].stock.no = true; pintarSubidas(); }
-function sumarStock(i) {
-  var s = subidas[i].stock;
-  abrirAlbaranStock({ tipo: s.tipo, id: s.id, titulo: s.titulo, alGuardar: function (texto) { s.hecho = texto; pintarSubidas(); } });
-}
-// Tras leer la factura (26 oct 2026, igual que en el panel): forma de pago y,
-// si es de un vehículo, matrícula, guardadas en todas sus líneas
-// (POST /api/facturas-proveedores/:fileId/completar). Vacía = pendiente de pago.
-var FORMAS_PAGO = ['', 'Transferencia', 'Tarjeta Sergio', 'Domiciliación', 'Efectivo', 'PayPal', 'Otro'];
-// Las de su rol (lib/formasPago.js): solo administración ve la Tarjeta Alberto
-function cargarFormasPago() {
-  fetch('/api/formas-pago').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.formas) FORMAS_PAGO = [''].concat(d.formas); }).catch(function () {});
-}
-var vehiculosFact = [];
-function cargarVehiculosFact() {
-  cargarFormasPago();
-  if (vehiculosFact.length) return;
-  fetch('/api/vehiculos/lista').then(function (r) { return r.json(); }).then(function (d) {
-    vehiculosFact = (d.vehiculos || []).map(function (v) { return { matricula: v.matricula, label: v.label }; });
-    pintarSubidas();
-  }).catch(function () {});
-}
-function htmlCompletar(c, i) {
-  if (c.guardado) return '<div class="completar"><div class="hecho">✔ ' + esc(c.formaPago || 'Pendiente de pago') + (c.matricula ? ' · ' + esc(c.matricula) : '') + '</div></div>';
-  var h = '<div class="completar"><label class="etq" for="fp-' + i + '">Forma de pago</label><select id="fp-' + i + '" onchange="cambiarCompletar(' + i + ',\'formaPago\',this.value)">' +
-    FORMAS_PAGO.map(function (v) { return '<option value="' + v + '"' + (v === c.formaPago ? ' selected' : '') + '>' + (v || 'Pendiente de pago') + '</option>'; }).join('') + '</select>';
-  if (c.esVehiculo) {
-    var fija = vehiculosFact.some(function (v) { return v.matricula === c.matricula; });
-    var otro = c.otro || (!!c.matricula && !fija);
-    h += '<select aria-label="Matrícula" onchange="cambiarCompletar(' + i + ',\'matricula\',this.value)"><option value="">Matrícula…</option>' +
-      vehiculosFact.map(function (v) { return '<option value="' + esc(v.matricula) + '"' + (v.matricula === c.matricula ? ' selected' : '') + '>' + esc(v.label) + '</option>'; }).join('') +
-      '<option value="__otro__"' + (otro ? ' selected' : '') + '>Otro (nota)</option></select>';
-    if (otro) h += '<input type="text" value="' + esc(fija ? '' : c.matricula) + '" placeholder="Nota (VMS, Isabella...)" oninput="cambiarCompletar(' + i + ',\'nota\',this.value)">';
-  } else {
-    h += '<button class="enlace" onclick="cambiarCompletar(' + i + ',\'esVehiculo\',true)">¿Es de un vehículo?</button>';
-  }
-  h += '<button class="guardar" onclick="guardarCompletar(' + i + ')"' + (c.guardando ? ' disabled' : '') + '>' + (c.guardando ? 'Guardando…' : 'Guardar') + '</button>';
-  if (c.error) h += '<div class="fallo">' + esc(c.error) + '</div>';
-  return h + '</div>';
-}
-function cambiarCompletar(i, campo, valor) {
-  var c = subidas[i].completar;
-  if (campo === 'matricula') { c.otro = valor === '__otro__'; c.matricula = c.otro ? '' : valor; }
-  else if (campo === 'nota') { c.matricula = valor; return; }
-  else c[campo] = valor;
-  pintarSubidas();
-}
-async function guardarCompletar(i) {
-  var c = subidas[i].completar;
-  c.guardando = true; c.error = ''; pintarSubidas();
-  try {
-    var r = await fetch('/api/facturas-proveedores/' + encodeURIComponent(c.fileId) + '/completar', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ formaPago: c.formaPago, matricula: c.matricula.trim() })
-    });
-    var d = await r.json().catch(function () { return { error: 'El servidor respondió ' + r.status }; });
-    if (!r.ok || d.error) throw new Error(d.error || 'Error');
-    c.guardado = true;
-  } catch (e) { c.error = 'No se ha guardado: ' + e.message; }
-  c.guardando = false;
-  pintarSubidas();
-}
-function prepararArchivo(file) {
-  if (!/^image\//.test(file.type)) return Promise.resolve(file);
-  return new Promise(function (ok, ko) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ko(new Error('No se puede abrir la foto')); }; i.src = URL.createObjectURL(file); })
-    .then(function (img) {
-      var escala = Math.min(1, 2400 / Math.max(img.width, img.height));
-      var c = document.createElement('canvas');
-      c.width = Math.round(img.width * escala); c.height = Math.round(img.height * escala);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.85); });
-    })
-    .then(function (blob) { return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }); });
-}
 function euros(n) { return n == null || n === '' ? '' : Number(n).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }); }
-async function enviarFacturas() {
-  if (subiendo) return;
-  subiendo = true;
-  var proveedor = document.getElementById('f-proveedor').value.trim();
-  for (var x of subidas.filter(function (y) { return y.estado === 'pendiente'; })) {
-    x.estado = 'subiendo'; x.tipo = tipoSubida; x.mensaje = 'Subiendo y leyendo con la IA…'; pintarSubidas();
-    try {
-      var fd = new FormData();
-      fd.append('archivo', await prepararArchivo(x.file));
-      fd.append('proveedor', proveedor);
-      fd.append('tipo', x.tipo);
-      var r = await fetch('/api/facturas-proveedores/subir', { method: 'POST', body: fd });
-      var d = await r.json().catch(function () { return { error: 'El servidor respondió ' + r.status }; });
-      if (r.status === 401) { x.estado = 'pendiente'; x.mensaje = 'La sesión ha caducado: vuelve a entrar y pulsa Subir otra vez'; subiendo = false; pintarSubidas(); return arrancar(); }
-      if (d.ok && d.tipo === 'albaran') {
-        var la = d.lectura || {};
-        x.estado = 'ok';
-        x.mensaje = 'Pendiente de factura · <b>' + esc(d.proveedor) + '</b>' + (d.proveedor_nuevo ? ' (nuevo)' : '') + ' · nº ' + esc(la.numero || '—') + ' · ' + esc(la.fecha || '') + (la.total ? ' · ' + euros(la.total) : '');
-        if (respAlmacen()) x.stock = { tipo: 'albaran', id: d.id, titulo: d.proveedor + ' · albarán ' + (la.numero || '') };
-      } else if (d.duplicada) { x.estado = 'duplicada'; x.mensaje = 'Ya estaba subida (' + esc(d.proveedor) + ' nº ' + esc(d.numero || '') + '): no se ha guardado otra vez'; }
-      else if (!r.ok || d.error) { x.estado = 'error'; x.mensaje = esc(d.error || 'Error'); }
-      else if (d.adjuntado) { x.estado = 'ok'; x.mensaje = 'Ya estaba cargada sin archivo: se le ha adjuntado esta (' + esc(d.proveedor) + ')'; }
-      else {
-        var l = d.lectura || {};
-        x.estado = 'ok';
-        x.mensaje = '<b>' + esc(d.proveedor) + '</b>' + (d.proveedor_nuevo ? ' (nuevo)' : '') + ' · nº ' + esc(l.numero || '—') + ' · ' + esc(l.fecha || '') + ' · ' + euros(l.total) + (l.confianza === 'baja' ? '<br>⚠ Lectura dudosa: la revisarán en el panel' : '');
-        x.completar = { fileId: d.fileId, formaPago: '', esVehiculo: !!d.es_vehiculo, matricula: d.matricula_sugerida || '', otro: false };
-        if (respAlmacen()) x.stock = { tipo: 'factura', id: d.fileId, titulo: d.proveedor + ' · factura ' + (l.numero || '') };
-        if (d.albaranes && d.albaranes.pendientes) x.mensaje += '<br>📦 Este proveedor tiene ' + d.albaranes.pendientes + ' albarán(es) pendiente(s): se cruzarán con esta factura en el panel';
-      }
-    } catch (e) { x.estado = 'error'; x.mensaje = 'Sin conexión: ' + esc(e.message); }
-    pintarSubidas();
-  }
-  subiendo = false;
-  pintarSubidas();
+
+// ── Subir facturas y albaranes ──
+// Se leen con la IA, se revisan y se guardan al dar el OK (public/subir-documentos.js,
+// la misma pantalla que en el panel).
+function respAlmacen() { return ['leo', 'jesus', 'rafa', 'sergio'].indexOf(String(USUARIO.usuario || '').toLowerCase()) !== -1 && !USUARIO.solo_lectura; }
+function pantallaFactura() {
+  abrirSubirDocumentos({ movil: true, almacen: respAlmacen(), cruzar: false, alCerrar: irInicio, sesion: renovarSesion });
+}
+// La sesión se pierde en cada publicación: se renueva con la llave del móvil o,
+// si no la hay, pidiendo el PIN; los documentos a medias siguen ahí al volver.
+function renovarSesion() {
+  var llave = leerLlave();
+  return (llave ? postJson('/api/movil/dispositivo', { dispositivo: llave }).catch(function () { return {}; }) : Promise.resolve({})).then(function (r) {
+    if (r.ok) return true;
+    apartarSubirDocumentos(true); arrancar();
+    return false;
+  });
 }
 
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/movil-sw.js', { scope: '/movil' }).catch(function () {}); });

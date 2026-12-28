@@ -236,7 +236,9 @@ Logística ve y edita la ficha de cada vehículo. El responsable de vehículos e
 
 En **Logística → Facturas Proveedores** ves todas las facturas de proveedores: proveedor, importes, forma de pago, matrícula, el PDF y su historial. Es solo para mirar: no se puede cambiar ningún dato ni subir facturas desde esta pantalla. Si algo está mal (por ejemplo, falta la matrícula), avisa a Contabilidad. Las facturas se siguen subiendo desde la app → Subir factura o albarán.
 
-**Albaranes:** cuando un proveedor entrega mercancía con albarán y factura a final de mes, sube el albarán desde la app → «Subir factura o albarán» → **Albarán** (foto o PDF). Queda pendiente hasta que llegue la factura del proveedor; Contabilidad lo cruza con ella. El albarán no cuenta como gasto y no hace falta poner forma de pago. Al terminar de subirlo, a Leo, Jesús, Rafa y Sergio la app les pregunta «¿Sumar este material al stock?»: con «Sí, sumar» se comprueban las líneas y entran en el Inventario; con «No sumar» no cambia nada.
+**Albaranes:** cuando un proveedor entrega mercancía con albarán y factura a final de mes, sube el albarán desde la app → «Subir factura o albarán» (foto o PDF). La IA distingue si es factura o albarán; si se equivoca, lo cambias al revisar. Queda pendiente hasta que llegue la factura del proveedor; Contabilidad lo cruza con ella. El albarán no cuenta como gasto y no pide forma de pago.
+
+**Cómo se sube desde la app:** añade los documentos que quieras (con «+ Otra hoja» juntas varias fotos en uno), pulsa «Leer» y revisa cada uno antes de guardarlo: datos (en amarillo, lo que hay que comprobar), si la factura está pagada y con qué, y, para Leo, Jesús, Rafa y Sergio, si el material se suma al stock. No se guarda nada hasta pulsar «OK, guardar». Si falla la lectura, «Volver a intentar» usa la misma foto, y «Rellenar a mano» deja poner los datos.
 
 ### Facturas de taller por confirmar
 

@@ -213,6 +213,7 @@
 <link rel="stylesheet" href="pantallas/perfil.css?v=2">
 <script src="pantallas/perfil.js?v=2"></script>
 <script src="subir-factura.js?v=3"></script>
+<script src="subir-documentos.js?v=1"></script>
 <link rel="stylesheet" href="pantallas/tareas.css?v=6">
 <script src="pantallas/tareas.js?v=8"></script>
 <link rel="stylesheet" href="pantallas/incidencias.css?v=2">
@@ -5602,232 +5603,24 @@ let facturasProveedoresDataGlobal = null;
 function cargarFacturasProveedores() {
   if (window.cargarProveedoresGlass) return window.cargarProveedoresGlass();
 }
-// ── SUBIR FACTURAS (oct 2026) ──
-// Ventana para subir uno o varios PDF o fotos. Cada archivo se sube y se lee
-// con la IA en el servidor (POST /api/facturas-proveedores/subir), de uno en
-// uno para ir viendo el resultado. Las fotos se reducen antes de subirlas
-// (lado largo 2400 px, JPEG): una foto del móvil pesa mucho y la IA no la necesita tan grande.
-let subidaFacturasLista = [];
-// (3 dic 2026) Factura o albarán: el albarán queda pendiente hasta cruzarlo con su factura y no cuenta como gasto.
-let subidaTipo = 'factura';
-function cambiarTipoSubida(tipo) {
-  subidaTipo = tipo;
-  document.querySelectorAll('#subir-fact-tipo button').forEach(b => {
-    const activo = b.dataset.tipo === tipo;
-    b.style.background = activo ? '#1a1a18' : '#fff'; b.style.color = activo ? '#fff' : '#1a1a18';
-  });
-  const t = document.getElementById('subir-fact-titulo'); if (t) t.textContent = tipo === 'albaran' ? '⬆️ Subir albaranes de proveedor' : '⬆️ Subir facturas de proveedor';
-  const n = document.getElementById('subir-fact-nota-tipo'); if (n) n.style.display = tipo === 'albaran' ? 'block' : 'none';
-}
-function abrirSubirFacturas(tipo) {
-  subidaFacturasLista = [];
-  subidaTipo = tipo === 'albaran' ? 'albaran' : 'factura';
-  let modal = document.getElementById('modal-subir-facturas');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = 'modal-subir-facturas';
-    modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px;';
-    document.body.appendChild(modal);
-  }
-  const proveedores = [...new Set(((facturasProveedoresDataGlobal && facturasProveedoresDataGlobal.facturas) || []).map(f => f.proveedor).filter(Boolean))].sort();
-  modal.innerHTML = `
-    <div style="background:#fff; border-radius:10px; width:640px; max-width:100%; max-height:90vh; overflow:auto; padding:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h2 id="subir-fact-titulo" style="font-size:16px; margin:0;">⬆️ Subir facturas de proveedor</h2>
-        <button onclick="cerrarSubirFacturas()" style="border:none; background:none; font-size:18px; cursor:pointer;">✕</button>
-      </div>
-      <div id="subir-fact-tipo" style="display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; margin-bottom:8px;">
-        <button data-tipo="factura" onclick="cambiarTipoSubida('factura')" style="font-size:13px; padding:6px 16px; border:none; cursor:pointer;">Factura</button>
-        <button data-tipo="albaran" onclick="cambiarTipoSubida('albaran')" style="font-size:13px; padding:6px 16px; border:none; cursor:pointer;">Albarán</button>
-      </div>
-      <div id="subir-fact-nota-tipo" style="display:none; font-size:12px; color:#6b6a64; background:#f7f6f2; border-radius:6px; padding:8px; margin-bottom:10px;">El albarán queda <b>pendiente de factura</b> y no cuenta como gasto. Cuando llegue la factura del proveedor, se cruza con ella.</div>
-      <label style="font-size:12px; color:#6b6a64; display:block; margin-bottom:4px;">Proveedor (déjalo vacío para que lo detecte por el NIF de la factura)</label>
-      <input id="subir-fact-proveedor" list="subir-fact-proveedores" placeholder="Detectar automáticamente" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; font-size:13px; margin-bottom:12px;">
-      <datalist id="subir-fact-proveedores">${proveedores.map(p => `<option value="${escHtml(p)}">`).join('')}</datalist>
-      <div id="subir-fact-zona" onclick="document.getElementById('subir-fact-input').click()"
-        ondragover="event.preventDefault(); this.style.background='#f3ead9';" ondragleave="this.style.background='#f7f6f2';"
-        ondrop="event.preventDefault(); this.style.background='#f7f6f2'; anadirArchivosFactura(event.dataTransfer.files);"
-        style="border:2px dashed #d8d4c8; background:#f7f6f2; border-radius:8px; padding:28px; text-align:center; cursor:pointer; font-size:13px; color:#6b6a64;">
-        Arrastra aquí los PDF o fotos de las facturas, o haz clic para elegirlos
-      </div>
-      <input id="subir-fact-input" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" style="display:none;" onchange="anadirArchivosFactura(this.files); this.value='';">
-      <div id="subir-fact-lista" style="margin-top:12px;"></div>
-      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
-        <button onclick="cerrarSubirFacturas()" style="font-size:13px; padding:8px 16px; border-radius:8px; border:1px solid var(--border); background:#fff; cursor:pointer;">Cerrar</button>
-        <button id="subir-fact-btn" onclick="subirFacturasPendientes()" style="font-size:13px; padding:8px 16px; border-radius:8px; border:none; background:#1a1a18; color:#fff; cursor:pointer;">Subir y leer</button>
-      </div>
-    </div>`;
-  modal.style.display = 'flex';
-  cambiarTipoSubida(subidaTipo);
-  pintarListaSubidaFacturas();
-}
-function cerrarSubirFacturas() {
-  const sinGuardar = subidaFacturasLista.filter(x => x.completar && !x.completar.guardado).length;
-  if (sinGuardar && !confirm(`Hay ${sinGuardar} factura(s) sin guardar la forma de pago: quedarán como pendientes de pago. ¿Cerrar igualmente?`)) return;
-  const m = document.getElementById('modal-subir-facturas');
-  if (m) m.style.display = 'none';
-  if (subidaFacturasLista.some(x => x.estado === 'ok')) {
-    if (typeof window.pvRecargar === 'function' && document.getElementById('pv-root')) window.pvRecargar(); else cargarFacturasProveedores();
-  }
-}
-// Las fotos pasan antes por el recorte (recorte-documento.js, igual que en la
-// app móvil): se ajustan las esquinas a la hoja o se usa la foto entera.
-async function anadirArchivosFactura(files) {
-  for (let file of [...files]) {
-    if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type) && !/\.pdf$/i.test(file.name)) {
-      subidaFacturasLista.push({ file, estado: 'error', mensaje: 'Formato no admitido (solo PDF, JPG, PNG o WebP)' });
-    } else {
-      if (/^image\//.test(file.type)) file = await recortarDocumento(file);
-      subidaFacturasLista.push({ file, estado: 'pendiente', mensaje: '' });
+// ── SUBIR FACTURAS Y ALBARANES (dic 2026) ──
+// Se leen con la IA, se revisan y se guardan al dar el OK: public/subir-documentos.js,
+// la misma pantalla que en la app móvil.
+function abrirSubirFacturas() {
+  const u = usuarioActual;
+  abrirSubirDocumentos({
+    almacen: ['leo', 'jesus', 'rafa', 'sergio'].includes(String(u.usuario || '').toLowerCase()) && !u.solo_lectura, cruzar: u.rol !== 'Logistica',
+    alCerrar: guardados => {
+      if (!guardados) return;
+      if (typeof window.pvRecargar === 'function' && document.getElementById('pv-root')) window.pvRecargar(); else cargarFacturasProveedores();
     }
-    pintarListaSubidaFacturas();
-  }
-}
-function pintarListaSubidaFacturas() {
-  const cont = document.getElementById('subir-fact-lista');
-  if (!cont) return;
-  const iconos = { pendiente: '⏳', subiendo: '🔄', ok: '✅', duplicada: '♻️', error: '❌' };
-  cont.innerHTML = subidaFacturasLista.map((x, i) => `
-    <div style="display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-bottom:1px solid #f0efe9; font-size:13px;">
-      <span>${iconos[x.estado] || ''}</span>
-      <div style="flex:1;"><div style="font-weight:500;">${x.tipo === 'albaran' ? '<span style="font-size:11px; background:#f3ead9; border-radius:4px; padding:1px 5px; margin-right:4px;">Albarán</span>' : ''}${escHtml(x.file.name)}</div>${x.mensaje ? `<div style="font-size:12px; color:${x.estado === 'error' ? '#A32D2D' : '#6b6a64'};">${x.mensaje}</div>` : ''}${x.completar ? htmlCompletarFactura(x.completar, i) : ''}${x.cruce ? htmlCruceAlbaranes(x.cruce, i) : ''}${x.almacen ? `<div style="font-size:12px; margin-top:6px;">¿Trae material? <button onclick="meterEnAlmacenSubida(${i})" style="font-size:12px; padding:4px 10px; border-radius:6px; border:1px solid var(--border); background:#fff; cursor:pointer;">📦 ¿Meter en el almacén?</button></div>` : ''}</div>
-      ${x.estado === 'pendiente' || x.estado === 'error' ? `<span onclick="subidaFacturasLista.splice(${i},1); pintarListaSubidaFacturas();" style="cursor:pointer; color:#9a988f;">✕</span>` : ''}
-    </div>`).join('');
-}
-// Tras leer la factura (26 oct 2026): forma de pago y, si es de un vehículo,
-// matrícula, para que quede completa para el volcado a Holded. Lo elegido se
-// guarda en subidaFacturasLista[i].completar, así no se pierde al repintar la
-// lista mientras se suben las siguientes.
-function htmlCompletarFactura(c, i) {
-  if (c.guardado) return `<div style="font-size:12px; color:#3B6D11; margin-top:4px;">✔ ${escHtml(c.formaPago || 'Pendiente de pago')}${c.matricula ? ' · ' + escHtml(c.matricula) : ''}</div>`;
-  const sel = 'font-size:12px; padding:3px 6px; border:1px solid var(--border); border-radius:6px;';
-  const formas = formasPagoFactura().map(v => `<option value="${v}" ${v === c.formaPago ? 'selected' : ''}>${v || 'Pendiente de pago'}</option>`).join('');
-  let vehiculo;
-  if (c.esVehiculo) {
-    const fija = VEHICULOS_ORUM_FACTURAS.some(v => v.matricula === c.matricula);
-    const otro = c.otro || (!!c.matricula && !fija);
-    vehiculo = `<select style="${sel}" onchange="cambiarCompletarFactura(${i},'matricula',this.value)">
-        <option value="">Matrícula…</option>
-        ${VEHICULOS_ORUM_FACTURAS.map(v => `<option value="${escHtml(v.matricula)}" ${v.matricula === c.matricula ? 'selected' : ''}>${escHtml(v.label)}</option>`).join('')}
-        <option value="__otro__" ${otro ? 'selected' : ''}>Otro (nota)</option>
-      </select>
-      ${otro ? `<input type="text" value="${escHtml(fija ? '' : c.matricula)}" placeholder="Nota (VMS, Isabella...)" oninput="cambiarCompletarFactura(${i},'nota',this.value)" style="${sel} width:130px;">` : ''}`;
-  } else {
-    vehiculo = `<button type="button" onclick="cambiarCompletarFactura(${i},'esVehiculo',true)" style="font-size:12px; color:#6b6a64; text-decoration:underline; cursor:pointer; background:none; border:none; padding:0;">¿Es de un vehículo?</button>`;
-  }
-  return `<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
-      <select style="${sel}" onchange="cambiarCompletarFactura(${i},'formaPago',this.value)">${formas}</select>
-      ${vehiculo}
-      <button onclick="guardarCompletarFactura(${i})" ${c.guardando ? 'disabled' : ''} style="font-size:12px; padding:4px 10px; border-radius:6px; border:none; background:#1a1a18; color:#fff; cursor:pointer;">${c.guardando ? 'Guardando…' : 'Guardar'}</button>
-    </div>${c.error ? `<div style="font-size:12px; color:#A32D2D;">${escHtml(c.error)}</div>` : ''}`;
-}
-// Al subir una factura (3 dic 2026): si hay albaranes pendientes del proveedor,
-// se propone cruzarlos (los que cita la factura o, si no cita, los anteriores a ella).
-function htmlCruceAlbaranes(c, i) {
-  if (c.hecho) return `<div style="font-size:12px; color:#3B6D11; margin-top:4px;">✔ ${c.hecho}</div>`;
-  const n = c.ids.length;
-  const dif = Math.round((c.total_factura - c.suma) * 100) / 100;
-  const cuadra = Math.abs(dif) < 0.05;
-  return `<div style="margin-top:6px; font-size:12px; background:#f7f6f2; border-radius:6px; padding:8px;">
-      📦 ${c.pendientes} albarán(es) pendiente(s) de este proveedor.
-      ${n ? `${c.por_numero ? 'La factura cita' : 'Anteriores a la factura'}: <b>${c.numeros.map(escHtml).join(', ')}</b> · suman ${euros(c.suma)} de ${euros(c.total_factura)} ${cuadra ? '<span style="color:#3B6D11;">(cuadra)</span>' : `<span style="color:#A32D2D;">(diferencia ${euros(dif)})</span>`}
-        <div style="margin-top:6px;"><button onclick="cruzarAlbaranesSubida(${i})" ${c.guardando ? 'disabled' : ''} style="font-size:12px; padding:4px 10px; border-radius:6px; border:none; background:#1a1a18; color:#fff; cursor:pointer;">${c.guardando ? 'Cruzando…' : 'Cruzar ' + n + ' albarán(es)'}</button>
-        <span style="color:#6b6a64;"> o elígelos luego en la ficha de la factura</span></div>` : 'Elige cuáles cubre en la ficha de la factura.'}
-      ${c.error ? `<div style="color:#A32D2D;">${escHtml(c.error)}</div>` : ''}</div>`;
-}
-// Tras subir: los responsables del almacén pueden pasar sus líneas al stock (public/almacen.js)
-const respAlmacenSubida = () => ['leo', 'jesus', 'rafa', 'sergio'].includes(String(usuarioActual.usuario || '').toLowerCase()) && !usuarioActual.solo_lectura;
-function meterEnAlmacenSubida(i) {
-  const { tipo, id } = subidaFacturasLista[i].almacen;
-  const sinGuardar = subidaFacturasLista.filter(x => x.completar && !x.completar.guardado).length;
-  if (sinGuardar && !confirm(`Hay ${sinGuardar} factura(s) sin guardar la forma de pago: quedarán como pendientes de pago. ¿Seguir igualmente?`)) return;
-  document.getElementById('modal-subir-facturas').style.display = 'none';
-  almAbrirDoc(tipo, id);
-}
-async function cruzarAlbaranesSubida(i) {
-  const x = subidaFacturasLista[i], c = x.cruce;
-  c.guardando = true; c.error = ''; pintarListaSubidaFacturas();
-  try {
-    const r = await fetch('/api/albaranes/cruzar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId: c.fileId, ids: c.ids }) });
-    const d = await r.json().catch(() => ({ error: 'El servidor respondió ' + r.status }));
-    if (!r.ok || d.error) throw new Error(d.error || 'Error');
-    c.hecho = d.cruzados + ' albarán(es) cruzado(s) con esta factura';
-  } catch (e) { c.error = 'No se ha cruzado: ' + e.message; }
-  c.guardando = false; pintarListaSubidaFacturas();
-}
-function cambiarCompletarFactura(i, campo, valor) {
-  const c = subidaFacturasLista[i].completar;
-  if (campo === 'matricula') { c.otro = valor === '__otro__'; c.matricula = c.otro ? '' : valor; }
-  else if (campo === 'nota') { c.matricula = valor; return; } // sin repintar: se perdería el cursor
-  else c[campo] = valor;
-  pintarListaSubidaFacturas();
-}
-async function guardarCompletarFactura(i) {
-  const c = subidaFacturasLista[i].completar;
-  c.guardando = true; c.error = ''; pintarListaSubidaFacturas();
-  try {
-    const r = await fetch('/api/facturas-proveedores/' + encodeURIComponent(c.fileId) + '/completar', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ formaPago: c.formaPago, matricula: c.matricula.trim() })
-    });
-    const d = await r.json().catch(() => ({ error: 'El servidor respondió ' + r.status }));
-    if (!r.ok || d.error) throw new Error(d.error || 'Error');
-    c.guardado = true;
-  } catch (e) { c.error = 'No se ha guardado: ' + e.message; }
-  c.guardando = false;
-  pintarListaSubidaFacturas();
-}
-// Foto → JPEG de como mucho 2400 px de lado (el resto se sube tal cual).
-async function prepararArchivoFactura(file) {
-  if (!/^image\//.test(file.type)) return file;
-  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('No se puede abrir la imagen')); i.src = URL.createObjectURL(file); });
-  const escala = Math.min(1, 2400 / Math.max(img.width, img.height));
-  const c = document.createElement('canvas');
-  c.width = Math.round(img.width * escala); c.height = Math.round(img.height * escala);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
-  return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
-}
-async function subirFacturasPendientes() {
-  const btn = document.getElementById('subir-fact-btn');
-  const proveedor = document.getElementById('subir-fact-proveedor').value.trim();
-  btn.disabled = true;
-  for (const x of subidaFacturasLista.filter(y => y.estado === 'pendiente')) {
-    x.estado = 'subiendo'; x.tipo = subidaTipo; x.mensaje = 'Subiendo y leyendo con la IA…'; pintarListaSubidaFacturas();
-    try {
-      const fd = new FormData();
-      fd.append('archivo', await prepararArchivoFactura(x.file));
-      fd.append('proveedor', proveedor);
-      fd.append('tipo', x.tipo);
-      const r = await fetch('/api/facturas-proveedores/subir', { method: 'POST', body: fd });
-      const d = await r.json().catch(() => ({ error: 'El servidor respondió ' + r.status }));
-      if (d.ok && d.tipo === 'albaran') {
-        const l = d.lectura || {};
-        x.estado = 'ok';
-        if (respAlmacenSubida()) x.almacen = { tipo: 'albaran', id: d.id };
-        x.mensaje = `Albarán pendiente de factura · ${escHtml(d.proveedor)}${d.proveedor_nuevo ? ' <b>(proveedor nuevo)</b>' : ''} · nº ${escHtml(l.numero || '—')} · ${escHtml(l.fecha || '')} · ${l.total ? euros(l.total) : 'sin importe'}${l.dudas ? '<br>⚠ ' + escHtml(l.dudas) : ''}`;
-      } else if (d.duplicada) { x.estado = 'duplicada'; x.mensaje = `Ya estaba cargada (${escHtml(d.proveedor)} nº ${escHtml(d.numero || '')}, de "${escHtml(d.duplicadaDe || '')}"): no se ha guardado otra vez`; }
-      else if (!r.ok || d.error) { x.estado = 'error'; x.mensaje = escHtml(d.error || 'Error'); }
-      else if (d.adjuntado) { x.estado = 'ok'; x.mensaje = `Esta factura ya estaba cargada pero sin archivo (${escHtml(d.proveedor)} nº ${escHtml((d.lectura || {}).numero || '')}): se le ha adjuntado este.`; }
-      else {
-        const l = d.lectura || {};
-        x.estado = 'ok';
-        x.mensaje = `${escHtml(d.proveedor)}${d.proveedor_nuevo ? ' <b>(proveedor nuevo: revisa su reparto en Config.)</b>' : ''} · nº ${escHtml(l.numero || '—')} · ${escHtml(l.fecha || '')} · ${euros(l.total)} · confianza ${escHtml(l.confianza || '')}${d.lineas > 1 ? ' · ' + d.lineas + ' periodos' : ''}${l.dudas ? '<br>⚠ ' + escHtml(l.dudas) : ''}`;
-        if (respAlmacenSubida()) x.almacen = { tipo: 'factura', id: d.fileId };
-        x.completar = { fileId: d.fileId, formaPago: '', esVehiculo: !!d.es_vehiculo, matricula: d.matricula_sugerida || '', otro: false };
-        if (d.albaranes && usuarioActual.rol !== 'Logistica') x.cruce = { ...d.albaranes, fileId: d.fileId };
-      }
-    } catch (e) { x.estado = 'error'; x.mensaje = 'Error de conexión: ' + escHtml(e.message); }
-    pintarListaSubidaFacturas();
-  }
-  btn.disabled = false;
+  });
 }
 const MESES_ES_FACTURAS = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // "Cargo en cuenta" quitado del desplegable (3 sep 2026, pedido del usuario)
 // - se solapaba con "Domiciliación" y confundía; se deja solo Domiciliación.
 // Las pocas facturas antiguas que aún tengan ese valor literal guardado
 // simplemente no coincidirán con ninguna opción hasta que se corrijan a mano.
-const formasPagoFactura = () => [''].concat(ORUMSubirFactura.FORMAS_PAGO); // las de su rol (lib/formasPago.js)
 // Flota de ORUM - para facturas de vehículos externos al grupo (VMS,
 // Isabella...) se elige "Otro" y se escribe una nota libre en el campo de al lado.
 // Desde el módulo Vehículos (oct 2026) la lista sale de la tabla `vehiculos`
@@ -7614,7 +7407,7 @@ comprobarSesion();
 <script src="vehiculos-inventario.js?v=9"></script>
 <script src="averia.js?v=2"></script>
 <script src="stock.js?v=12"></script>
-<script src="almacen.js?v=25"></script>
+<script src="almacen.js?v=26"></script>
 <script src="bolsa.js"></script>
 <script src="clientes-credito.js"></script>
 <script src="/actividad-registro.js"></script>
