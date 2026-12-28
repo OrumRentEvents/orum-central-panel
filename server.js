@@ -5661,6 +5661,12 @@ app.post('/api/holded/gastos/:fileId/pago', requiereLogin, soloHolded, async (re
   try { res.json(await holdedCompras.registrarPago(req.params.fileId, { formaPago: b.formaPago, pagoFecha: b.pagoFecha, pagoTesoreria: b.pagoTesoreria }, req.session.usuario.nombre || req.session.usuario.usuario)); }
   catch (err) { console.error('Error en /api/holded/gastos/pago:', err); res.status(500).json({ error: err.message }); }
 });
+// (28 dic 2026) Factura de 2026 pagada en 2027: asiento contra el saldo inicial del proveedor.
+app.post('/api/holded/gastos/:fileId/pago-saldo', requiereLogin, soloHolded, async (req, res) => {
+  const b = req.body || {};
+  try { res.json(await holdedCompras.pagarDelSaldo(req.params.fileId, { formaPago: b.formaPago, pagoFecha: b.pagoFecha, pagoTesoreria: b.pagoTesoreria, yaPagada: b.yaPagada === true }, req.session.usuario.nombre || req.session.usuario.usuario)); }
+  catch (err) { console.error('Error en /api/holded/gastos/pago-saldo:', err); res.status(500).json({ error: err.message }); }
+});
 // (9 oct 2026) El contable acepta la factura → compra aprobada en Holded.
 app.post('/api/holded/gastos/:fileId/aceptar', requiereLogin, soloHolded, async (req, res) => {
   const b = req.body || {};

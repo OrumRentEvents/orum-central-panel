@@ -35,13 +35,14 @@ function falso(tablas) {
 }
 
 // ---- holdedCompras con Holded simulado ----
-const llamadas = [];
+const llamadas = [], asientos = [];
 let enHolded;
 const db = falso({});
 const poner = (ruta, exports) => { const p = require.resolve(ruta); require.cache[p] = { id: p, filename: p, loaded: true, exports }; };
 poner('../lib/supabaseSource', { supabase: db });
 poner('../lib/holded', {
-  FECHA_CORTE: '2026-12-31', contactosCreados: {}, numHolded: Number, fechaFila: (a, b) => b, ayerMadrid: () => '2027-01-15',
+  FECHA_CORTE: '2026-12-31', contactosCreados: {}, numHolded: Number, fechaFila: (a, b) => b, ayerMadrid: () => '2027-01-15', hoyMadrid: () => '2027-01-16',
+  saldo: { leerSaldos: async () => ({}), prepararAsiento: async a => { asientos.push(a); return a.importe > 5000 ? { motivo: 'no cubre' } : { cuerpo: a }; }, enviar: async (a, apuntar) => { await apuntar({ estado: 'enviando' }); await apuntar({ estado: 'enviado', id: 'as1' }); return { ok: true, id: 'as1' }; } },
   buscarContactoHolded: async () => ({ id: 'c1' }), tesoreriaDeMetodo: async k => 'tes-' + k,
   holded: async (m, ruta, cuerpo) => {
     llamadas.push({ m, ruta, cuerpo });
@@ -168,4 +169,41 @@ test('Logística y las tablets solo pueden usar la tarjeta de Sergio', () => {
   assert.equal(errorFormaPago('Tarjeta Alberto', 'Contabilidad'), null);
   assert.equal(errorFormaPago('', 'Logistica'), null);
   assert.match(errorFormaPago('Tarjeta', 'Direccion'), /qué tarjeta/);
+});
+
+test('una factura de 2026 no se acepta ni se enseña, y un pago de 2026 tampoco', async () => {
+  const ex = { ...EX, leasing: null, fecha: '2026-12-30' };
+  preparar(ex);
+  assert.match((await hc.aceptar('f1', { ...pago, cuenta: 62900001 }, 'María')).motivo, /anterior al corte/);
+  db.tablas.holded_sync_compras[0] = { file_id: 'f1', estado: 'por_aprobar', fecha: '2026-12-30', extraccion: ex };
+  const g = await hc.estadoGastos();
+  assert.equal(g.por_aprobar.length + g.pendientes.length + g.pendientes_pago.length, 0);
+  preparar({ ...EX, leasing: null });
+  assert.match((await hc.aceptar('f1', { pagoFecha: '2026-12-31', cuenta: 62900001 }, 'María')).motivo, /saldo inicial/);
+  assert.ok(!crea());
+});
+
+test('factura de 2026 pagada en 2027: asiento contra el saldo del proveedor, una sola vez', async () => {
+  asientos.length = 0;
+  preparar({ ...EX, leasing: null, fecha: '2026-12-20' }, '');
+  assert.equal((await hc.pagosDelSaldo()).length, 1);
+  assert.match((await hc.pagarDelSaldo('f1', { formaPago: 'Transferencia', pagoFecha: '2026-12-31' }, 'María')).motivo, /antes de 2027/);
+  assert.match((await hc.pagarDelSaldo('f1', { formaPago: 'Transferencia', pagoFecha: '2027-02-01' }, 'María')).motivo, /no ha llegado/);
+  const r = await hc.pagarDelSaldo('f1', { formaPago: 'Transferencia', pagoFecha: '2027-01-15' }, 'María');
+  assert.ok(r.ok, r.motivo);
+  assert.deepEqual([asientos[0].lado, asientos[0].nif, asientos[0].importe, asientos[0].metodo, asientos[0].fecha], ['proveedor', 'B12345674', 1404.23, 'transferencia', '2027-01-15']);
+  assert.ok(campos.some(c => c[1] === 'formaPago' && c[2] === 'Transferencia'));
+  assert.equal((await hc.pagosDelSaldo()).length, 0);
+  assert.ok(!(await hc.pagarDelSaldo('f1', { formaPago: 'Transferencia', pagoFecha: '2027-01-15' }, 'María')).ok);
+  assert.equal(asientos.length, 1);
+});
+
+test('de 2026 solo salen las no pagadas o que vencen en 2027, y «ya estaba pagada» no apunta nada', async () => {
+  asientos.length = 0;
+  preparar({ ...EX, leasing: null, fecha: '2026-12-20' }, 'Domiciliación');
+  assert.equal((await hc.pagosDelSaldo()).length, 0);
+  preparar({ ...EX, leasing: null, fecha: '2026-12-20', vencimiento: '2027-01-20' }, 'Domiciliación');
+  assert.equal((await hc.pagosDelSaldo()).length, 1);
+  assert.ok((await hc.pagarDelSaldo('f1', { yaPagada: true }, 'María')).quitada);
+  assert.equal((await hc.pagosDelSaldo()).length + asientos.length, 0);
 });

@@ -182,15 +182,17 @@
   }
 
   // Cobros que necesitan que alguien haga algo; el resto entra solo o se apunta a mano en Holded.
-  const pideAlgo = c => ['sin_clasificar', 'modificado', 'sin_tesoreria'].includes(c.estado);
+  const pideAlgo = c => ['sin_clasificar', 'modificado', 'sin_tesoreria', 'sin_saldo', 'sin_confirmar'].includes(c.estado);
   const sinNumero = n => String(n || '').replace(/\s*\(\d+\)$/, '');
   const NOMBRE_SERIE = { combustible: 'Combustible', reparaciones: 'Reparaciones', seguro: 'Seguro', impuesto: 'Impuesto de circulación', otros: 'ITV, peajes y otros', renting: 'Renting' };
 
 
   // ── Botones grandes: la única navegación de la pantalla ──
   const problemasDe = p => (p.facturas || []).filter(f => f.estado !== 'sin_procesar').length + (p.modificadas || []).length + (p.compensaciones || []).length;
+  // Lo pendiente de pagar: facturas ya en Holded y las de 2026, que van contra el saldo inicial.
+  const porPagar = g => ((g || {}).pagar_en_holded || []).concat((g || {}).pagar_del_saldo || []);
   function botones() {
-    const g = S.g, p = S.p, pagar = (g || {}).pagar_en_holded || [], n = gastos().length;
+    const g = S.g, p = S.p, pagar = porPagar(g), n = gastos().length;
     const vencidas = pagar.filter(x => x.vencimiento && x.vencimiento < hoy()).length;
     const sinForma = p ? (p.cobros || []).filter(pideAlgo).length : 0, mal = p ? problemasDe(p) : 0;
     const activo = S.pestana === 'ventas' ? (S.ventas === 'cobros' ? 'cobros' : 'problemas') : S.pestana;
@@ -217,7 +219,7 @@
 
   // ── Hoy: cómo está todo, última importación e importar ahora ──
   function vistaResumen() {
-    const g = S.g || {}, p = S.p || {}, pagar = g.pagar_en_holded || [], lista = gastos();
+    const g = S.g || {}, p = S.p || {}, pagar = porPagar(g), lista = gastos();
     const vencidas = pagar.filter(x => x.vencimiento && x.vencimiento < hoy());
     const suma = l => l.reduce((t, x) => t + num(x.total != null ? x.total : x.importe), 0);
     const sinForma = (p.cobros || []).filter(pideAlgo), mal = problemasDe(p);
@@ -734,7 +736,12 @@
 
   // ── Pagos pendientes en Holded ──
   function vistaPagos() {
-    const g = S.g || {}, h = hoy(), todas = g.pagar_en_holded || [];
+    const g = S.g || {};
+    return tablaPagos(g.pagar_en_holded || [], false) + ((g.pagar_del_saldo || []).length ? tablaPagos(g.pagar_del_saldo, true) : '');
+  }
+  // `saldo`: facturas de 2026 que se pagan en 2027 (asiento contra el saldo inicial).
+  function tablaPagos(todas, saldo) {
+    const g = S.g || {}, h = hoy();
     let lista = [...todas].sort((a, b) => String(a.vencimiento || '9999').localeCompare(String(b.vencimiento || '9999')));
     if (S.buscar) { const b = normal(S.buscar); lista = lista.filter(x => normal(x.proveedor).includes(b) || normal(x.numero).includes(b) || String(x.total).includes(b.replace(',', '.'))); }
     const total = lista.reduce((s, x) => s + num(x.total), 0);
@@ -743,18 +750,20 @@
       const id = x.file_id, b = B('pago:' + id), venc = x.vencimiento && x.vencimiento < h;
       const forma = b.forma !== undefined ? b.forma : (x.forma_pago || ''), tesSel = b.tes !== undefined ? b.tes : ((g.tesoreria_por_forma || {})[forma] || '');
       return `<tr>
-        <td><div class="pv-celda-prov">${avatar(x.proveedor)}<span><b>${x.es_abono ? '<span class="hd-etq t-abono">Abono</span> ' : ''}${esc(x.proveedor)}</b><small>Nº ${esc(x.numero || '—')} · ${ff(x.fecha)} · <a href="${esc(x.pdf_url)}" target="_blank" onclick="event.stopPropagation()">PDF</a></small></span></div></td>
+        <td><div class="pv-celda-prov">${avatar(x.proveedor)}<span><b>${x.es_abono ? '<span class="hd-etq t-abono">Abono</span> ' : ''}${esc(x.proveedor)}</b><small>Nº ${esc(x.numero || '—')} · ${ff(x.fecha)} · <a href="${esc(x.pdf_url)}" target="_blank" onclick="event.stopPropagation()">PDF</a></small>${x.aviso ? `<small class="rojo">${esc(x.aviso)}</small>` : ''}</span></div></td>
         <td class="${venc ? 'rojo' : ''}"><b>${x.vencimiento ? ff(x.vencimiento) : '—'}</b>${venc ? '<small>vencida</small>' : ''}</td>
         <td class="n"><b>${eur(x.total)}</b></td>
         <td><div class="hd-pago-linea">
           <select class="hd-select" onchange="hdPagoCampo('${esc(id)}','forma',this)"><option value="">¿Cómo se pagó?</option>${(g.formas_pago || []).map(v => `<option ${v === forma ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
           <input type="date" class="hd-select" value="${esc(b.fecha !== undefined ? b.fecha : h)}" onchange="hdPagoCampo('${esc(id)}','fecha',this)">
           <select class="hd-select" id="hd-pt-${cssId(id)}" style="${!forma || (g.tesoreria_por_forma || {})[forma] ? 'display:none' : ''}" onchange="hdPagoCampo('${esc(id)}','tes',this)"><option value="">¿Desde dónde?</option>${tes.map(t => `<option value="${t.key}" ${t.key === tesSel ? 'selected' : ''}>${esc(t.nombre)}</option>`).join('')}</select>
-          <button class="pv-boton prim" onclick="hdRegistrarPago('${esc(id)}',this)">${I.pago}Registrar pago</button></div></td></tr>`;
+          <button class="pv-boton prim" onclick="hdRegistrarPago('${esc(id)}',this)">${I.pago}Registrar pago</button>
+          ${saldo ? `<button class="pv-boton g-vidrio" onclick="hdYaPagada('${esc(id)}',this)">Ya estaba pagada</button>` : ''}</div></td></tr>`;
     }).join('');
     return `
       <div class="pv-panel g-vidrio hd-lista">
-        ${cabLista(cuantos(lista.length, 'factura', 'facturas') + ' por pagar', total, 'Proveedor, nº o importe')}
+        ${cabLista(cuantos(lista.length, 'factura', 'facturas') + (saldo ? ' de 2026 por pagar' : ' por pagar'), total, saldo ? '' : 'Proveedor, nº o importe')}
+        ${saldo ? '<p class="pv-sutil" style="margin:0;padding:10px 18px">La factura no pasa a Holded: el pago se apunta contra el saldo inicial del proveedor.</p>' : ''}
         <div class="pv-tabla-wrap"><table class="pv-tabla hd-tabla-pagos"><thead><tr><th>Proveedor</th><th>Vence</th><th class="n">Total</th><th>Registrar el pago</th></tr></thead>
         <tbody>${filas || `<tr><td colspan="4" class="pv-vacio">${todas.length ? 'Nada con este filtro.' : 'No hay facturas pendientes de pago en Holded. Al aceptar un gasto con «Aún no está pagada» aparece aquí.'}</td></tr>`}</tbody></table></div>
       </div>`;
@@ -767,7 +776,8 @@
     B('pago:' + id).tes = t; if (st) { st.value = t; st.style.display = !el.value || t ? 'none' : ''; }
   };
   window.hdRegistrarPago = async (id, btn) => {
-    const g = S.g || {}, x = (g.pagar_en_holded || []).find(y => y.file_id === id); if (!x) return;
+    const g = S.g || {}, x = porPagar(g).find(y => y.file_id === id); if (!x) return;
+    const delSaldo = (g.pagar_del_saldo || []).includes(x);
     const b = B('pago:' + id);
     const formaPago = b.forma !== undefined ? b.forma : (x.forma_pago || ''), pagoFecha = b.fecha !== undefined ? b.fecha : hoy();
     const pagoTesoreria = b.tes !== undefined ? b.tes : ((g.tesoreria_por_forma || {})[formaPago] || '');
@@ -778,16 +788,27 @@
     if (!confirm(`Se registrará en Holded el ${x.es_abono ? 'cobro del abono' : 'pago de la factura'} ${x.numero || ''} de ${x.proveedor} (${eur(x.total)}).\n${formaPago} · ${ff(pagoFecha)} desde ${nomTes}\n¿Registrar?`)) return;
     btn.disabled = true;
     try {
-      const r = await api('POST', '/api/holded/gastos/' + encodeURIComponent(id) + '/pago', { formaPago, pagoFecha, pagoTesoreria });
+      const r = await api('POST', '/api/holded/gastos/' + encodeURIComponent(id) + (delSaldo ? '/pago-saldo' : '/pago'), { formaPago, pagoFecha, pagoTesoreria });
       if (r.ok) { delete S.borrador['pago:' + id]; toast(`✔ Pago registrado en Holded (${eur(r.importe)})${r.aviso ? ' · ' + r.aviso : ''}`, !!r.aviso); await cargar(); }
       else { toast('✖ ' + (r.motivo || 'No se ha podido registrar'), true); btn.disabled = false; }
+    } catch (e) { toast(e.message, true); btn.disabled = false; }
+  };
+
+  window.hdYaPagada = async (id, btn) => {
+    const x = ((S.g || {}).pagar_del_saldo || []).find(y => y.file_id === id); if (!x) return;
+    if (!confirm(`${x.proveedor} ${x.numero || ''} (${eur(x.total)}) se quita de esta lista sin apuntar nada en Holded.\n¿Seguro que ya está pagada?`)) return;
+    btn.disabled = true;
+    try {
+      const r = await api('POST', '/api/holded/gastos/' + encodeURIComponent(id) + '/pago-saldo', { yaPagada: true });
+      if (r.ok) { toast('✔ Quitada de la lista'); await cargar(); } else { toast('✖ ' + (r.motivo || 'No se ha podido quitar'), true); btn.disabled = false; }
     } catch (e) { toast(e.message, true); btn.disabled = false; }
   };
 
   // ── Ventas: cobros (forma de pago en Caja), facturas e incidencias ──
   const ESTADO_COBRO = {
     sin_clasificar: { n: 'Sin forma de pago', c: 'e-sinpago' }, listo: { n: 'Entra solo', c: 'e-holded' },
-    sin_cuenta: { n: 'Se apunta a mano', c: 'e-sinpago' }, sin_tesoreria: { n: 'Falta su banco o caja', c: 'e-revisar' }, modificado: { n: 'Cambiado en Caja', c: 'e-revisar' }
+    sin_cuenta: { n: 'Se apunta a mano', c: 'e-sinpago' }, sin_tesoreria: { n: 'Falta su banco o caja', c: 'e-revisar' }, modificado: { n: 'Cambiado en Caja', c: 'e-revisar' },
+    sin_saldo: { n: 'No ha podido entrar', c: 'e-revisar' }, sin_confirmar: { n: 'Sin confirmar', c: 'e-revisar' }
   };
   const ESTADO_FACTURA = { sin_procesar: 'Entra sola', bloqueada: 'Bloqueada', borrador: 'En borrador', error: 'Error' };
   function vistaVentas() {
