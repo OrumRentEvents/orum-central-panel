@@ -14,7 +14,7 @@
     '.sd .cab{background:#1a1a18;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-size:16px;font-weight:600}' +
     '.sd .cab button{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:400;white-space:nowrap}' +
     '.sd .cu{flex:1;overflow:auto;padding:16px}.sd .in{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}' +
-    '.sd .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sd .tres{display:grid;grid-template-columns:.7fr 1.2fr 1.1fr;gap:8px;align-items:end}' +
+    '.sd .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sd .dos>label.c{display:flex;flex-direction:column;justify-content:flex-end}.sd .tres{display:grid;grid-template-columns:.7fr 1.2fr 1.1fr;gap:8px;align-items:end}' +
     '.sd .bt{padding:13px 8px;border-radius:12px;border:1px solid #d8d4c8;background:#fff;font-weight:600;font-size:15px;text-align:center}.sd .bt.on{background:#1a1a18;color:#fff;border-color:#1a1a18}.sd .gr{padding:22px 8px}' +
     '.sd .zona{border:2px dashed #d8d4c8;border-radius:12px;padding:26px;text-align:center;background:#fff;color:#6b6a64;cursor:pointer}' +
     '.sd .doc{background:#fff;border:1px solid #e2e2de;border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.sd .doc .tx{flex:1;min-width:0}.sd .doc .tx b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis}.sd .doc small{display:block;font-size:13px;color:#6b6a64}' +
