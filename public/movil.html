@@ -168,6 +168,10 @@ button { font-family: inherit; }
 .completar .guardar { padding: 10px; font-size: 15px; font-weight: 500; border: none; border-radius: 8px; background: #1a1a18; color: #fff; }
 .completar .hecho { font-size: 13px; color: #3B6D11; }
 .completar .fallo { font-size: 12px; color: #A32D2D; }
+.alstock { margin-top: 10px; padding: 12px; border: 1.5px solid #8a6d1e; border-radius: 12px; background: #fdf6e8; font-size: 15px; font-weight: 600; }
+.alstock div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.alstock button { padding: 13px 6px; font-size: 15px; font-weight: 600; border-radius: 10px; border: 1px solid #1a1a18; background: #fff; color: #1a1a18; }
+.alstock button.si { background: #1a1a18; color: #fff; }
 .completar .etq { font-size: 12px; color: #6b6a64; margin-bottom: -2px; }
 .enviar { width: 100%; margin-top: 14px; padding: 15px; border: none; border-radius: 12px; background: #8a6d1e; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
 .enviar:disabled { opacity: .5; }
@@ -204,6 +208,7 @@ button { font-family: inherit; }
 <script src="/chat-boton.js"></script>
 <script src="/stock.js?v=12"></script>
 <script src="/recuento.js?v=3"></script>
+<script src="/albaran-stock.js?v=1"></script>
 <script src="/mis-tareas.js?v=4"></script>
 <script src="/actividad-registro.js"></script>
 <input type="file" id="in-camara" accept="image/*" capture="environment" class="oculto">
@@ -946,13 +951,26 @@ function pintarSubidas() {
   cont.innerHTML = subidas.map(function (x, i) {
     var mini = x.vista ? '<img src="' + x.vista + '" alt="">' : '<div class="pdf">PDF</div>';
     var quitar = (x.estado === 'pendiente' || x.estado === 'error') && !subiendo ? '<button class="quitar" onclick="subidas.splice(' + i + ',1); pintarSubidas();" aria-label="Quitar">×</button>' : '';
-    return '<div class="item ' + x.estado + '">' + mini + '<div class="txt"><div class="nom">' + (x.tipo === 'albaran' ? '<b>Albarán</b> · ' : '') + esc(x.file.name) + '</div><div class="est">' + x.mensaje + '</div>' + (x.completar ? htmlCompletar(x.completar, i) : '') + '</div>' + quitar + '</div>';
+    return '<div class="item ' + x.estado + '">' + mini + '<div class="txt"><div class="nom">' + (x.tipo === 'albaran' ? '<b>Albarán</b> · ' : '') + esc(x.file.name) + '</div><div class="est">' + x.mensaje + '</div>' + (x.completar ? htmlCompletar(x.completar, i) : '') + (x.stock ? htmlStock(x.stock, i) : '') + '</div>' + quitar + '</div>';
   }).join('');
   var hay = subidas.some(function (x) { return x.estado === 'pendiente'; });
   var btn = document.getElementById('f-enviar');
   btn.classList.toggle('oculto', !hay && !subiendo);
   btn.disabled = subiendo;
   btn.textContent = subiendo ? 'Subiendo…' : 'Subir y leer (' + subidas.filter(function (x) { return x.estado === 'pendiente'; }).length + ')';
+}
+// Tras subir (28 dic 2026, igual que en el panel): los responsables del almacén
+// dicen si el material se suma al stock (public/albaran-stock.js)
+function respAlmacen() { return ['leo', 'jesus', 'rafa', 'sergio'].indexOf(String(USUARIO.usuario || '').toLowerCase()) !== -1 && !USUARIO.solo_lectura; }
+function htmlStock(s, i) {
+  if (s.hecho) return '<div class="completar"><div class="hecho">✔ ' + esc(s.hecho) + '</div></div>';
+  if (s.no) return '<div class="completar"><button class="enlace" onclick="sumarStock(' + i + ')">No sumado al stock. Cambiar</button></div>';
+  return '<div class="alstock">📦 ¿Sumar este material al stock?<div><button class="si" onclick="sumarStock(' + i + ')">Sí, sumar</button><button onclick="noSumarStock(' + i + ')">No sumar</button></div></div>';
+}
+function noSumarStock(i) { subidas[i].stock.no = true; pintarSubidas(); }
+function sumarStock(i) {
+  var s = subidas[i].stock;
+  abrirAlbaranStock({ tipo: s.tipo, id: s.id, titulo: s.titulo, alGuardar: function (texto) { s.hecho = texto; pintarSubidas(); } });
 }
 // Tras leer la factura (26 oct 2026, igual que en el panel): forma de pago y,
 // si es de un vehículo, matrícula, guardadas en todas sus líneas
@@ -1042,6 +1060,7 @@ async function enviarFacturas() {
         var la = d.lectura || {};
         x.estado = 'ok';
         x.mensaje = 'Pendiente de factura · <b>' + esc(d.proveedor) + '</b>' + (d.proveedor_nuevo ? ' (nuevo)' : '') + ' · nº ' + esc(la.numero || '—') + ' · ' + esc(la.fecha || '') + (la.total ? ' · ' + euros(la.total) : '');
+        if (respAlmacen()) x.stock = { tipo: 'albaran', id: d.id, titulo: d.proveedor + ' · albarán ' + (la.numero || '') };
       } else if (d.duplicada) { x.estado = 'duplicada'; x.mensaje = 'Ya estaba subida (' + esc(d.proveedor) + ' nº ' + esc(d.numero || '') + '): no se ha guardado otra vez'; }
       else if (!r.ok || d.error) { x.estado = 'error'; x.mensaje = esc(d.error || 'Error'); }
       else if (d.adjuntado) { x.estado = 'ok'; x.mensaje = 'Ya estaba cargada sin archivo: se le ha adjuntado esta (' + esc(d.proveedor) + ')'; }
@@ -1050,6 +1069,7 @@ async function enviarFacturas() {
         x.estado = 'ok';
         x.mensaje = '<b>' + esc(d.proveedor) + '</b>' + (d.proveedor_nuevo ? ' (nuevo)' : '') + ' · nº ' + esc(l.numero || '—') + ' · ' + esc(l.fecha || '') + ' · ' + euros(l.total) + (l.confianza === 'baja' ? '<br>⚠ Lectura dudosa: la revisarán en el panel' : '');
         x.completar = { fileId: d.fileId, formaPago: '', esVehiculo: !!d.es_vehiculo, matricula: d.matricula_sugerida || '', otro: false };
+        if (respAlmacen()) x.stock = { tipo: 'factura', id: d.fileId, titulo: d.proveedor + ' · factura ' + (l.numero || '') };
         if (d.albaranes && d.albaranes.pendientes) x.mensaje += '<br>📦 Este proveedor tiene ' + d.albaranes.pendientes + ' albarán(es) pendiente(s): se cruzarán con esta factura en el panel';
       }
     } catch (e) { x.estado = 'error'; x.mensaje = 'Sin conexión: ' + esc(e.message); }
