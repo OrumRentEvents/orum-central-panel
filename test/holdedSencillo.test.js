@@ -207,3 +207,11 @@ test('de 2026 solo salen las no pagadas o que vencen en 2027, y «ya estaba paga
   assert.ok((await hc.pagarDelSaldo('f1', { yaPagada: true }, 'María')).quitada);
   assert.equal((await hc.pagosDelSaldo()).length + asientos.length, 0);
 });
+
+test('luz: si la cuenta habitual es de una nave, se pide preguntar la nave', async () => {
+  preparar({ ...EX, leasing: null });
+  db.tablas.holded_proveedores[0].cuenta_gasto = 62800003;
+  assert.equal((await hc.estadoGastos()).por_aprobar[0].pide_nave, true);
+  db.tablas.holded_proveedores[0].cuenta_gasto = 62900001;
+  assert.equal((await hc.estadoGastos()).por_aprobar[0].pide_nave, false);
+});

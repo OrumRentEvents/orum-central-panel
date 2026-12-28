@@ -301,16 +301,21 @@
   };
 
   // ── Gastos por aprobar ──
+  // Luz: se pregunta «¿de qué nave?» y no se propone ninguna.
+  const LUZ = [62800003, 62800008, 62800007, 62800002];
+  const naves = () => LUZ.map(n => cuentas().find(c => Number(c.numero) === n)).filter(Boolean);
+  const pideNave = x => !!x.pide_nave && naves().length > 1;
+  const propuesta = x => pideNave(x) ? '' : String(x.cuenta_propuesta || '');
   function vistaGastos() {
     const todas = gastos();
     const lista = filtrados();
     const falta = t => `<span class="hd-falta">${t}</span>`;
     const filas = lista.map(x => {
-      const b = B(x.file_id), n = b.cuenta !== undefined ? numeroDe(b.cuenta) : x.cuenta_propuesta;
+      const b = B(x.file_id), n = b.cuenta !== undefined ? numeroDe(b.cuenta) : propuesta(x);
       const v = x.reparto && ((S.g || {}).vehiculos || []).find(y => y.final === x.reparto.final);
       const cta = x._e === 'bloqueada' ? `<span class="rojo">${esc(x.error || 'Hay un dato que no cuadra')}</span>`
         : x.reparto && !b.noEsLeasing ? `Leasing${v ? ' · ' + esc(v.nombre) : ''}`
-          : n ? esc(etiquetaCuenta(n)) : x._e === 'sinforma' ? '' : falta(x.serie_vehiculo ? 'Elegir vehículo' : 'Elegir cuenta');
+          : n ? esc(etiquetaCuenta(n)) : x._e === 'sinforma' ? '' : falta(x.serie_vehiculo ? 'Elegir vehículo' : pideNave(x) ? 'Elegir nave' : 'Elegir cuenta');
       const pago = x._e === 'sinforma' ? falta('Elegir forma de pago') : x.sin_pagar ? 'Sin pagar' : x.forma_pago === 'Tarjeta' ? falta('Elegir tarjeta') : esc(x.forma_pago || '—');
       return `<tr class="${S.abierta === x.file_id ? 'sel' : ''}" onclick="hdAbrir('${esc(x.file_id)}')">
         <td><div class="pv-celda-prov">${avatar(x.proveedor)}<span><b>${x.es_abono ? '<span class="hd-etq t-abono">Abono</span> ' : ''}${esc(x.proveedor)}</b><small>Nº ${esc(x.numero || '—')}</small></span></div></td>
@@ -335,6 +340,11 @@
     if (el.value === 'otra') { b.otraCuenta = true; delete b.cuenta; pintarFicha(); } else { b.cuenta = el.value ? etiquetaCuenta(el.value) : ''; cargarAsiento(id); }
     pintar();
   };
+
+  function campoNave(x) {
+    const id = x.file_id, elegida = numeroDe(B(id).cuenta);
+    return `<label class="pv-campo ancho"><span>Luz: ¿de qué nave?</span><select onchange="hdVehiculo('${esc(id)}',this)"><option value="">Elegir nave…</option>${naves().map(c => `<option value="${c.numero}" ${elegida === String(c.numero) ? 'selected' : ''}>${esc(c.nombre.replace(/^LUZ - /, ''))}</option>`).join('')}<option value="otra">No es de luz</option></select></label>`;
+  }
 
   // ── Leasing: el desglose se confirma siempre ──
   function dialogoLeasing(x) {
@@ -457,11 +467,12 @@
     const val = (k, def) => b[k] !== undefined ? b[k] : def;
     let datos;
     if (x._e === 'por_aprobar') {
-      const ctaDef = etiquetaCuenta(x.cuenta_propuesta);
+      const ctaDef = etiquetaCuenta(propuesta(x));
       const sage = (x.sage || []).slice(0, 5);
       const reparto = x.reparto && !b.noEsLeasing ? `<h4>${I.leasing}Cuota de leasing${x.reparto.contrato ? ' · contrato ' + esc(x.reparto.contrato) : ''}</h4>
         <div class="pv-dudas">Al aceptar se pide confirmar el vehículo y cuánto es capital, intereses y seguro.</div>`
         : x.serie_vehiculo && !b.otraCuenta ? `<h4>Cuenta de gasto</h4>${campoVehiculo(x)}`
+        : pideNave(x) && !b.otraCuenta ? `<h4>Cuenta de gasto</h4>${campoNave(x)}`
         : `<h4>Cuenta de gasto</h4>
         <label class="pv-campo ancho"><input id="hd-cta-${cid}" list="hd-dl-cuentas" placeholder="Buscar cuenta: nº o nombre…" value="${esc(val('cuenta', ctaDef))}" onfocus="hdFocoCuenta(this)" oninput="hdCuentaInput(this,'${esc(id)}','cuenta')"></label>
         ${!x.cuenta_habitual ? '<div class="pv-sutil">Proveedor sin cuenta habitual</div>' : ''}
@@ -588,7 +599,7 @@
   }
   function marcarHabitual(id) {
     const x = gastos().find(y => y.file_id === id), el = $('hd-hab-' + cssId(id)); if (!x || !el) return;
-    const v = B(id).cuenta !== undefined ? numeroDe(B(id).cuenta) : String(x.cuenta_propuesta || '');
+    const v = B(id).cuenta !== undefined ? numeroDe(B(id).cuenta) : propuesta(x);
     el.style.display = v && v !== String(x.cuenta_habitual || '') ? '' : 'none';
   }
   const numES = v => { const s = String(v || '').trim().replace(/[€\s]/g, ''); return Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s) || 0; };
@@ -673,8 +684,8 @@
     const leasing = !!x.reparto && !b.noEsLeasing;
     let cuenta = '', reparto = null, leasingFinal = null;
     if (!leasing) {
-      cuenta = b.cuenta !== undefined ? numeroDe(b.cuenta) : String(x.cuenta_propuesta || '');
-      if (!cuenta) { toast(b.cuenta ? 'Esa cuenta no está en el plan: elígela de la lista o créala' : x.serie_vehiculo ? 'Elige de qué vehículo es' : 'Elige la cuenta de gasto', true); return; }
+      cuenta = b.cuenta !== undefined ? numeroDe(b.cuenta) : propuesta(x);
+      if (!cuenta) { toast(b.cuenta ? 'Esa cuenta no está en el plan: elígela de la lista o créala' : x.serie_vehiculo ? 'Elige de qué vehículo es' : pideNave(x) ? 'Elige de qué nave es la luz' : 'Elige la cuenta de gasto', true); return; }
     }
     const fecha = b.fecha !== undefined ? b.fecha : (x.fecha || ''), vencimiento = b.vencimiento !== undefined ? b.vencimiento : (x.vencimiento || '');
     if (!fecha) { toast('Falta la fecha de la factura', true); return; }
