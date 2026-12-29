@@ -60,7 +60,7 @@ test('cobro con factura: paga en Rentman el pendiente exacto, apunta en Caja y m
 
 test('no deja cobrar más de lo pendiente ni con una forma ajena', async () => {
   const { hecho, caja } = montar({ facturas: factura });
-  await assert.rejects(caja.cobrar(sergio, { numero: 2915, metodo: 'tpv-monda', importe: 600 }), /pendientes/);
+  await assert.rejects(caja.cobrar(sergio, { numero: 2915, metodo: 'tpv-monda', importe: 600, operacion: '1' }), /pendientes/);
   await assert.rejects(caja.cobrar(leo, { numero: 2915, metodo: 'transferencia', importe: 10 }), /forma de pago/);
   assert.equal(hecho.pagos.length, 0);
 });
@@ -79,7 +79,7 @@ test('sin factura en efectivo: entra en la caja junto con la fianza y queda pend
 test('no confirmado: importe sin IVA y solo efectivo', async () => {
   const { db, caja } = montar({ proyecto: { es_abrebotellas: true } });
   assert.equal((await caja.proyecto(leo, 2915)).importe, 455.4);
-  await assert.rejects(caja.cobrar(leo, { numero: 2915, metodo: 'tpv-monda', importe: 455.4 }), /efectivo/);
+  await assert.rejects(caja.cobrar(leo, { numero: 2915, metodo: 'tpv-monda', importe: 455.4, operacion: '1' }), /efectivo/);
   await caja.cobrar(leo, { numero: 2915, metodo: 'efectivo-monda', importe: 455.4 });
   assert.equal(db.tablas.caja_nc_formulario[0].metodo, 'Efectivo Monda');
 });
@@ -155,5 +155,6 @@ test('TPV: sin número de operación no se cobra ni se devuelve', async () => {
   const otro = montar({ custom: { custom_3: 100, custom_5: '1' } });
   await otro.caja.pedirFianza(leo, { numero: 2915, importe: 100, metodo: 'tpv-monda' });
   const id = otro.db.tablas.fianza_solicitudes[0].id;
+  otro.db.tablas.fianza_solicitudes[0].estado = 'PENDIENTE';
   await assert.rejects(otro.caja.devolverFianza(leo, { id }), /operación/);
 });
