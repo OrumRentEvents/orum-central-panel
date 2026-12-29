@@ -12,7 +12,7 @@ function falso(tablas) {
     const filas = () => t().filter(r => st.f.every(fn => fn(r)));
     const res = () => ({ data: st.nuevo || (st.lim ? filas().slice(0, st.lim) : filas()), error: null });
     const q = {
-      select: () => q, order: () => q, range: () => q, gte: () => q,
+      select: () => q, order: () => q, range: () => q, gte: () => q, gt: () => q,
       eq(c, v) { st.f.push(r => String(r[c] ?? false) === String(v)); return q; },
       in(c, v) { st.f.push(r => v.map(String).includes(String(r[c]))); return q; },
       delete() { st.borrar = true; return q; },
@@ -265,4 +265,25 @@ test('PNC: caja aparte con su saldo, su cierre y el OK de Contabilidad', async (
   assert.equal(db.tablas.caja_nc_confirmaciones.length, 2);
   await caja.confirmarEntrega(ana, { id: e.id });
   assert.equal((await caja.historico(sergio)).entregas[0].confirmado.por, 'Ana');
+});
+
+test('correcciones: solo Sergio, María y Leo, con motivo y registro', async () => {
+  const { db, caja } = montar({});
+  await caja.movimiento(leo, { tipo: 'salida', caja: 'monda', importe: 10, motivo: 'Gasoil' });
+  const [f] = (await caja.correcciones(leo)).filas;
+  await assert.rejects(caja.corregir({ usuario: 'rafa', rol: 'Logistica' }, { tipo: 'apunte', id: f.id, motivo: 'x' }), /Leo/);
+  await assert.rejects(caja.corregir(leo, { tipo: 'apunte', id: f.id }), /motivo/);
+  await caja.corregir(leo, { tipo: 'apunte', id: f.id, motivo: 'duplicado' });
+  assert.equal((await caja.estado(leo, 'monda')).saldo, 0);
+  const { registro } = await caja.correcciones(sergio);
+  assert.equal(registro[0].motivo, 'duplicado');
+});
+
+test('correcciones: cambiar la forma de pago de un cobro', async () => {
+  const { db, caja } = montar({ facturas: factura });
+  await caja.cobrar(sergio, { numero: 2915, metodo: 'transferencia', importe: 10 });
+  const pago = db.tablas.caja_registros[0].pago_id;
+  await assert.rejects(caja.corregir(sergio, { tipo: 'forma', id: pago, metodo: 'tpv-monda', motivo: 'era tarjeta' }), /operación/);
+  await caja.corregir(sergio, { tipo: 'forma', id: pago, metodo: 'efectivo-monda', motivo: 'era efectivo' });
+  assert.equal(db.tablas.caja_registros[0].metodo_pago, 'efectivo-monda');
 });

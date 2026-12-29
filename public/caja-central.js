@@ -72,6 +72,7 @@
     sinfactura: ico('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v4M12 18h.01"/>'),
     banco: ico('<path d="M3 9l9-5 9 5M5 10v7M10 10v7M14 10v7M19 10v7M3 20h18"/>'),
     efectivo: ico('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>'),
+    corregir: ico('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
     cierre: ico('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m3 8 9 7 9-7"/>'),
     lupa: ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),
     ok: ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
@@ -132,10 +133,65 @@
       <form id="cj-fianza-nueva" class="cj-fila"><label class="cj-dato"><small>Se devuelve</small><input id="cj-f-importe" inputmode="decimal" value="${c.a_devolver.toFixed(2).replace('.', ',')}"></label><label class="cj-dato"><small>Cómo</small><select id="cj-f-metodo">${metodosCobro().map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('')}</select></label>
       <label class="cj-dato ancho"><small>Motivo si nos quedamos una parte</small><input id="cj-f-notas" value="${esc(c.costes.map(x => x.cantidad + ' × ' + x.concepto).join(', '))}"></label><button class="cj-ok">Pedir</button></form>`;
   }
+  let L = null, K = null;
+  const cargarFianzas = async () => { L = (await api('/api/caja-central/fianzas/lista')).lista; };
+  const cargarCorrecciones = async () => { K = await api('/api/caja-central/correcciones'); };
+  const ESTADOS = [['1', 'Por devolver'], ['0', 'Por cobrar'], ['2', 'Devueltas']];
+  function listadoFianzas() {
+    if (!L) return '<p class="cj-vacio">Cargando…</p>';
+    const q = sinTildes(S.buscaFianza).trim(), estado = S.estadoFianza || '1';
+    const lista = L.filter(f => q ? sinTildes(f.numero + ' ' + f.cliente).includes(q) : f.estado === estado);
+    const nombreEstado = Object.fromEntries(ESTADOS);
+    return `<div class="cj-fila cj-filtro">${ESTADOS.map(([k, t]) => `<button type="button" class="cj-gris cj-estado ${!q && k === estado ? 'activo' : ''}" data-estado="${k}">${t} · ${L.filter(f => f.estado === k).length}</button>`).join('')}
+      <label class="cj-dato ancho"><small>Buscar proyecto o cliente</small><input id="cj-busca-fianza" value="${esc(S.buscaFianza || '')}" autocomplete="off"></label></div>
+      ${tabla(['Proyecto', 'Cliente', 'Fianza', 'Cómo pagó', 'Estado', 'Devuelto', ''], lista.slice(0, 100).map(f => `<tr><td><b>${esc(f.numero)}</b></td><td>${esc(f.cliente)}</td><td>${eur(f.importe)}</td><td>${esc(f.forma) || '—'}</td><td>${nombreEstado[f.estado]}</td><td>${f.estado === '2' ? eur(f.devuelto) : '—'}</td><td class="n">${f.estado === '1' ? `<button type="button" class="cj-gris" data-devolucion="${esc(f.numero)}">Devolver</button>` : ''}</td></tr>`), 'No hay fianzas aquí.')}
+      ${lista.length > 100 ? `<p class="cj-nota">Se ven las 100 más recientes: busca para ver las demás.</p>` : ''}`;
+  }
+  function panelCorregir() {
+    if (!K) return '<p class="cj-vacio">Cargando…</p>';
+    const q = sinTildes(S.buscaMov).trim();
+    const lista = K.filas.filter(f => !q || sinTildes(f.que + ' ' + f.quien).includes(q)).slice(0, 80);
+    const accion = f => f.tipo === 'forma'
+      ? `<select class="cj-forma" data-forma="${esc(f.id)}"><option value="">Cambiar a…</option>${D.metodos.filter(m => m.id !== f.metodo).map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('')}</select>`
+      : `<button type="button" class="cj-gris" data-anular="${esc(f.id)}" data-tipo="${f.tipo}">Anular</button>`;
+    return `<h3>Corregir</h3><div class="cj-fila cj-filtro"><label class="cj-dato ancho"><small>Motivo (obligatorio)</small><input id="cj-motivo-corr" value="${esc(S.motivo || '')}" autocomplete="off"></label><label class="cj-dato"><small>Nº operación (si cambias a TPV)</small><input id="cj-op-corr" autocomplete="off"></label><label class="cj-dato"><small>Buscar</small><input id="cj-busca-mov" value="${esc(S.buscaMov || '')}" autocomplete="off"></label></div>
+      ${tabla(['Fecha', 'Movimiento', 'Caja', 'Quién', 'Importe', ''], lista.map(f => `<tr><td>${fecha(f.dia)}</td><td>${esc(f.que)}${f.metodo ? `<small>${esc((D.metodos.find(m => m.id === f.metodo) || {}).nombre || f.metodo)}</small>` : ''}</td><td>${f.caja ? (f.caja === 'monda' ? 'Monda' : 'Marbella') : 'Banco'}</td><td>${esc(f.quien)}</td><td>${eur(f.importe)}</td><td class="n">${accion(f)}</td></tr>`), 'No hay movimientos de los últimos 30 días.')}
+      <h3>Registro de correcciones</h3>${tabla(['Cuándo', 'Quién', 'Qué', 'Importe', 'Motivo'], K.registro.map(r => `<tr><td>${esc(r.cuando)}</td><td>${esc(r.quien)}</td><td>${esc(r.que)}<small>${r.despues ? `${esc(r.antes)} → ${esc(r.despues)}` : 'Anulado'}</small></td><td>${eur(r.importe)}</td><td>${esc(r.motivo)}</td></tr>`), 'Todavía no se ha corregido nada.')}`;
+  }
+  // Repinta sin perder el cursor del buscador
+  function buscarEn(id, clave) {
+    const i = $(id);
+    if (i) i.oninput = () => { S[clave] = i.value; const pos = i.selectionStart; pintar(); $(id).focus(); $(id).setSelectionRange(pos, pos); };
+  }
+  function enlazarListados(raiz) {
+    buscarEn('cj-busca-fianza', 'buscaFianza'); buscarEn('cj-busca-mov', 'buscaMov');
+    if ($('cj-motivo-corr')) $('cj-motivo-corr').oninput = e => { S.motivo = e.target.value; };
+    raiz.querySelectorAll('[data-estado]').forEach(b => b.onclick = () => { S.buscaFianza = ''; ir({ estadoFianza: b.dataset.estado }); });
+    raiz.querySelectorAll('[data-devolucion]').forEach(b => b.onclick = async () => {
+      try { S.calculo = await api('/api/caja-central/fianzas/calculo/' + b.dataset.devolucion); S.error = ''; } catch (e) { S.error = e.message; }
+      pintar(); window.scrollTo(0, 0); const i = $('cj-f-importe'); if (i) i.focus();
+    });
+    const corregir = datos => hacer(async () => { await api('/api/caja-central/correcciones', { ...datos, motivo: S.motivo }); S.motivo = ''; }, 'Corregido y apuntado en el registro.');
+    raiz.querySelectorAll('[data-anular]').forEach(b => b.onclick = () => {
+      if (!String(S.motivo || '').trim()) { S.error = 'Escribe primero el motivo'; pintar(); return; }
+      if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Confirmar'; return; }
+      corregir({ tipo: b.dataset.tipo, id: b.dataset.anular });
+    });
+    raiz.querySelectorAll('[data-forma]').forEach(sel => sel.onchange = () => {
+      if (!sel.value) return;
+      corregir({ tipo: 'forma', id: sel.dataset.forma, metodo: sel.value, operacion: $('cj-op-corr').value });
+    });
+    raiz.querySelectorAll('[data-anular-fianza]').forEach(b => b.onclick = () => {
+      const motivo = raiz.querySelector(`[data-motivo-fianza="${b.dataset.anularFianza}"]`);
+      if (!motivo.value.trim()) { motivo.hidden = false; motivo.focus(); return; }
+      hacer(() => api('/api/caja-central/fianzas/anular', { id: b.dataset.anularFianza, motivo: motivo.value }), 'Solicitud anulada y apuntada en el registro.');
+    });
+  }
   function panelFianzas() {
     return `<h3>Pedir devolución</h3><div class="cj-fila">${campoProyecto('cj-f-numero', S.calculo ? S.calculo.numero : '')}</div><div id="cj-f-res">${resultadoFianza()}</div>
-      <h3>Pendientes</h3>${tabla(['Proyecto', 'Cliente', 'Se devuelve', 'Cómo', 'Pedida por', ''], F.solicitudes.map(s => `<tr><td>${esc(s.numero)}</td><td>${esc(s.cliente)}${s.notas ? `<br><small>${esc(s.notas)}</small>` : ''}</td><td>${eur(s.importe)}</td><td>${esc(s.metodo)}</td><td>${esc(s.por)}</td><td class="n">${s.autorizada
-        ? `${/^TPV/i.test(s.metodo) ? `<input class="cj-op-dev" data-op="${esc(s.id)}" placeholder="Nº operación TPV" autocomplete="off"> ` : ''}<button class="cj-ok" data-devolver="${esc(s.id)}">Devuelta</button>` : F.puede_autorizar ? `<button class="cj-gris" data-autorizar="${esc(s.id)}">Autorizar</button>` : 'Falta autorizar'}</td></tr>`), 'No hay devoluciones pendientes.')}`;
+      <h3>Devoluciones pedidas</h3>${tabla(['Proyecto', 'Cliente', 'Se devuelve', 'Cómo', 'Pedida por', ''], F.solicitudes.map(s => `<tr><td>${esc(s.numero)}</td><td>${esc(s.cliente)}${s.notas ? `<br><small>${esc(s.notas)}</small>` : ''}</td><td>${eur(s.importe)}</td><td>${esc(s.metodo)}</td><td>${esc(s.por)}</td><td class="n">${s.autorizada
+        ? `${/^TPV/i.test(s.metodo) ? `<input class="cj-op-dev" data-op="${esc(s.id)}" placeholder="Nº operación TPV" autocomplete="off"> ` : ''}<button class="cj-ok" data-devolver="${esc(s.id)}">Devuelta</button>` : F.puede_autorizar ? `<button class="cj-gris" data-autorizar="${esc(s.id)}">Autorizar</button>` : 'Falta autorizar'}${D.puede_corregir ? ` <input class="cj-op-dev" data-motivo-fianza="${esc(s.id)}" placeholder="Motivo" hidden> <button type="button" class="cj-gris" data-anular-fianza="${esc(s.id)}">Anular</button>` : ''}</td></tr>`), 'No hay devoluciones pendientes.')}
+      <h3>Todas las fianzas</h3>${listadoFianzas()}`;
   }
   const tabla = (cabeza, filas, vacio) => filas.length ? `<table><thead><tr>${cabeza.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>` : `<p class="cj-vacio">${vacio}</p>`;
 
@@ -308,14 +364,14 @@
       ? `<section class="cj-panel"><h3>Pendientes de facturar</h3>${tabla(['Proyecto', 'Cliente', 'Forma', 'Quién', 'Importe'], sin.map(s => `<tr><td>${esc(s.numero_proyecto)}</td><td>${esc(s.cliente)}</td><td>${esc(s.metodo)}</td><td>${esc(s.usuario)}</td><td class="n">${eur(s.importe)}</td></tr>`), 'No hay cobros pendientes de facturar.')}</section>`
       : S.vista === 'banco' ? panelBanco(D.tpv || [], `TPV ${caja}`, 'tpv')
       : S.vista === 'cierre' ? `<section class="cj-panel">${panelCierre()}</section>`
-      : `<section class="cj-panel">${S.vista === 'entregas' ? panelEntregas() : panelFianzas()}</section>`;
+      : `<section class="cj-panel">${S.vista === 'entregas' ? panelEntregas() : S.vista === 'corregir' ? panelCorregir() : panelFianzas()}</section>`;
     const pestana = (id, t, activa) => `<button type="button" data-caja="${id}" class="${activa ? 'activo' : ''}">${t}</button>`;
     const pestanas = D.cajas.length > 1 || D.ver_transferencias || ((D.historico || D.porRecibir) && D.cajas.length) ? `<div class="cj-cajas">${D.cajas.map(c => pestana(c, 'Caja ' + (c === 'monda' ? 'Monda' : 'Marbella'), !transf && !hist && !recibir && c === S.caja)).join('')}${D.ver_transferencias ? pestana('transferencias', 'Transferencias', transf) : ''}${D.porRecibir && D.cajas.length ? pestana('recibir', 'Por recibir', recibir) : ''}${D.historico ? pestana('historico', 'Histórico', hist) : ''}${D.cajas.length ? `<button type="button" data-pnc class="cj-pnc ${S.pnc ? 'activo' : ''}" aria-pressed="${S.pnc}">PNC</button>` : ''}</div>` : '';
     $('content-body').innerHTML = `<div class="cj ${S.vista === 'cierre' ? 'cj-cerrando' : ''}">
       ${pestanas}
       ${recibir || hist ? seccionEntregas(recibir) : transf ? seccionTransferencias() : `<div class="cj-saldo"><small>${S.pnc ? 'No confirmados · caja' : 'Efectivo en caja'} ${caja}</small><b>${eur(D.saldo)}</b></div>
       <div class="cj-grandes">${grande('cobrar', 'Cobrar')}${grande('entrada', 'Entrada')}${grande('salida', 'Salida')}</div>
-      ${S.pnc ? `<div class="cj-pequenos uno">${peque('cierre', 'Cierre', 'Contar sobres')}</div>` : `<div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'TPV', 'Cobros con tarjeta')}${peque('cierre', 'Cierre', 'Contar sobres')}</div>`}
+      ${S.pnc ? `<div class="cj-pequenos uno">${peque('cierre', 'Cierre', 'Contar sobres')}${D.puede_corregir ? peque('corregir', 'Corregir', 'Anular o cambiar') : ''}</div>` : `<div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'TPV', 'Cobros con tarjeta')}${peque('cierre', 'Cierre', 'Contar sobres')}${D.puede_corregir ? peque('corregir', 'Corregir', 'Anular o cambiar') : ''}</div>`}
       ${ventana ? '' : avisos()}${panel}${S.vista ? '' : sinEntregar()}${hoy()}`}</div>`;
     quitarCapa();
     if (ventana) {
@@ -336,7 +392,7 @@
     try { await fn(); S.aviso = hecho; if (VENTANAS[S.vista]) S.vista = ''; S.proyecto = null; S.calculo = null; S.metodo = ''; }
     catch (e) { S.error = e.message; }
     S.ocupado = false;
-    try { await cargar(); if (S.seccion === 'historico' || S.seccion === 'recibir' || !D.cajas.length) await cargarHistorico(); if (S.vista === 'cierre') await cargarSobres(C && C.desde, C && C.hasta); } catch (e) { S.error = S.error || e.message; }
+    try { await cargar(); if (S.seccion === 'historico' || S.seccion === 'recibir' || !D.cajas.length) await cargarHistorico(); if (S.vista === 'cierre') await cargarSobres(C && C.desde, C && C.hasta); if (S.vista === 'fianzas') await cargarFianzas(); if (S.vista === 'corregir') await cargarCorrecciones(); } catch (e) { S.error = S.error || e.message; }
     if (aqui()) pintar();
   }
 
@@ -407,6 +463,7 @@
       clearTimeout(S.reloj); S.busqueda++;
       ir({ vista: b.dataset.vista, proyecto: null, calculo: null, metodo: '', buscando: false });
       const primero = document.querySelector('#cj-capa input'); if (primero) primero.focus();
+      if (S.vista === 'fianzas' || S.vista === 'corregir') { S.motivo = ''; (S.vista === 'fianzas' ? cargarFianzas() : cargarCorrecciones()).catch(e => { S.error = e.message; }).then(() => { if (aqui()) pintar(); }); }
       if (S.vista === 'cierre') { C = null; pintar(); cargarSobres().catch(e => { S.error = e.message; }).then(() => { if (aqui() && S.vista === 'cierre') pintar(); }); }
     });
     if (capa) {
@@ -441,6 +498,7 @@
       try { await cargar(); S.error = ''; } catch (e) { S.error = e.message; S.pnc = !S.pnc; }
       pintar();
     };
+    enlazarListados(raiz);
     raiz.querySelectorAll('[data-reimprimir]').forEach(b => b.onclick = () => imprimir(H.entregas[b.dataset.reimprimir]));
     raiz.querySelectorAll('[data-verificar]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/verificar', { id: Number(b.dataset.verificar) }); }, 'Entrega verificada.'));
     raiz.querySelectorAll('[data-confirmar]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/confirmar', { id: Number(b.dataset.confirmar) }); }, 'Total confirmado. Ya está en el histórico.'));
