@@ -14,6 +14,7 @@ function falso(tablas) {
     const q = {
       select: () => q, order: () => q, range: () => q, gte: () => q,
       eq(c, v) { st.f.push(r => String(r[c] ?? false) === String(v)); return q; },
+      in(c, v) { st.f.push(r => v.map(String).includes(String(r[c]))); return q; },
       delete() { st.borrar = true; return q; },
       update(c) { st.cambio = c; return q; },
       is(c, v) { st.f.push(r => (r[c] ?? null) === v); return q; },
@@ -179,4 +180,23 @@ test('transferencia: factura y fianza separadas, solo las ven Sergio y María', 
   const { transferencias } = await caja.estado(sergio);
   assert.deepEqual([transferencias[0].cobro, transferencias[0].fianza, transferencias[0].total], [10, 100, 110]);
   assert.equal((await caja.estado(leo)).transferencias, null);
+});
+
+test('cierre por sobres: devoluciones en negativo, sin factura aparte, retirada y diferencia', async () => {
+  const { db, caja } = montar();
+  const reg = (pago, factura, importe) => ({ pago_id: pago, split_idx: 1, factura_id: String(factura), importe, numero: String(factura), metodo_pago: 'efectivo-monda', es_abrebotellas: false, fecha_pago_raw: '28/12/2026 10:00' });
+  db.tablas.caja_registros = [reg(1, 10, 351.03), reg(2, 11, -20)];
+  db.tablas.facturas = [{ factura_id: 10, proyecto_id: 3285, numero: 262000, importe_con_iva: 351.03 }, { factura_id: 11, proyecto_id: 9, numero: 262001, importe_con_iva: -20 }];
+  db.tablas.caja_cobros_sin_factura = [{ id: 7, proyecto_id: 3285, numero_proyecto: '2915', importe: 50, caja: 'monda', metodo: 'efectivo-monda', ts: '2026-12-28T10:00:00Z', facturado_en: null }];
+  const d = await caja.sobres(leo, { caja: 'monda', desde: '2026-12-01' });
+  assert.equal(d.filas.length, 3);
+  const claves = d.filas.filter(f => !f.sin_factura).flatMap(f => f.pagos);
+  const datos = { caja: 'monda', desde: '2026-12-01', claves, entrega: 'Leo' };
+  await assert.rejects(caja.cerrarSobres(leo, { ...datos, contados: {} }), /Faltan por contar/);
+  const { documento } = await caja.cerrarSobres(leo, { ...datos, contados: { P3285: 350 } });
+  assert.deepEqual([documento.total, documento.contado, documento.diferencia], [331.03, 330, -1.03]);
+  assert.deepEqual(db.tablas.caja_retiradas.map(r => r.importe), [331.03, 1.03]);
+  const despues = await caja.sobres(leo, { caja: 'monda', desde: '2026-12-01' });
+  assert.deepEqual(despues.filas.map(f => f.sin_factura), [true]);
+  await assert.rejects(caja.sobres(leo, { caja: 'marbella' }), /permiso/);
 });

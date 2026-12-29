@@ -2,7 +2,7 @@
 // Cobrar, entrada y salida en ventana encima; el resto en la propia pantalla.
 (() => {
   const S = { caja: '', vista: '', buscando: false, busqueda: 0, reloj: 0, proyecto: null, calculo: null, metodo: '', aviso: '', error: '', ocupado: false };
-  let D = null, E = null, F = null;
+  let D = null, E = null, F = null, C = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const eur = v => (Number(v) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }) + '\u00a0€';
   const leer = t => { let s = String(t || '').replace(/[€\s]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); return Number(s) || 0; };
@@ -43,6 +43,7 @@
     sinfactura: ico('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v4M12 18h.01"/>'),
     banco: ico('<path d="M3 9l9-5 9 5M5 10v7M10 10v7M14 10v7M19 10v7M3 20h18"/>'),
     efectivo: ico('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>'),
+    cierre: ico('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m3 8 9 7 9-7"/>'),
     lupa: ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),
     ok: ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
     x: ico('<path d="M6 6l12 12M18 6 6 18"/>')
@@ -133,6 +134,77 @@
     a.click();
   }
 
+  // ── Cierre por sobres ──
+  const coma = v => v === undefined || v === null || v === '' ? '' : Number(v).toFixed(2).replace('.', ',');
+  async function cargarSobres(desde, hasta) {
+    const q = new URLSearchParams({ caja: S.caja });
+    if (desde) q.set('desde', desde);
+    if (hasta) q.set('hasta', hasta);
+    C = await api('/api/caja-central/sobres?' + q);
+  }
+  function panelCierre() {
+    if (!C) return '<p class="cj-vacio">Cargando…</p>';
+    const fila = f => `<tr data-fila="${esc(f.clave)}"><td><b>${esc(f.numero || '—')}</b></td><td>${esc(f.cliente)}${f.sin_factura ? '<small>Sin factura: queda para el siguiente cierre</small>' : f.cobrado < 0 ? '<small>Devolución en efectivo</small>' : ''}</td>
+      <td class="r">${f.valor === null ? '—' : eur(f.valor)}</td><td class="r">${eur(f.facturado)}</td><td class="r ${f.cobrado < 0 ? 'menos' : ''}">${eur(f.cobrado)}</td>
+      <td class="r">${f.sin_factura || f.cobrado <= 0 ? '—' : `<input class="cj-sobre" inputmode="decimal" autocomplete="off" data-sobre="${esc(f.clave)}" value="${coma(C.contados[f.clave])}">`}</td><td class="r" data-dif>—</td></tr>`;
+    return `<div class="cj-fila"><label class="cj-dato cj-fecha"><small>Desde</small><input type="date" id="cj-desde" value="${C.desde}"></label><label class="cj-dato cj-fecha"><small>Hasta</small><input type="date" id="cj-hasta" value="${C.hasta}"></label></div>
+      <div class="cj-resumen"><div><small>Debería haber</small><b id="cj-debe"></b></div><div><small>Contado en sobres</small><b id="cj-contado"></b></div><div><small>Diferencia</small><b id="cj-difer"></b></div><div><small>Sobres por contar</small><b id="cj-quedan"></b></div></div>
+      ${tabla(['Proyecto', 'Cliente', 'Valor total', 'Facturado', 'Cobrado efectivo', 'En el sobre', 'Diferencia'], C.filas.map(fila), 'No hay efectivo pendiente de entregar en esas fechas.')}
+      ${C.filas.some(f => !f.sin_factura) ? `<div class="cj-fila fin cj-pie"><label class="cj-dato"><small>Quién entrega</small><input id="cj-entrega-quien" autocomplete="off"></label><button type="button" class="cj-gris" data-guardar-sobres>Guardar y seguir luego</button><button type="button" class="cj-ok" data-cerrar-sobres>Cerrar caja e imprimir</button></div>` : ''}
+      ${C.anteriores.length ? `<h3>Cierres hechos</h3>${tabla(['Fecha', 'Periodo', 'Entregado', ''], C.anteriores.map((c, i) => `<tr><td>${fecha(c.fecha)}</td><td>${fecha(c.desde)} a ${fecha(c.hasta)}</td><td>${eur(c.total)}</td><td class="n"><button type="button" class="cj-gris" data-reimprimir="${i}">Imprimir</button></td></tr>`), '')}` : ''}`;
+  }
+  const contados = () => Object.fromEntries([...document.querySelectorAll('[data-sobre]')].filter(i => i.value.trim()).map(i => [i.dataset.sobre, leer(i.value)]));
+  function sumarSobres() {
+    if (!$('cj-debe')) return;
+    let debe = 0, contado = 0, difer = 0, quedan = 0;
+    C.filas.filter(f => !f.sin_factura).forEach(f => {
+      const tr = document.querySelector(`[data-fila="${f.clave}"]`), i = tr.querySelector('[data-sobre]'), celda = tr.querySelector('[data-dif]');
+      debe += f.cobrado;
+      if (!i) { contado += f.cobrado; return; }
+      if (!i.value.trim()) { quedan++; celda.textContent = '—'; celda.className = 'r'; return; }
+      const d = Math.round((leer(i.value) - f.cobrado) * 100) / 100;
+      contado += leer(i.value); difer += d;
+      celda.textContent = (d > 0 ? '+' : '') + eur(d); celda.className = 'r ' + (d < 0 ? 'menos' : d > 0 ? 'mas' : '');
+    });
+    $('cj-debe').textContent = eur(debe);
+    $('cj-contado').textContent = eur(contado);
+    $('cj-difer').textContent = (difer > 0.004 ? '+' : '') + eur(difer);
+    $('cj-difer').className = difer < -0.004 ? 'menos' : difer > 0.004 ? 'mas' : '';
+    $('cj-quedan').textContent = quedan;
+  }
+  // El documento que se firma: solo lo facturado, el total y las tres firmas
+  function imprimir(doc) {
+    const firma = (t, n) => `<div><div class="linea"></div><b>${t}</b>${esc(n)}<span>Fecha: ___/___/______</span></div>`;
+    const html = `<!doctype html><meta charset="utf-8"><title>Entrega de efectivo</title><style>@page{margin:14mm}body{font-family:Arial,sans-serif;color:#222;margin:0;font-size:13px}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #222;padding-bottom:12px}header .m{font-family:Georgia,serif;font-size:28px;letter-spacing:5px}header div:last-child{text-align:right}table{width:100%;border-collapse:collapse;margin-top:22px}th{background:#eee;text-align:left}th,td{padding:9px;border-bottom:1px solid #ddd}.r{text-align:right}.total td{font-weight:700;font-size:17px;border:0}tr{break-inside:avoid}.firmas{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:70px;text-align:center;break-inside:avoid}.linea{height:80px;border-bottom:1.5px solid #222}.firmas b{display:block;margin-top:8px}.firmas span{display:block;margin-top:6px;color:#666}</style>
+      <header><div><div class="m">ORUM</div>Rent &amp; Events</div><div><b style="font-size:17px">Entrega de efectivo · Caja ${doc.caja === 'monda' ? 'Monda' : 'Marbella'}</b><br>Del ${fecha(doc.desde)} al ${fecha(doc.hasta)}</div></header>
+      <table><thead><tr><th>Proyecto</th><th>Factura</th><th>Cliente</th><th class="r">Importe facturado</th></tr></thead><tbody>${doc.lineas.map(l => `<tr><td>${esc(l.numero)}</td><td>${esc(l.facturas)}</td><td>${esc(l.cliente)}</td><td class="r">${eur(l.importe)}</td></tr>`).join('')}<tr class="total"><td colspan="3">TOTAL</td><td class="r">${eur(doc.total)}</td></tr></tbody></table>
+      <div class="firmas">${firma('Entrega', doc.entrega || 'Nombre:')}${firma('Intermediario', 'Sergio Rosillo')}${firma('Recibe', 'Ana')}</div>`;
+    const marco = document.createElement('iframe');
+    marco.style.cssText = 'position:fixed;width:0;height:0;border:0';
+    marco.onload = () => { marco.contentWindow.focus(); marco.contentWindow.print(); setTimeout(() => marco.remove(), 60000); };
+    marco.srcdoc = html;
+    document.body.appendChild(marco);
+  }
+  function enlazarCierre(raiz) {
+    const otraFecha = async () => {
+      try { await cargarSobres($('cj-desde').value, $('cj-hasta').value); S.error = ''; } catch (e) { S.error = e.message; }
+      if (aqui() && S.vista === 'cierre') pintar();
+    };
+    if ($('cj-desde')) $('cj-desde').onchange = $('cj-hasta').onchange = otraFecha;
+    const cerrar = raiz.querySelector('[data-cerrar-sobres]');
+    raiz.querySelectorAll('[data-sobre]').forEach(i => i.oninput = () => { C.contados = contados(); sumarSobres(); if (cerrar) { delete cerrar.dataset.seguro; cerrar.textContent = 'Cerrar caja e imprimir'; } });
+    sumarSobres();
+    const guardar = raiz.querySelector('[data-guardar-sobres]');
+    if (guardar) guardar.onclick = () => { const datos = { caja: S.caja, contados: contados() }; hacer(() => api('/api/caja-central/sobres', datos), 'Guardado. Puedes seguir luego.'); };
+    if (cerrar) cerrar.onclick = () => {
+      const lineas = C.filas.filter(f => !f.sin_factura), total = lineas.reduce((t, f) => t + f.cobrado, 0);
+      if (cerrar.dataset.seguro !== '1') { cerrar.dataset.seguro = '1'; cerrar.textContent = `Confirmar entrega de ${eur(total)}`; return; }
+      const datos = { caja: S.caja, desde: C.desde, hasta: C.hasta, contados: contados(), claves: lineas.flatMap(f => f.pagos), entrega: $('cj-entrega-quien').value };
+      hacer(async () => imprimir((await api('/api/caja-central/sobres/cerrar', datos)).documento), 'Caja cerrada.');
+    };
+    raiz.querySelectorAll('[data-reimprimir]').forEach(b => b.onclick = () => imprimir(C.anteriores[b.dataset.reimprimir]));
+  }
+
   // Lo de hoy: efectivo y, además, lo cobrado o devuelto por TPV y transferencia
   function hoy() {
     const dia = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
@@ -158,12 +230,13 @@
     const panel = !S.vista || ventana ? '' : S.vista === 'sinfactura'
       ? `<section class="cj-panel"><h3>Pendientes de facturar</h3>${tabla(['Proyecto', 'Cliente', 'Forma', 'Quién', 'Importe'], sin.map(s => `<tr><td>${esc(s.numero_proyecto)}</td><td>${esc(s.cliente)}</td><td>${esc(s.metodo)}</td><td>${esc(s.usuario)}</td><td class="n">${eur(s.importe)}</td></tr>`), 'No hay cobros pendientes de facturar.')}</section>`
       : S.vista === 'banco' ? panelBanco(D.tpv || [], `TPV ${caja}`, 'tpv') + (D.transferencias ? panelBanco(D.transferencias, 'Transferencias', 'transferencia') : '')
+      : S.vista === 'cierre' ? `<section class="cj-panel">${panelCierre()}</section>`
       : `<section class="cj-panel">${S.vista === 'entregas' ? panelEntregas() : panelFianzas()}</section>`;
-    $('content-body').innerHTML = `<div class="cj">
+    $('content-body').innerHTML = `<div class="cj ${S.vista === 'cierre' ? 'cj-cerrando' : ''}">
       ${D.cajas.length > 1 ? `<div class="cj-cajas">${D.cajas.map(c => `<button type="button" data-caja="${c}" class="${c === S.caja ? 'activo' : ''}">Caja ${c === 'monda' ? 'Monda' : 'Marbella'}</button>`).join('')}</div>` : ''}
       <div class="cj-saldo"><small>Efectivo en caja ${caja}</small><b>${eur(D.saldo)}</b></div>
       <div class="cj-grandes">${grande('cobrar', 'Cobrar')}${grande('entrada', 'Entrada')}${grande('salida', 'Salida')}</div>
-      <div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'Banco', 'TPV y transferencias')}</div>
+      <div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'Banco', 'TPV y transferencias')}${peque('cierre', 'Cierre', 'Contar sobres')}</div>
       ${ventana ? '' : avisos()}${panel}${hoy()}</div>`;
     quitarCapa();
     if (ventana) {
@@ -184,7 +257,7 @@
     try { await fn(); S.aviso = hecho; if (VENTANAS[S.vista]) S.vista = ''; S.proyecto = null; S.calculo = null; S.metodo = ''; }
     catch (e) { S.error = e.message; }
     S.ocupado = false;
-    try { await cargar(); } catch (e) { S.error = S.error || e.message; }
+    try { await cargar(); if (S.vista === 'cierre') await cargarSobres(C && C.desde, C && C.hasta); } catch (e) { S.error = S.error || e.message; }
     if (aqui()) pintar();
   }
 
@@ -255,12 +328,14 @@
       clearTimeout(S.reloj); S.busqueda++;
       ir({ vista: b.dataset.vista, proyecto: null, calculo: null, metodo: '', buscando: false });
       const primero = document.querySelector('#cj-capa input'); if (primero) primero.focus();
+      if (S.vista === 'cierre') { C = null; pintar(); cargarSobres().catch(e => { S.error = e.message; }).then(() => { if (aqui() && S.vista === 'cierre') pintar(); }); }
     });
     if (capa) {
       capa.querySelector('[data-x]').onclick = () => { if (!S.ocupado) cerrarVentana(); };
       if ($('cj-numero')) enlazarCobro(capa);
     }
-    raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => { S.caja = b.dataset.caja; S.metodo = ''; await cargar(); ir({}); });
+    raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => { S.caja = b.dataset.caja; S.metodo = ''; await cargar(); if (S.vista === 'cierre') await cargarSobres(); ir({}); });
+    if (S.vista === 'cierre' && C) enlazarCierre(raiz);
     const nueva = $('cj-entrega');
     if (nueva) nueva.onsubmit = e => {
       e.preventDefault();

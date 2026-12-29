@@ -63,3 +63,16 @@ alter table caja_tpv enable row level security;
 -- Las transferencias no tienen caja ni número de operación (por si la tabla ya estaba creada).
 alter table caja_tpv alter column caja drop not null;
 alter table caja_tpv alter column num_operacion set default '';
+
+-- Cierre por sobres: lo contado, lo entregado y el documento firmado de cada cierre.
+create table if not exists caja_sobres (
+  id        bigint generated always as identity primary key,
+  ts        timestamptz not null default now(),
+  caja      text not null check (caja in ('marbella', 'monda')),
+  estado    text not null check (estado in ('borrador', 'cerrado')),
+  usuario   text,
+  contados  jsonb not null default '{}',
+  claves    jsonb not null default '[]',
+  documento jsonb
+);
+alter table caja_sobres enable row level security;
