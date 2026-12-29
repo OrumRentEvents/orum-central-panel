@@ -1,7 +1,7 @@
 // Caja dentro de ORUM Central (diseño de tres botones grandes, 29 dic 2026).
 // Cobrar, entrada y salida en ventana encima; el resto en la propia pantalla.
 (() => {
-  const S = { caja: '', vista: '', buscando: false, busqueda: 0, reloj: 0, proyecto: null, calculo: null, metodo: '', aviso: '', error: '', ocupado: false };
+  const S = { pnc: false, caja: '', vista: '', buscando: false, busqueda: 0, reloj: 0, proyecto: null, calculo: null, metodo: '', aviso: '', error: '', ocupado: false };
   let D = null, E = null, F = null, C = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const eur = v => (Number(v) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }) + '\u00a0€';
@@ -18,11 +18,13 @@
   // Lo último que se vio de cada caja se enseña al momento y se actualiza por detrás
   const guardado = {};
   let T = null, pedido = 0;
-  async function leerCaja(caja) {
-    const d = await api('/api/caja-central/estado' + (caja ? '?caja=' + caja : ''));
+  const llave = (caja, pnc) => caja + (pnc ? '-pnc' : '');
+  async function leerCaja(caja, pnc = S.pnc) {
+    const q = new URLSearchParams({ ...(caja ? { caja } : {}), ...(pnc ? { pnc: '1' } : {}) }).toString();
+    const d = await api('/api/caja-central/estado' + (q ? '?' + q : ''));
     // Quien no tiene caja (Contabilidad) no tiene compras ni fianzas
-    const [e, f] = d.cajas.length ? await Promise.all([api('/api/caja-central/entregas'), api('/api/caja-central/fianzas')]) : [{ abiertas: [], libres: [] }, { solicitudes: [] }];
-    return (guardado[d.caja] = { D: d, E: e, F: f });
+    const [e, f] = d.cajas.length && !pnc ? await Promise.all([api('/api/caja-central/entregas'), api('/api/caja-central/fianzas')]) : [{ abiertas: [], libres: [] }, { solicitudes: [] }];
+    return (guardado[llave(d.caja, pnc)] = { D: d, E: e, F: f });
   }
   async function cargar() {
     const turno = ++pedido, datos = await leerCaja(S.caja);
@@ -37,7 +39,7 @@
     try { await cargar(); S.error = ''; } catch (e) { S.error = e.message; }
     repintar();
     const otra = D.cajas.find(c => c !== D.caja);
-    if (otra && !guardado[otra]) leerCaja(otra).catch(() => {});
+    if (otra && !guardado[llave(otra, S.pnc)]) leerCaja(otra).catch(() => {});
   }
   async function abrir() {
     const body = $('content-body');
@@ -46,6 +48,7 @@
     if ($('last-update-text')) $('last-update-text').textContent = '';
     quitarCapa();
     Object.assign(S, { seccion: '', vista: '', proyecto: null, calculo: null, aviso: '', error: '' });
+    S.pnc = false;
     if (guardado[S.caja] && guardado[S.caja].D.cajas.length) {
       ({ D, E, F } = guardado[S.caja]);
       pintar();
@@ -86,6 +89,7 @@
   function izquierdaCobrar() {
     const p = S.proyecto;
     if (!p) return `<p class="cj-vacio">${S.buscando ? 'Buscando…' : 'Escribe el número y aparece solo.'}</p>`;
+    if (S.pnc && p.tipo !== 'pnc') return `<p class="cj-vacio">El proyecto ${esc(p.numero)} no es PNC. Quita el selector PNC para cobrarlo.</p>`;
     const fianza = ['0', '3'].includes(p.fianza.estado);
     const nota = p.tipo === 'pnc' ? 'No confirmado.' : p.tipo === 'sin_factura'
       ? (p.ya_cobrado_sin_factura ? `Ya se cobraron ${eur(p.ya_cobrado_sin_factura)} y está pendiente de factura.` : 'Aún no tiene factura: queda pendiente de facturar.')
@@ -181,7 +185,7 @@
   // ── Cierre por sobres ──
   const coma = v => v === undefined || v === null || v === '' ? '' : Number(v).toFixed(2).replace('.', ',');
   async function cargarSobres(desde, hasta) {
-    const q = new URLSearchParams({ caja: S.caja });
+    const q = new URLSearchParams({ caja: S.caja, ...(S.pnc ? { pnc: '1' } : {}) });
     if (desde) q.set('desde', desde);
     if (hasta) q.set('hasta', hasta);
     C = await api('/api/caja-central/sobres?' + q);
@@ -189,11 +193,11 @@
   function panelCierre() {
     if (!C) return '<p class="cj-vacio">Cargando…</p>';
     const fila = f => `<tr data-fila="${esc(f.clave)}"><td><b>${esc(f.numero || '—')}</b></td><td>${esc(f.cliente)}${f.sin_factura ? '<small>Sin factura: queda para el siguiente cierre</small>' : f.cobrado < 0 ? '<small>Devolución en efectivo</small>' : ''}</td>
-      <td class="r">${f.valor === null ? '—' : eur(f.valor)}</td><td class="r">${eur(f.facturado)}</td><td class="r ${f.cobrado < 0 ? 'menos' : ''}">${eur(f.cobrado)}</td>
+      <td class="r">${f.valor === null ? '—' : eur(f.valor)}</td>${S.pnc ? '' : `<td class="r">${eur(f.facturado)}</td>`}<td class="r ${f.cobrado < 0 ? 'menos' : ''}">${eur(f.cobrado)}</td>
       <td class="r">${f.sin_factura || f.cobrado <= 0 ? '—' : `<input class="cj-sobre" inputmode="decimal" autocomplete="off" data-sobre="${esc(f.clave)}" value="${coma(C.contados[f.clave])}">`}</td><td class="r" data-dif>—</td></tr>`;
     return `<div class="cj-fila"><label class="cj-dato cj-fecha"><small>Desde</small><input type="date" id="cj-desde" value="${C.desde}"></label><label class="cj-dato cj-fecha"><small>Hasta</small><input type="date" id="cj-hasta" value="${C.hasta}"></label></div>
       <div class="cj-resumen"><div><small>Debería haber</small><b id="cj-debe"></b></div><div><small>Contado en sobres</small><b id="cj-contado"></b></div><div><small>Diferencia</small><b id="cj-difer"></b></div><div><small>Sobres por contar</small><b id="cj-quedan"></b></div></div>
-      ${tabla(['Proyecto', 'Cliente', 'Valor total', 'Facturado', 'Cobrado efectivo', 'En el sobre', 'Diferencia'], C.filas.map(fila), 'No hay efectivo pendiente de entregar en esas fechas.')}
+      ${tabla(['Proyecto', 'Cliente', 'Valor total', ...(S.pnc ? ['Cobrado'] : ['Facturado', 'Cobrado efectivo']), 'En el sobre', 'Diferencia'], C.filas.map(fila), 'No hay efectivo pendiente de entregar en esas fechas.')}
       ${C.filas.some(f => !f.sin_factura) ? `<div class="cj-fila fin cj-pie"><label class="cj-dato"><small>Quién entrega</small><input id="cj-entrega-quien" autocomplete="off"></label><button type="button" class="cj-gris" data-guardar-sobres>Guardar y seguir luego</button><button type="button" class="cj-ok" data-cerrar-sobres>Cerrar caja e imprimir</button></div>` : ''}
       `;
   }
@@ -211,7 +215,7 @@
     const lista = H.entregas.map((c, i) => ({ c, i })).filter(x => porRecibir ? !x.c.confirmado : x.c.confirmado);
     const cuando = m => `${esc(m.por)} · ${fecha(m.dia)}${m.hora ? ' · ' + m.hora : ''}`;
     const marca = (m, texto) => m ? `<span class="mas">${texto}</span><small>${cuando(m)}</small>` : '';
-    const nombreCaja = c => c.caja === 'monda' ? 'Monda' : 'Marbella';
+    const nombreCaja = c => (c.caja === 'monda' ? 'Monda' : 'Marbella') + (c.pnc ? ' · PNC' : '');
     const hechas = c => c.lineas.filter(l => l.recibido).length;
     const sobra = c => c.diferencia ? `${c.diferencia > 0 ? 'Sobró' : 'Faltó'} ${eur(Math.abs(c.diferencia))}` : '';
     if (porRecibir) {
@@ -219,7 +223,7 @@
       return `<div class="cj-saldo"><small>Por recibir</small><b>${eur(falta)}</b></div>${avisos()}${lista.length ? lista.map(({ c, i }) => `<section class="cj-panel">
         <div class="cj-cabe"><div><h3>Caja ${nombreCaja(c)} · ${fecha(c.fecha)}</h3><small>${esc([`Entrega ${c.entrega || c.cerrado_por}`, `total ${eur(c.total)}`, sobra(c), `${hechas(c)} de ${c.lineas.length} con OK`].filter(Boolean).join(' · '))}</small></div>
           <div class="cj-acciones">${marca(c.verificado, 'Verificado')}${H.verifica && !c.verificado ? `<button type="button" class="cj-ok" data-verificar="${c.id}">Verificado</button>` : ''}</div></div>
-        ${tabla(['Proyecto', 'Factura', 'Cliente', 'Importe', 'Ana'], c.lineas.map((l, n) => `<tr><td><b>${esc(l.numero)}</b></td><td>${esc(l.facturas)}</td><td>${esc(l.cliente)}</td><td>${eur(l.importe)}</td><td class="n">${l.recibido ? marca(l.recibido, '✓ OK') : H.recibe ? `<button type="button" class="cj-ok" data-recibir="${c.id}" data-linea="${n}">OK</button>` : 'Pendiente'}</td></tr>`).concat(`<tr class="cj-total"><td colspan="3">Total de la entrega</td><td>${eur(c.total)}</td><td class="n">Con OK: ${eur(c.lineas.reduce((t, l) => t + (l.recibido ? l.importe : 0), 0))}</td></tr>`), '')}${H.recibe ? `<div class="cj-fila fin cj-pie"><button type="button" class="cj-ok" data-confirmar="${c.id}" ${hechas(c) < c.lineas.length ? 'disabled' : ''}>Confirmar total ${eur(c.total)}</button></div>` : hechas(c) === c.lineas.length ? '<p class="cj-vacio">Falta que Ana confirme el total.</p>' : ''}</section>`).join('') : '<section class="cj-panel"><p class="cj-vacio">No hay nada por recibir.</p></section>'}`;
+        ${tabla(['Proyecto', 'Factura', 'Cliente', 'Importe', 'Ana'], c.lineas.map((l, n) => `<tr><td><b>${esc(l.numero)}</b></td><td>${esc(l.facturas) || '—'}</td><td>${esc(l.cliente)}</td><td>${eur(l.importe)}</td><td class="n">${l.recibido ? marca(l.recibido, '✓ OK') : H.recibe ? `<button type="button" class="cj-ok" data-recibir="${c.id}" data-linea="${n}">OK</button>` : 'Pendiente'}</td></tr>`).concat(`<tr class="cj-total"><td colspan="3">Total de la entrega</td><td>${eur(c.total)}</td><td class="n">Con OK: ${eur(c.lineas.reduce((t, l) => t + (l.recibido ? l.importe : 0), 0))}</td></tr>`), '')}${H.recibe ? `<div class="cj-fila fin cj-pie"><button type="button" class="cj-ok" data-confirmar="${c.id}" ${hechas(c) < c.lineas.length ? 'disabled' : ''}>Confirmar total ${eur(c.total)}</button></div>` : hechas(c) === c.lineas.length ? '<p class="cj-vacio">Falta que Ana confirme el total.</p>' : ''}</section>`).join('') : '<section class="cj-panel"><p class="cj-vacio">No hay nada por recibir.</p></section>'}`;
     }
     const filas = lista.map(({ c, i }) => `<tr><td>${fecha(c.fecha)}</td><td>${nombreCaja(c)}<small>${esc(c.entrega || c.cerrado_por)}</small></td><td><details><summary>${c.lineas.length} ${c.lineas.length === 1 ? 'proyecto' : 'proyectos'}</summary>${c.lineas.map(l => `<small>${esc(l.numero)} · ${esc(l.cliente)} · ${eur(l.importe)}${l.recibido ? ` · ✓ ${cuando(l.recibido)}` : ''}</small>`).join('')}</details></td><td class="n"><b>${eur(c.total)}</b><small>${sobra(c)}</small></td>
       <td>${marca(c.confirmado, 'Recibido')}</td><td class="n"><button type="button" class="cj-gris" data-reimprimir="${i}">Imprimir</button></td></tr>`);
@@ -248,8 +252,8 @@
   function imprimir(doc) {
     const firma = (t, n) => `<div><div class="linea"></div><b>${t}</b>${esc(n)}<span>Fecha: ___/___/______</span></div>`;
     const html = `<!doctype html><meta charset="utf-8"><title>Entrega de efectivo</title><style>@page{margin:14mm}body{font-family:Arial,sans-serif;color:#222;margin:0;font-size:13px}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #222;padding-bottom:12px}header .m{font-family:Georgia,serif;font-size:28px;letter-spacing:5px}header div:last-child{text-align:right}table{width:100%;border-collapse:collapse;margin-top:22px}th{background:#eee;text-align:left}th,td{padding:9px;border-bottom:1px solid #ddd}.r{text-align:right}.total td{font-weight:700;font-size:17px;border:0}tr{break-inside:avoid}.firmas{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:70px;text-align:center;break-inside:avoid}.linea{height:80px;border-bottom:1.5px solid #222}.firmas b{display:block;margin-top:8px}.firmas span{display:block;margin-top:6px;color:#666}</style>
-      <header><div><div class="m">ORUM</div>Rent &amp; Events</div><div><b style="font-size:17px">Entrega de efectivo · Caja ${doc.caja === 'monda' ? 'Monda' : 'Marbella'}</b><br>Del ${fecha(doc.desde)} al ${fecha(doc.hasta)}</div></header>
-      <table><thead><tr><th>Proyecto</th><th>Factura</th><th>Cliente</th><th class="r">Importe facturado</th></tr></thead><tbody>${doc.lineas.map(l => `<tr><td>${esc(l.numero)}</td><td>${esc(l.facturas)}</td><td>${esc(l.cliente)}</td><td class="r">${eur(l.importe)}</td></tr>`).join('')}<tr class="total"><td colspan="3">TOTAL</td><td class="r">${eur(doc.total)}</td></tr></tbody></table>
+      <header><div><div class="m">ORUM</div>Rent &amp; Events</div><div><b style="font-size:17px">Entrega de efectivo · Caja ${doc.caja === 'monda' ? 'Monda' : 'Marbella'}${doc.pnc ? ' · No confirmados' : ''}</b><br>Del ${fecha(doc.desde)} al ${fecha(doc.hasta)}</div></header>
+      <table><thead><tr><th>Proyecto</th>${doc.pnc ? '' : '<th>Factura</th>'}<th>Cliente</th><th class="r">${doc.pnc ? 'Importe cobrado' : 'Importe facturado'}</th></tr></thead><tbody>${doc.lineas.map(l => `<tr><td>${esc(l.numero)}</td>${doc.pnc ? '' : `<td>${esc(l.facturas)}</td>`}<td>${esc(l.cliente)}</td><td class="r">${eur(l.importe)}</td></tr>`).join('')}<tr class="total"><td colspan="${doc.pnc ? 2 : 3}">TOTAL</td><td class="r">${eur(doc.total)}</td></tr></tbody></table>
       <div class="firmas">${firma('Entrega', doc.entrega || 'Nombre:')}${firma('Intermediario', 'Sergio Rosillo')}${firma('Recibe', 'Ana')}</div>`;
     const marco = document.createElement('iframe');
     marco.style.cssText = 'position:fixed;width:0;height:0;border:0';
@@ -267,11 +271,11 @@
     raiz.querySelectorAll('[data-sobre]').forEach(i => i.oninput = () => { C.contados = contados(); sumarSobres(); if (cerrar) { delete cerrar.dataset.seguro; cerrar.textContent = 'Cerrar caja e imprimir'; } });
     sumarSobres();
     const guardar = raiz.querySelector('[data-guardar-sobres]');
-    if (guardar) guardar.onclick = () => { const datos = { caja: S.caja, contados: contados() }; hacer(() => api('/api/caja-central/sobres', datos), 'Guardado. Puedes seguir luego.'); };
+    if (guardar) guardar.onclick = () => { const datos = { caja: S.caja, pnc: S.pnc, contados: contados() }; hacer(() => api('/api/caja-central/sobres', datos), 'Guardado. Puedes seguir luego.'); };
     if (cerrar) cerrar.onclick = () => {
       const lineas = C.filas.filter(f => !f.sin_factura), total = lineas.reduce((t, f) => t + f.cobrado, 0);
       if (cerrar.dataset.seguro !== '1') { cerrar.dataset.seguro = '1'; cerrar.textContent = `Confirmar entrega de ${eur(total)}`; return; }
-      const datos = { caja: S.caja, desde: C.desde, hasta: C.hasta, contados: contados(), claves: lineas.flatMap(f => f.pagos), entrega: $('cj-entrega-quien').value };
+      const datos = { caja: S.caja, pnc: S.pnc, desde: C.desde, hasta: C.hasta, contados: contados(), claves: lineas.flatMap(f => f.pagos), entrega: $('cj-entrega-quien').value };
       hacer(async () => imprimir((await api('/api/caja-central/sobres/cerrar', datos)).documento), 'Caja cerrada.');
     };
       }
@@ -306,12 +310,12 @@
       : S.vista === 'cierre' ? `<section class="cj-panel">${panelCierre()}</section>`
       : `<section class="cj-panel">${S.vista === 'entregas' ? panelEntregas() : panelFianzas()}</section>`;
     const pestana = (id, t, activa) => `<button type="button" data-caja="${id}" class="${activa ? 'activo' : ''}">${t}</button>`;
-    const pestanas = D.cajas.length > 1 || D.ver_transferencias || ((D.historico || D.porRecibir) && D.cajas.length) ? `<div class="cj-cajas">${D.cajas.map(c => pestana(c, 'Caja ' + (c === 'monda' ? 'Monda' : 'Marbella'), !transf && !hist && !recibir && c === S.caja)).join('')}${D.ver_transferencias ? pestana('transferencias', 'Transferencias', transf) : ''}${D.porRecibir && D.cajas.length ? pestana('recibir', 'Por recibir', recibir) : ''}${D.historico ? pestana('historico', 'Histórico', hist) : ''}</div>` : '';
+    const pestanas = D.cajas.length > 1 || D.ver_transferencias || ((D.historico || D.porRecibir) && D.cajas.length) ? `<div class="cj-cajas">${D.cajas.map(c => pestana(c, 'Caja ' + (c === 'monda' ? 'Monda' : 'Marbella'), !transf && !hist && !recibir && c === S.caja)).join('')}${D.ver_transferencias ? pestana('transferencias', 'Transferencias', transf) : ''}${D.porRecibir && D.cajas.length ? pestana('recibir', 'Por recibir', recibir) : ''}${D.historico ? pestana('historico', 'Histórico', hist) : ''}${D.cajas.length ? `<button type="button" data-pnc class="cj-pnc ${S.pnc ? 'activo' : ''}" aria-pressed="${S.pnc}">PNC</button>` : ''}</div>` : '';
     $('content-body').innerHTML = `<div class="cj ${S.vista === 'cierre' ? 'cj-cerrando' : ''}">
       ${pestanas}
-      ${recibir || hist ? seccionEntregas(recibir) : transf ? seccionTransferencias() : `<div class="cj-saldo"><small>Efectivo en caja ${caja}</small><b>${eur(D.saldo)}</b></div>
+      ${recibir || hist ? seccionEntregas(recibir) : transf ? seccionTransferencias() : `<div class="cj-saldo"><small>${S.pnc ? 'No confirmados · caja' : 'Efectivo en caja'} ${caja}</small><b>${eur(D.saldo)}</b></div>
       <div class="cj-grandes">${grande('cobrar', 'Cobrar')}${grande('entrada', 'Entrada')}${grande('salida', 'Salida')}</div>
-      <div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'TPV', 'Cobros con tarjeta')}${peque('cierre', 'Cierre', 'Contar sobres')}</div>
+      ${S.pnc ? `<div class="cj-pequenos uno">${peque('cierre', 'Cierre', 'Contar sobres')}</div>` : `<div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'TPV', 'Cobros con tarjeta')}${peque('cierre', 'Cierre', 'Contar sobres')}</div>`}
       ${ventana ? '' : avisos()}${panel}${S.vista ? '' : sinEntregar()}${hoy()}`}</div>`;
     quitarCapa();
     if (ventana) {
@@ -422,9 +426,21 @@
       }
       S.seccion = ''; S.caja = b.dataset.caja; S.metodo = '';
       if (S.vista === 'cierre') { C = null; pintar(); await cargar(); await cargarSobres(); ir({}); return; }
-      if (guardado[S.caja]) { ({ D, E, F } = guardado[S.caja]); ir({ vista: '' }); return refrescar(); }
+      if (guardado[llave(S.caja, S.pnc)]) { ({ D, E, F } = guardado[llave(S.caja, S.pnc)]); ir({ vista: '' }); return refrescar(); }
       ir({ vista: '' }); await refrescar();
     });
+    const conmutar = raiz.querySelector('[data-pnc]');
+    if (conmutar) conmutar.onclick = async () => {
+      // Desde otra pestaña, PNC lleva a la caja en modo PNC
+      const enCaja = !S.seccion;
+      S.pnc = enCaja ? !S.pnc : true; S.seccion = ''; S.metodo = ''; C = null;
+      const antes = guardado[llave(S.caja, S.pnc)];
+      if (antes) { ({ D, E, F } = antes); ir({ vista: '' }); return refrescar(); }
+      $('content-body').innerHTML = '<p class="loading-text">Abriendo la caja...</p>';
+      S.vista = '';
+      try { await cargar(); S.error = ''; } catch (e) { S.error = e.message; S.pnc = !S.pnc; }
+      pintar();
+    };
     raiz.querySelectorAll('[data-reimprimir]').forEach(b => b.onclick = () => imprimir(H.entregas[b.dataset.reimprimir]));
     raiz.querySelectorAll('[data-verificar]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/verificar', { id: Number(b.dataset.verificar) }); }, 'Entrega verificada.'));
     raiz.querySelectorAll('[data-confirmar]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/confirmar', { id: Number(b.dataset.confirmar) }); }, 'Total confirmado. Ya está en el histórico.'));
@@ -492,7 +508,7 @@
     if (mov) mov.querySelector('input').focus();
     if (mov) mov.onsubmit = e => {
       e.preventDefault();
-      const tipo = mov.dataset.tipo, datos = { tipo, caja: S.caja, importe: leer($('cj-importe').value), motivo: $('cj-motivo').value };
+      const tipo = mov.dataset.tipo, datos = { tipo, caja: S.caja, importe: leer($('cj-importe').value), motivo: $('cj-motivo').value, pnc: S.pnc };
       hacer(() => api('/api/caja-central/movimiento', datos), tipo === 'entrada' ? 'Entrada apuntada.' : 'Salida apuntada.');
     };
   }

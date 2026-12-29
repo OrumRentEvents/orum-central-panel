@@ -103,3 +103,6 @@ label.cj-gris{display:flex;align-items:center}
 .cj-acciones{display:flex;gap:10px;align-items:center}
 .cj tr.cj-total td{font-weight:700;border-top:2px solid #222}
 .cj .cj-ok[disabled]{opacity:.4;cursor:default}
+.cj-cajas .cj-pnc{margin-left:8px;border:1.5px solid #d9781f;color:#b45f10}
+.cj-cajas .cj-pnc.activo{background:#d9781f;color:#fff}
+.cj-pequenos.uno{grid-template-columns:minmax(0,240px);justify-content:center}

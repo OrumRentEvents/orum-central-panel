@@ -244,3 +244,25 @@ test('sin entregar: fuera lo que Ana ya marcó; el histórico es de María y Ser
   assert.equal(final.lineas[0].recibido.hora, '10:15');
   assert.equal((await caja.historico({ usuario: 'anagonzalez', rol: 'Contabilidad' })).entregas.length, 0);
 });
+
+test('PNC: caja aparte con su saldo, su cierre y el OK de Contabilidad', async () => {
+  const { db, caja } = montar({});
+  const nc = (id_unico, importe, metodo) => ({ id_unico, fecha: '2026-12-28', numero_proyecto: 2915, cliente: 'C', importe, metodo, eliminado_en: null });
+  db.tablas.caja_nc_formulario = [nc('a-1', 100, 'Efectivo Monda'), nc('b-2', 40, 'Efectivo Monda'), nc('c-3', 9, 'Efectivo Marbella')];
+  await caja.movimiento(leo, { tipo: 'salida', caja: 'monda', importe: 10, motivo: 'Gasoil', pnc: true });
+  const antes = await caja.estado(leo, 'monda', true);
+  assert.equal(antes.saldo, 130);
+  assert.equal((await caja.estado(leo, 'monda')).saldo, 0);
+  assert.deepEqual(antes.sin_entregar.map(f => [f.numero, f.cobrado, f.valor]), [['2915', 140, 455.4]]);
+  const { filas } = await caja.sobres(leo, { caja: 'monda', pnc: true });
+  await caja.cerrarSobres(leo, { caja: 'monda', pnc: true, contados: { N2915: 140 }, claves: filas.flatMap(f => f.pagos) });
+  const despues = await caja.estado(leo, 'monda', true);
+  assert.equal(despues.saldo, -10);
+  assert.equal(despues.sin_entregar.length, 0);
+  const ana = { usuario: 'ana', nombre: 'Ana', rol: 'Contabilidad' };
+  const [e] = (await caja.historico(ana)).entregas;
+  await caja.recibirEntrega(ana, { id: e.id, linea: 0 });
+  assert.equal(db.tablas.caja_nc_confirmaciones.length, 2);
+  await caja.confirmarEntrega(ana, { id: e.id });
+  assert.equal((await caja.historico(sergio)).entregas[0].confirmado.por, 'Ana');
+});
