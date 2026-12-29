@@ -137,7 +137,7 @@
   let L = null, K = null;
   const cargarFianzas = async () => { L = (await api('/api/caja-central/fianzas/lista')).lista; };
   const cargarCorrecciones = async () => { K = await api('/api/caja-central/correcciones'); };
-  const ESTADOS = [['1', 'Por devolver'], ['pedidas', 'Pedidas'], ['retenidas', 'Retenidas'], ['0', 'Por cobrar'], ['2', 'Devueltas'], ['', 'Todas']];
+  const ESTADOS = [['1', 'Por devolver'], ['pedidas', 'Pedidas'], ['retenidas', 'Retenidas'], ['curso', 'Sin terminar'], ['0', 'Por cobrar'], ['2', 'Devueltas'], ['', 'Todas']];
   function listadoFianzas() {
     if (!L) return '<p class="cj-vacio">Cargando…</p>';
     const q = sinTildes(S.buscaFianza).trim(), estado = S.estadoFianza === undefined ? '1' : S.estadoFianza;

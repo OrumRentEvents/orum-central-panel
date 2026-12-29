@@ -302,3 +302,10 @@ test('fianza retenida: queda pendiente y la factura se paga con ella sin sumar d
   assert.equal(db.tablas.caja_retiradas.length, 1);
   assert.equal((await caja.fianzas(leo)).retenidas.length, 0);
 });
+
+test('fianzas: por devolver solo cuando el proyecto está realizado', async () => {
+  const una = async estado => (await montar({ proyecto: { importe_fianza: 100, estado_fianza_id: '1', estado } }).caja.listaFianzas(sergio)).lista[0].estado;
+  assert.equal(await una('Ejecución realizada'), '1');
+  assert.equal(await una('Returned'), '1');
+  assert.equal(await una('En curso'), 'curso');
+});
