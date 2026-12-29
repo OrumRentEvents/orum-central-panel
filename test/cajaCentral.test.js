@@ -212,3 +212,21 @@ test('transferencias: junta el histórico de la Caja antigua sin repetir lo de C
   assert.equal(tpv.length, 0);
   assert.equal((await caja.estado(leo, 'monda')).transferencias, null);
 });
+
+test('sin entregar: fuera lo que Ana ya marcó; el histórico es de María y Sergio', async () => {
+  const { db, caja } = montar({});
+  const reg = (pago_id, metodo_pago, importe) => ({ pago_id, split_idx: 1, factura_id: pago_id, metodo_pago, importe, numero: '26' + pago_id, cliente: 'C', fecha_pago_raw: '29/12/2026 09:00', es_abrebotellas: false });
+  db.tablas.caja_registros = [reg(1, 'efectivo-monda', 50), reg(2, 'efectivo-monda', 30), reg(3, 'fianza-efectivo-monda', 20)];
+  db.tablas.caja_efectivo_recibido = [{ clave: '2' }];
+  const antes = await caja.estado(leo, 'monda');
+  assert.equal(antes.sin_entregar.reduce((t, f) => t + f.cobrado, 0), 70);
+  await assert.rejects(caja.historico(leo), /permiso/);
+  const filas = (await caja.sobres(leo, { caja: 'monda' })).filas;
+  await caja.cerrarSobres(leo, { caja: 'monda', contados: Object.fromEntries(filas.map(f => [f.clave, f.cobrado])), claves: filas.flatMap(f => f.pagos) });
+  assert.equal((await caja.estado(leo, 'monda')).sin_entregar.length, 0);
+  const [e] = (await caja.historico(sergio)).entregas;
+  assert.equal(e.recibido, null);
+  await assert.rejects(caja.recibirEntrega({ usuario: 'maria', rol: 'Direccion' }, { id: e.id }), /Contabilidad/);
+  await caja.recibirEntrega({ usuario: 'ana', nombre: 'Ana', rol: 'Contabilidad' }, { id: e.id });
+  assert.equal((await caja.historico(sergio)).entregas[0].recibido.por, 'Ana');
+});

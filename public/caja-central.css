@@ -97,3 +97,4 @@ label.cj-gris{display:flex;align-items:center}
 .cj-cerrando .cj-pequenos{margin-top:12px}
 .cj-filtro{margin-bottom:12px}
 .cj td small{display:block}
+.cj-panel details summary{cursor:pointer}

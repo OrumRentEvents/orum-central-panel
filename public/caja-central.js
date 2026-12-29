@@ -168,7 +168,21 @@
       <div class="cj-resumen"><div><small>Debería haber</small><b id="cj-debe"></b></div><div><small>Contado en sobres</small><b id="cj-contado"></b></div><div><small>Diferencia</small><b id="cj-difer"></b></div><div><small>Sobres por contar</small><b id="cj-quedan"></b></div></div>
       ${tabla(['Proyecto', 'Cliente', 'Valor total', 'Facturado', 'Cobrado efectivo', 'En el sobre', 'Diferencia'], C.filas.map(fila), 'No hay efectivo pendiente de entregar en esas fechas.')}
       ${C.filas.some(f => !f.sin_factura) ? `<div class="cj-fila fin cj-pie"><label class="cj-dato"><small>Quién entrega</small><input id="cj-entrega-quien" autocomplete="off"></label><button type="button" class="cj-gris" data-guardar-sobres>Guardar y seguir luego</button><button type="button" class="cj-ok" data-cerrar-sobres>Cerrar caja e imprimir</button></div>` : ''}
-      ${C.anteriores.length ? `<h3>Cierres hechos</h3>${tabla(['Fecha', 'Periodo', 'Entregado', ''], C.anteriores.map((c, i) => `<tr><td>${fecha(c.fecha)}</td><td>${fecha(c.desde)} a ${fecha(c.hasta)}</td><td>${eur(c.total)}</td><td class="n"><button type="button" class="cj-gris" data-reimprimir="${i}">Imprimir</button></td></tr>`), '')}` : ''}`;
+      `;
+  }
+  // Lo cobrado en efectivo que todavía no se ha entregado
+  function sinEntregar() {
+    const l = D.sin_entregar || [];
+    return `<section class="cj-panel"><div class="cj-fila"><h3>Sin entregar</h3><strong>${eur(l.reduce((t, f) => t + f.cobrado, 0))}</strong></div>
+      ${tabla(['Proyecto', 'Cliente', 'Importe'], l.map(f => `<tr><td><b>${esc(f.numero || '—')}</b></td><td>${esc(f.cliente)}${f.sin_factura ? '<small>Sin factura</small>' : ''}</td><td class="n ${f.cobrado < 0 ? 'menos' : ''}">${eur(f.cobrado)}</td></tr>`), 'Todo entregado.')}</section>`;
+  }
+  let H = null;
+  async function cargarHistorico() { H = await api('/api/caja-central/historico'); }
+  function seccionHistorico() {
+    if (!H) return `${avisos()}<section class="cj-panel"><p class="cj-vacio">Cargando…</p></section>`;
+    const filas = H.entregas.map((c, i) => `<tr><td>${fecha(c.fecha)}</td><td>${c.caja === 'monda' ? 'Monda' : 'Marbella'}<small>${esc(c.entrega || c.cerrado_por)}</small></td><td><details><summary>${c.lineas.length} ${c.lineas.length === 1 ? 'proyecto' : 'proyectos'}</summary>${c.lineas.map(l => `<small>${esc(l.numero)} · ${esc(l.cliente)} · ${eur(l.importe)}</small>`).join('')}</details></td><td class="n">${eur(c.total)}${c.diferencia ? `<small>${c.diferencia > 0 ? 'Sobró' : 'Faltó'} ${eur(Math.abs(c.diferencia))}</small>` : ''}</td>
+      <td>${c.recibido ? `<span class="mas">Recibido</span><small>${esc(c.recibido.por)} · ${fecha(c.recibido.dia)}</small>` : H.recibe ? `<button type="button" class="cj-ok" data-recibir="${c.id}">Marcar recibido</button>` : 'Falta que Ana confirme'}</td><td class="n"><button type="button" class="cj-gris" data-reimprimir="${i}">Imprimir</button></td></tr>`);
+    return `${avisos()}<section class="cj-panel"><h3>Entregas de efectivo</h3>${tabla(['Fecha', 'Caja', 'Proyectos', 'Entregado', 'Ana', ''], filas, 'Todavía no hay entregas.')}</section>`;
   }
   const contados = () => Object.fromEntries([...document.querySelectorAll('[data-sobre]')].filter(i => i.value.trim()).map(i => [i.dataset.sobre, leer(i.value)]));
   function sumarSobres() {
@@ -219,8 +233,7 @@
       const datos = { caja: S.caja, desde: C.desde, hasta: C.hasta, contados: contados(), claves: lineas.flatMap(f => f.pagos), entrega: $('cj-entrega-quien').value };
       hacer(async () => imprimir((await api('/api/caja-central/sobres/cerrar', datos)).documento), 'Caja cerrada.');
     };
-    raiz.querySelectorAll('[data-reimprimir]').forEach(b => b.onclick = () => imprimir(C.anteriores[b.dataset.reimprimir]));
-  }
+      }
 
   // Lo de hoy en esta caja: efectivo y TPV
   function hoy() {
@@ -241,6 +254,7 @@
   const quitarCapa = () => { const c = $('cj-capa'); if (c) c.remove(); };
   function pintar() {
     const transf = S.seccion === 'transferencias' && !!D.transferencias;
+    const hist = !!D.historico && (S.seccion === 'historico' || !D.cajas.length);
     const sin = D.sin_factura.filter(s => s.caja === S.caja);
     const ventana = VENTANAS[S.vista];
     const caja = S.caja === 'monda' ? 'Monda' : 'Marbella';
@@ -250,13 +264,13 @@
       : S.vista === 'cierre' ? `<section class="cj-panel">${panelCierre()}</section>`
       : `<section class="cj-panel">${S.vista === 'entregas' ? panelEntregas() : panelFianzas()}</section>`;
     const pestana = (id, t, activa) => `<button type="button" data-caja="${id}" class="${activa ? 'activo' : ''}">${t}</button>`;
-    const pestanas = D.cajas.length > 1 || D.transferencias ? `<div class="cj-cajas">${D.cajas.map(c => pestana(c, 'Caja ' + (c === 'monda' ? 'Monda' : 'Marbella'), !transf && c === S.caja)).join('')}${D.transferencias ? pestana('transferencias', 'Transferencias', transf) : ''}</div>` : '';
+    const pestanas = D.cajas.length > 1 || D.transferencias || (D.historico && D.cajas.length) ? `<div class="cj-cajas">${D.cajas.map(c => pestana(c, 'Caja ' + (c === 'monda' ? 'Monda' : 'Marbella'), !transf && !hist && c === S.caja)).join('')}${D.transferencias ? pestana('transferencias', 'Transferencias', transf) : ''}${D.historico ? pestana('historico', 'Histórico', hist) : ''}</div>` : '';
     $('content-body').innerHTML = `<div class="cj ${S.vista === 'cierre' ? 'cj-cerrando' : ''}">
       ${pestanas}
-      ${transf ? seccionTransferencias() : `<div class="cj-saldo"><small>Efectivo en caja ${caja}</small><b>${eur(D.saldo)}</b></div>
+      ${hist ? seccionHistorico() : transf ? seccionTransferencias() : `<div class="cj-saldo"><small>Efectivo en caja ${caja}</small><b>${eur(D.saldo)}</b></div>
       <div class="cj-grandes">${grande('cobrar', 'Cobrar')}${grande('entrada', 'Entrada')}${grande('salida', 'Salida')}</div>
       <div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'TPV', 'Cobros con tarjeta')}${peque('cierre', 'Cierre', 'Contar sobres')}</div>
-      ${ventana ? '' : avisos()}${panel}${hoy()}`}</div>`;
+      ${ventana ? '' : avisos()}${panel}${S.vista ? '' : sinEntregar()}${hoy()}`}</div>`;
     quitarCapa();
     if (ventana) {
       const capa = document.createElement('div');
@@ -276,7 +290,7 @@
     try { await fn(); S.aviso = hecho; if (VENTANAS[S.vista]) S.vista = ''; S.proyecto = null; S.calculo = null; S.metodo = ''; }
     catch (e) { S.error = e.message; }
     S.ocupado = false;
-    try { await cargar(); if (S.vista === 'cierre') await cargarSobres(C && C.desde, C && C.hasta); } catch (e) { S.error = S.error || e.message; }
+    try { await cargar(); if (S.seccion === 'historico' || !D.cajas.length) await cargarHistorico(); if (S.vista === 'cierre') await cargarSobres(C && C.desde, C && C.hasta); } catch (e) { S.error = S.error || e.message; }
     if (aqui()) pintar();
   }
 
@@ -355,8 +369,15 @@
     }
     raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => {
       if (b.dataset.caja === 'transferencias') { ir({ seccion: 'transferencias', vista: '' }); return; }
+      if (b.dataset.caja === 'historico') {
+        H = null; ir({ seccion: 'historico', vista: '' });
+        try { await cargarHistorico(); S.error = ''; } catch (e) { S.error = e.message; }
+        if (aqui()) pintar(); return;
+      }
       S.seccion = ''; S.caja = b.dataset.caja; S.metodo = ''; await cargar(); if (S.vista === 'cierre') await cargarSobres(); ir({});
     });
+    raiz.querySelectorAll('[data-reimprimir]').forEach(b => b.onclick = () => imprimir(H.entregas[b.dataset.reimprimir]));
+    raiz.querySelectorAll('[data-recibir]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/recibir', { id: Number(b.dataset.recibir) }); }, 'Marcado como recibido.'));
     if ($('cj-mes')) $('cj-mes').onchange = e => { S.buscar = ''; ir({ mes: e.target.value }); };
     if ($('cj-buscar')) $('cj-buscar').oninput = e => {
       S.buscar = e.target.value;
