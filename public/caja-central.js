@@ -78,6 +78,31 @@
   }
   const tabla = (cabeza, filas, vacio) => filas.length ? `<table><thead><tr>${cabeza.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>` : `<p class="cj-vacio">${vacio}</p>`;
 
+  const fecha = d => d.split('-').reverse().join('/');
+  function panelTpv() {
+    const lista = D.tpv || [], dias = {};
+    lista.forEach(t => { dias[t.dia] = (dias[t.dia] || 0) + t.total; });
+    const cifra = v => v ? eur(v) : '';
+    const filas = [];
+    lista.forEach((t, i) => {
+      if (!i || lista[i - 1].dia !== t.dia) filas.push(`<tr class="cj-dia"><td colspan="6">${fecha(t.dia)}</td><td class="n">${eur(dias[t.dia])}</td></tr>`);
+      filas.push(`<tr><td>${esc(t.hora)}</td><td><b>${esc(t.operacion)}</b></td><td>${esc(t.numero)} · ${esc(t.cliente)}<br><small>${esc(t.quien)}</small></td><td>${cifra(t.cobro)}</td><td>${cifra(t.fianza)}</td><td class="menos">${cifra(t.devolucion)}</td><td class="n"><b>${eur(t.total)}</b></td></tr>`);
+    });
+    return `<div class="cj-fila"><h3>TPV ${S.caja === 'monda' ? 'Monda' : 'Marbella'} (para cuadrar con el banco)</h3>${lista.length ? '<button class="cj-gris" data-excel>Descargar Excel</button>' : ''}</div>
+      ${tabla(['Hora', 'Nº operación', 'Proyecto', 'Factura', 'Fianza', 'Devolución', 'Total'], filas, 'No hay movimientos de TPV.')}`;
+  }
+  // CSV con ; y coma decimal: Excel en español lo abre directamente
+  function bajarTpv() {
+    const n = v => String(v || 0).replace('.', ',');
+    const t = v => '"' + String(v == null ? '' : v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+    const csv = ['Fecha;Hora;Nº operación;Proyecto;Cliente;Factura;Fianza;Devolución;Total;Quién',
+      ...D.tpv.map(f => [fecha(f.dia), f.hora, t(f.operacion), t(f.numero), t(f.cliente), n(f.cobro), n(f.fianza), n(f.devolucion), n(f.total), t(f.quien)].join(';'))].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'tpv-' + S.caja + '.csv';
+    a.click();
+  }
+
   function pintar() {
     const sin = D.sin_factura;
     const panel = S.vista === 'cobrar' ? panelCobrar() : S.vista === 'sinfactura'
@@ -89,7 +114,8 @@
         ${boton('cobrar', 'Cobrar', 'un proyecto', '#d9791c')}${boton('entrada', 'Entrada', 'meter dinero', '#2b8a57')}${boton('salida', 'Salida', 'sacar dinero', '#c83c32')}${boton('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas', '#3f6fd8')}${boton('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver', '#1f8a8a')}${boton('sinfactura', 'Sin factura', sin.length + ' por facturar', '#7a55c7')}</div>
       ${S.error ? `<p class="cj-error">${esc(S.error)}</p>` : ''}${S.aviso ? `<p class="cj-aviso">${esc(S.aviso)}</p>` : ''}
       <section class="cj-panel">${panel}</section>
-      <section class="cj-panel"><h3>Movimientos de efectivo de hoy</h3>${tabla(['Hora', 'Concepto', 'Quién', 'Importe'], D.movimientos.map(m => `<tr><td>${esc(m.hora)}</td><td>${esc(m.concepto)}</td><td>${esc(m.quien)}</td><td class="n ${m.importe < 0 ? 'menos' : 'mas'}">${eur(m.importe)}</td></tr>`), 'Todavía no hay movimientos hoy.')}</section></div>`;
+      <section class="cj-panel"><h3>Movimientos de efectivo de hoy</h3>${tabla(['Hora', 'Concepto', 'Quién', 'Importe'], D.movimientos.map(m => `<tr><td>${esc(m.hora)}</td><td>${esc(m.concepto)}</td><td>${esc(m.quien)}</td><td class="n ${m.importe < 0 ? 'menos' : 'mas'}">${eur(m.importe)}</td></tr>`), 'Todavía no hay movimientos hoy.')}</section>
+      <section class="cj-panel">${panelTpv()}</section></div>`;
     enlazar();
   }
 
@@ -176,8 +202,11 @@
     raiz.querySelectorAll('[data-autorizar]').forEach(b => b.onclick = () => hacer(() => api('/api/caja-central/fianzas/autorizar', { id: b.dataset.autorizar }), 'Autorizada.'));
     raiz.querySelectorAll('[data-devolver]').forEach(b => b.onclick = () => {
       if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Confirmar devuelta'; return; }
-      hacer(() => api('/api/caja-central/fianzas/devolver', { id: b.dataset.devolver }), 'Fianza devuelta.');
+      const id = b.dataset.devolver, op = raiz.querySelector(`[data-op="${id}"]`), operacion = op ? op.value.trim() : '';
+      hacer(() => api('/api/caja-central/fianzas/devolver', { id, operacion }), 'Fianza devuelta.');
     });
+    const xls = raiz.querySelector('[data-excel]');
+    if (xls) xls.onclick = bajarTpv;
     const mov = $('cj-mov');
     if (mov) mov.onsubmit = e => {
       e.preventDefault();

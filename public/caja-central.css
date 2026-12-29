@@ -37,3 +37,4 @@ label.cj-gris { display: flex; align-items: center; }
 
 .cj-op-dev{padding:10px 12px;border:1px solid #dccfc2;border-radius:12px;font:inherit;width:170px}
 #cj-ops[hidden]{display:none}
+.cj-dia td{background:#f0e6dc;font-weight:700}
