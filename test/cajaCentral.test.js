@@ -26,11 +26,11 @@ function falso(tablas) {
   };
   return { from, tablas };
 }
-function montar({ facturas = [], custom = {}, proyecto = {} } = {}) {
+function montar({ facturas = [], custom = {}, proyecto = {}, costes = [] } = {}) {
   const db = falso({ proyectos: [{ id: 3285, numero: 2915, nombre: 'Recoge', cliente: 'Cliente', valor: 455.4, es_abrebotellas: false, ...proyecto }] });
   const hecho = { pagos: [], fianzas: [] };
   const rentman = {
-    leer: async r => r.startsWith('/projects/') ? { custom } : facturas,
+    leer: async r => r.startsWith('/projects/') ? { custom } : r.startsWith('/costs') ? costes : facturas,
     pagar: async (id, c) => { hecho.pagos.push({ id, ...c }); return { id: 9000 + hecho.pagos.length }; },
     fianza: async (id, c) => { hecho.fianzas.push({ id, ...c }); }
   };
@@ -125,9 +125,7 @@ test('fianza: pedir, autorizar y devolver escribe en Rentman y resta el efectivo
   await assert.rejects(caja.pedirFianza(leo, { numero: 2915, importe: 80, metodo: 'efectivo-monda' }), /motivo/);
   await caja.pedirFianza(leo, { numero: 2915, importe: 80, metodo: 'efectivo-monda', notas: 'Copas rotas' });
   const s = db.tablas.fianza_solicitudes[0]; s.estado = 'PENDIENTE';
-  await assert.rejects(caja.devolverFianza(leo, { id: s.id }), /autoricen/);
-  await assert.rejects(caja.autorizarFianza(leo, { id: s.id }), /Solo María/);
-  await caja.autorizarFianza(sergio, { id: s.id });
+  assert.equal(s.requiere_autorizacion, false);
   await caja.devolverFianza(leo, { id: s.id });
   assert.deepEqual(hecho.fianzas[0], { id: 3285, custom_5: '2', custom_6: 80 });
   assert.equal((await caja.estado(leo)).saldo, -80);
@@ -138,4 +136,12 @@ test('la fianza se puede corregir al cobrarla', async () => {
   await caja.cobrar(leo, { numero: 2915, metodo: 'efectivo-monda', importe: 10, fianza: true, fianza_importe: 150 });
   assert.equal(hecho.fianzas[0].custom_3, 150);
   assert.equal((await caja.estado(leo)).saldo, 160);
+});
+
+test('fianza: la devolución sugerida descuenta los costes adicionales con IVA; transferencia sí se autoriza', async () => {
+  const { db, caja } = montar({ custom: { custom_3: 100, custom_5: '1' }, costes: [{ name: 'Copa rota', quantity: 2, sale_price: 5 }] });
+  const c = await caja.calculoFianza(leo, 2915);
+  assert.deepEqual([c.base, c.con_iva, c.a_devolver], [10, 12.1, 87.9]);
+  await caja.pedirFianza(sergio, { numero: 2915, importe: 87.9, metodo: 'transferencia', notas: 'Copas' });
+  assert.equal(db.tablas.fianza_solicitudes[0].requiere_autorizacion, true);
 });

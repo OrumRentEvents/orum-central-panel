@@ -1,6 +1,6 @@
 // Caja dentro de ORUM Central: todo en la misma pantalla, sin ventanas.
 (() => {
-  const S = { caja: '', vista: 'cobrar', proyecto: null, metodo: '', aviso: '', error: '', ocupado: false };
+  const S = { caja: '', vista: 'cobrar', proyecto: null, calculo: null, metodo: '', aviso: '', error: '', ocupado: false };
   let D = null, E = null, F = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const eur = v => (Number(v) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }) + '\u00a0€';
@@ -24,7 +24,7 @@
     const body = $('content-body');
     marcarMenuActivo('menu-item-caja');
     body.innerHTML = '<p class="loading-text">Abriendo la caja...</p>';
-    Object.assign(S, { vista: 'cobrar', proyecto: null, aviso: '', error: '' });
+    Object.assign(S, { vista: 'cobrar', proyecto: null, calculo: null, aviso: '', error: '' });
     try { await cargar(); } catch (e) { body.innerHTML = `<p class="loading-text">${esc(e.message)}</p>`; return; }
     pintar();
   }
@@ -64,9 +64,14 @@
         <div class="cj-fila fin">${dato(e.debe_devolver < 0 ? 'Gastó de más' : 'Debe devolver', eur(Math.abs(e.debe_devolver)), 'cj-total')}<label class="cj-dato"><small>Devuelve</small><input data-devuelto inputmode="decimal" value="${Math.max(0, e.debe_devolver).toFixed(2).replace('.', ',')}"></label><button class="cj-ok" data-cerrar>Recibir vuelta y cerrar</button></div></div>`).join('') : '<p class="cj-vacio">No hay entregas abiertas.</p>'}`;
   }
   function panelFianzas() {
-    return `<h3>Pedir devolución</h3><form id="cj-fianza-nueva" class="cj-fila"><label class="cj-dato"><small>Nº de proyecto</small><input id="cj-f-numero" inputmode="numeric"></label>
-      <label class="cj-dato"><small>Se devuelve</small><input id="cj-f-importe" inputmode="decimal"></label><label class="cj-dato"><small>Cómo</small><select id="cj-f-metodo">${D.metodos.map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('')}</select></label>
-      <label class="cj-dato ancho"><small>Motivo si nos quedamos una parte</small><input id="cj-f-notas"></label><button class="cj-ok">Pedir</button></form>
+    const c = S.calculo;
+    let pedir = `<h3>Pedir devolución</h3><form id="cj-f-buscar" class="cj-fila"><label class="cj-dato"><small>Nº de proyecto</small><input id="cj-f-numero" inputmode="numeric" value="${c ? esc(c.numero) : ''}"></label><button class="cj-gris">Buscar</button></form>`;
+    if (c && (c.fianza.estado !== '1' || !(c.fianza.importe > 0))) pedir += `<p class="cj-nota">El proyecto ${esc(c.numero)} no tiene una fianza pagada pendiente de devolver.</p>`;
+    else if (c) pedir += `<div class="cj-fila">${dato('Cliente', esc(c.cliente))}${dato('Fianza cobrada', eur(c.fianza.importe))}${dato('Costes adicionales (con IVA)', eur(c.con_iva))}</div>
+      ${c.costes.length ? `<ul>${c.costes.map(x => `<li>${esc(x.cantidad)} × ${esc(x.concepto)}: ${eur(x.importe)} + IVA</li>`).join('')}</ul>` : '<p class="cj-vacio">No hay costes adicionales en Rentman: se devuelve entera.</p>'}
+      <form id="cj-fianza-nueva" class="cj-fila"><label class="cj-dato"><small>Se devuelve</small><input id="cj-f-importe" inputmode="decimal" value="${c.a_devolver.toFixed(2).replace('.', ',')}"></label><label class="cj-dato"><small>Cómo</small><select id="cj-f-metodo">${D.metodos.map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('')}</select></label>
+      <label class="cj-dato ancho"><small>Motivo si nos quedamos una parte</small><input id="cj-f-notas" value="${esc(c.costes.map(x => x.cantidad + ' × ' + x.concepto).join(', '))}"></label><button class="cj-ok">Pedir</button></form>`;
+    return `${pedir}
       <h3>Pendientes</h3>${tabla(['Proyecto', 'Cliente', 'Se devuelve', 'Cómo', 'Pedida por', ''], F.solicitudes.map(s => `<tr><td>${esc(s.numero)}</td><td>${esc(s.cliente)}${s.notas ? `<br><small>${esc(s.notas)}</small>` : ''}</td><td>${eur(s.importe)}</td><td>${esc(s.metodo)}</td><td>${esc(s.por)}</td><td class="n">${s.autorizada
         ? `<button class="cj-ok" data-devolver="${esc(s.id)}">Devuelta</button>` : F.puede_autorizar ? `<button class="cj-gris" data-autorizar="${esc(s.id)}">Autorizar</button>` : 'Falta autorizar'}</td></tr>`), 'No hay devoluciones pendientes.')}`;
   }
@@ -92,7 +97,7 @@
     if (S.ocupado) return;
     S.ocupado = true; S.error = ''; S.aviso = '';
     document.querySelectorAll('.cj-ok').forEach(b => b.disabled = true);
-    try { await fn(); S.aviso = hecho; S.proyecto = null; S.metodo = ''; }
+    try { await fn(); S.aviso = hecho; S.proyecto = null; S.calculo = null; S.metodo = ''; }
     catch (e) { S.error = e.message; }
     S.ocupado = false;
     try { await cargar(); } catch (e) { S.error = S.error || e.message; }
@@ -149,10 +154,18 @@
       q('[data-anadir]').onclick = () => { const d = { descripcion: q('[data-ticket]').value, importe: leer(q('[data-ticket-importe]').value) }; hacer(() => vincular(d), 'Ticket añadido.'); };
       q('[data-cerrar]').onclick = () => { const devuelto = leer(q('[data-devuelto]').value); hacer(() => api('/api/caja-central/entregas/cerrar', { entrega, devuelto }), 'Entrega cerrada.'); };
     });
+    const calc = $('cj-f-buscar');
+    if (calc) calc.onsubmit = async e => {
+      e.preventDefault();
+      S.error = ''; S.aviso = '';
+      try { S.calculo = await api('/api/caja-central/fianzas/calculo/' + encodeURIComponent($('cj-f-numero').value.trim())); }
+      catch (err) { S.calculo = null; S.error = err.message; }
+      if (aqui()) pintar();
+    };
     const pide = $('cj-fianza-nueva');
     if (pide) pide.onsubmit = e => {
       e.preventDefault();
-      const datos = { numero: $('cj-f-numero').value, importe: leer($('cj-f-importe').value), metodo: $('cj-f-metodo').value, notas: $('cj-f-notas').value };
+      const datos = { numero: S.calculo.numero, importe: leer($('cj-f-importe').value), metodo: $('cj-f-metodo').value, notas: $('cj-f-notas').value };
       hacer(() => api('/api/caja-central/fianzas', datos), 'Devolución pedida.');
     };
     raiz.querySelectorAll('[data-autorizar]').forEach(b => b.onclick = () => hacer(() => api('/api/caja-central/fianzas/autorizar', { id: b.dataset.autorizar }), 'Autorizada.'));
