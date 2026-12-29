@@ -165,6 +165,7 @@
       ${tabla(['Fecha', 'Movimiento', 'Caja', 'Quién', 'Importe', ''], lista.map(f => `<tr><td>${fecha(f.dia)}</td><td>${esc(f.que)}${f.metodo ? `<small>${esc((D.metodos.find(m => m.id === f.metodo) || {}).nombre || f.metodo)}</small>` : ''}</td><td>${f.caja ? (f.caja === 'monda' ? 'Monda' : 'Marbella') : 'Banco'}</td><td>${esc(f.quien)}</td><td>${eur(f.importe)}</td><td class="n">${accion(f)}</td></tr>`), 'No hay movimientos de los últimos 30 días.')}
       <h3>Registro de correcciones</h3>${tabla(['Cuándo', 'Quién', 'Qué', 'Importe', 'Motivo'], K.registro.map(r => `<tr><td>${esc(r.cuando)}</td><td>${esc(r.quien)}</td><td>${esc(r.que)}<small>${r.despues ? `${esc(r.antes)} → ${esc(r.despues)}` : 'Anulado'}</small></td><td>${eur(r.importe)}</td><td>${esc(r.motivo)}</td></tr>`), 'Todavía no se ha corregido nada.')}`;
   }
+  const ir = async cambios => { Object.assign(S, cambios, { error: '', aviso: '' }); pintar(); };
   // Repinta sin perder el cursor del buscador
   function buscarEn(id, clave) {
     const i = $(id);
@@ -478,7 +479,6 @@
   function enlazar() {
     const raiz = document.querySelector('#content-body .cj');
     const capa = $('cj-capa');
-    const ir = async cambios => { Object.assign(S, cambios, { error: '', aviso: '' }); pintar(); };
     raiz.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => {
       clearTimeout(S.reloj); S.busqueda++;
       ir({ devolver: '', vista: b.dataset.vista, proyecto: null, calculo: null, metodo: '', buscando: false });
