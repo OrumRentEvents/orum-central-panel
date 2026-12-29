@@ -38,7 +38,7 @@
     let h = `<form id="cj-buscar" class="cj-fila"><label class="cj-dato"><small>Nº de proyecto</small><input id="cj-numero" inputmode="numeric" autocomplete="off" value="${p ? esc(p.numero) : ''}"></label><button class="cj-gris">Buscar</button></form>`;
     if (!p) return h;
     const fianza = ['0', '3'].includes(p.fianza.estado);
-    const nota = p.tipo === 'pnc' ? 'No confirmado: importe sin IVA.' : p.tipo === 'sin_factura'
+    const nota = p.tipo === 'pnc' ? 'No confirmado.' : p.tipo === 'sin_factura'
       ? (p.ya_cobrado_sin_factura ? `Ya se cobraron ${eur(p.ya_cobrado_sin_factura)} y está pendiente de factura.` : 'Aún no tiene factura. Se guarda el dinero y queda pendiente de facturar.')
       : (p.facturas.length ? 'Factura ' + p.facturas.map(f => f.numero).join(', ') : 'La factura ya está cobrada en Rentman.');
     const sugerido = p.ya_cobrado_sin_factura ? 0 : p.importe;
