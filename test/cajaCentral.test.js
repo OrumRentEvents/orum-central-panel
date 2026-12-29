@@ -267,13 +267,14 @@ test('PNC: caja aparte con su saldo, su cierre y el OK de Contabilidad', async (
   assert.equal((await caja.historico(sergio)).entregas[0].confirmado.por, 'Ana');
 });
 
-test('correcciones: solo Sergio, María y Leo, con motivo y registro', async () => {
+test('correcciones: anular solo Sergio, con motivo y registro', async () => {
   const { db, caja } = montar({});
   await caja.movimiento(leo, { tipo: 'salida', caja: 'monda', importe: 10, motivo: 'Gasoil' });
   const [f] = (await caja.correcciones(leo)).filas;
   await assert.rejects(caja.corregir({ usuario: 'rafa', rol: 'Logistica' }, { tipo: 'apunte', id: f.id, motivo: 'x' }), /Leo/);
-  await assert.rejects(caja.corregir(leo, { tipo: 'apunte', id: f.id }), /motivo/);
-  await caja.corregir(leo, { tipo: 'apunte', id: f.id, motivo: 'duplicado' });
+  await assert.rejects(caja.corregir(sergio, { tipo: 'apunte', id: f.id }), /motivo/);
+  await assert.rejects(caja.corregir(leo, { tipo: 'apunte', id: f.id, motivo: 'x' }), /Solo Sergio/);
+  await caja.corregir(sergio, { tipo: 'apunte', id: f.id, motivo: 'duplicado' });
   assert.equal((await caja.estado(leo, 'monda')).saldo, 0);
   const { registro } = await caja.correcciones(sergio);
   assert.equal(registro[0].motivo, 'duplicado');
