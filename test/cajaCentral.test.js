@@ -1,0 +1,93 @@
+// Caja dentro de ORUM Central (lib/cajaCentral.js)
+const test = require('node:test');
+const assert = require('node:assert');
+const { crear, permisos } = require('../lib/cajaCentral');
+
+// Supabase en memoria: lo justo para lo que usa la Caja.
+function falso(tablas) {
+  let n = 0;
+  const from = nombre => {
+    const st = { f: [], nuevo: null, lim: null };
+    const t = () => (tablas[nombre] = tablas[nombre] || []);
+    const filas = () => t().filter(r => st.f.every(fn => fn(r)));
+    const res = () => ({ data: st.nuevo || (st.lim ? filas().slice(0, st.lim) : filas()), error: null });
+    const q = {
+      select: () => q, order: () => q, range: () => q, gte: () => q,
+      eq(c, v) { st.f.push(r => String(r[c] ?? false) === String(v)); return q; },
+      is(c, v) { st.f.push(r => (r[c] ?? null) === v); return q; },
+      limit(x) { st.lim = x; return q; },
+      insert(f) { st.nuevo = (Array.isArray(f) ? f : [f]).map(x => ({ id: ++n, ts: '2026-12-29T09:00:00Z', ...x })); t().push(...st.nuevo); return q; },
+      single: () => Promise.resolve({ data: st.nuevo[0], error: null }),
+      then: (ok, ko) => Promise.resolve(res()).then(ok, ko)
+    };
+    return q;
+  };
+  return { from, tablas };
+}
+function montar({ facturas = [], custom = {}, proyecto = {} } = {}) {
+  const db = falso({ proyectos: [{ id: 3285, numero: 2915, nombre: 'Recoge', cliente: 'Cliente', valor: 455.4, es_abrebotellas: false, ...proyecto }] });
+  const hecho = { pagos: [], fianzas: [] };
+  const rentman = {
+    leer: async r => r.startsWith('/projects/') ? { custom } : facturas,
+    pagar: async (id, c) => { hecho.pagos.push({ id, ...c }); return { id: 9000 + hecho.pagos.length }; },
+    fianza: async (id, c) => { hecho.fianzas.push({ id, ...c }); }
+  };
+  return { db, hecho, caja: crear({ supabase: db, rentman, ahora: () => new Date('2026-12-29T09:15:00Z') }) };
+}
+const leo = { usuario: 'leo', nombre: 'Leo', rol: 'Logistica' };
+const sergio = { usuario: 'sergio', nombre: 'Sergio', rol: 'Direccion' };
+const factura = [{ id: 2444, number: '262353', outstanding_balance: 551.034 }];
+const conFianza = { custom_3: 100, custom_5: '0' };
+
+test('cada uno ve solo sus formas de pago', () => {
+  assert.deepEqual(permisos(leo).metodos, ['efectivo-monda', 'tpv-monda']);
+  assert.deepEqual(permisos({ usuario: 'danilo', rol: 'Comercial' }).metodos, ['efectivo-marbella', 'tpv-marbella']);
+  assert.equal(permisos(sergio).metodos.length, 5);
+  assert.deepEqual(permisos({ usuario: 'otro', rol: 'Direccion' }).metodos, []);
+  assert.deepEqual(permisos({ ...sergio, solo_lectura: true }).metodos, []);
+});
+
+test('cobro con factura: paga en Rentman el pendiente exacto, apunta en Caja y marca la fianza', async () => {
+  const { db, hecho, caja } = montar({ facturas: factura, custom: conFianza });
+  await caja.cobrar(sergio, { numero: 2915, metodo: 'transferencia', importe: 551.03, fianza: true });
+  assert.equal(hecho.pagos[0].amount, 551.034);
+  assert.deepEqual(hecho.fianzas[0], { id: 3285, custom_4: '0', custom_5: '1' });
+  assert.equal(db.tablas.caja_registros[0].metodo_pago, 'transferencia');
+  assert.equal((db.tablas.caja_retiradas || []).length, 0);
+});
+
+test('no deja cobrar más de lo pendiente ni con una forma ajena', async () => {
+  const { hecho, caja } = montar({ facturas: factura });
+  await assert.rejects(caja.cobrar(sergio, { numero: 2915, metodo: 'tpv-monda', importe: 600 }), /pendientes/);
+  await assert.rejects(caja.cobrar(leo, { numero: 2915, metodo: 'transferencia', importe: 10 }), /forma de pago/);
+  assert.equal(hecho.pagos.length, 0);
+});
+
+test('sin factura en efectivo: entra en la caja junto con la fianza y queda pendiente', async () => {
+  const { db, hecho, caja } = montar({ custom: conFianza });
+  await caja.cobrar(leo, { numero: 2915, metodo: 'efectivo-monda', importe: 551.03, fianza: true });
+  assert.equal(hecho.pagos.length, 0);
+  const e = await caja.estado(leo);
+  assert.equal(e.saldo, 651.03);
+  assert.equal(e.sin_factura.length, 1);
+  assert.equal(db.tablas.caja_retiradas.length, 2);
+  await assert.rejects(caja.cobrar(leo, { numero: 2915, metodo: 'efectivo-monda', importe: 551.03 }), /ya tiene un cobro/);
+});
+
+test('no confirmado: importe sin IVA y solo efectivo', async () => {
+  const { db, caja } = montar({ proyecto: { es_abrebotellas: true } });
+  assert.equal((await caja.proyecto(leo, 2915)).importe, 455.4);
+  await assert.rejects(caja.cobrar(leo, { numero: 2915, metodo: 'tpv-monda', importe: 455.4 }), /efectivo/);
+  await caja.cobrar(leo, { numero: 2915, metodo: 'efectivo-monda', importe: 455.4 });
+  assert.equal(db.tablas.caja_nc_formulario[0].metodo, 'Efectivo Monda');
+});
+
+test('saldo: parte del último cierre, suma entradas y resta salidas', async () => {
+  const { db, caja } = montar();
+  db.tablas.caja_cierres = [{ caja: 'monda', hasta: '2026-12-28', saldo_final: 1000 }];
+  await caja.movimiento(leo, { tipo: 'entrada', caja: 'monda', importe: 50, motivo: 'Cambio' });
+  await caja.movimiento(leo, { tipo: 'salida', caja: 'monda', importe: 40, motivo: 'Gasoil' });
+  assert.equal((await caja.estado(leo)).saldo, 1010);
+  await assert.rejects(caja.movimiento(leo, { tipo: 'salida', caja: 'monda', importe: 5, motivo: ' ' }), /motivo/);
+  await assert.rejects(caja.movimiento(leo, { tipo: 'salida', caja: 'marbella', importe: 5, motivo: 'x' }), /permiso/);
+});

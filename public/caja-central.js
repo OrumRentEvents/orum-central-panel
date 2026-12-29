@@ -1,0 +1,115 @@
+// Caja dentro de ORUM Central: todo en la misma pantalla, sin ventanas.
+(() => {
+  const S = { caja: '', vista: 'cobrar', proyecto: null, metodo: '', aviso: '', error: '', ocupado: false };
+  let D = null;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const eur = v => (Number(v) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }) + '\u00a0€';
+  const leer = t => { let s = String(t || '').replace(/[€\s]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); return Number(s) || 0; };
+  const $ = id => document.getElementById(id);
+  const aqui = () => !!document.querySelector('.cj');
+
+  async function api(url, body) {
+    const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'El servidor no ha respondido bien');
+    return j;
+  }
+  async function cargar() {
+    D = await api('/api/caja-central/estado' + (S.caja ? '?caja=' + S.caja : ''));
+    S.caja = D.caja;
+  }
+  async function abrir() {
+    const body = $('content-body');
+    marcarMenuActivo('menu-item-caja');
+    body.innerHTML = '<p class="loading-text">Abriendo la caja...</p>';
+    Object.assign(S, { vista: 'cobrar', proyecto: null, aviso: '', error: '' });
+    try { await cargar(); } catch (e) { body.innerHTML = `<p class="loading-text">${esc(e.message)}</p>`; return; }
+    pintar();
+  }
+
+  const boton = (k, t, sub, color) => `<button class="cj-boton ${S.vista === k ? 'activo' : ''}" data-vista="${k}" style="--c:${color}"><b>${t}</b><small>${sub}</small></button>`;
+  const dato = (t, v, clase = '') => `<div class="cj-dato ${clase}"><small>${t}</small>${v}</div>`;
+
+  function panelCobrar() {
+    const p = S.proyecto;
+    let h = `<form id="cj-buscar" class="cj-fila"><label class="cj-dato"><small>Nº de proyecto</small><input id="cj-numero" inputmode="numeric" autocomplete="off" value="${p ? esc(p.numero) : ''}"></label><button class="cj-gris">Buscar</button></form>`;
+    if (!p) return h;
+    const fianza = p.fianza.importe > 0 && p.fianza.estado === '0';
+    const nota = p.tipo === 'pnc' ? 'No confirmado: importe sin IVA.' : p.tipo === 'sin_factura'
+      ? (p.ya_cobrado_sin_factura ? `Ya se cobraron ${eur(p.ya_cobrado_sin_factura)} y está pendiente de factura.` : 'Aún no tiene factura. Se guarda el dinero y queda pendiente de facturar.')
+      : (p.facturas.length ? 'Factura ' + p.facturas.map(f => f.numero).join(', ') : 'La factura ya está cobrada en Rentman.');
+    const sugerido = p.ya_cobrado_sin_factura ? 0 : p.importe;
+    h += `<div class="cj-fila">${dato('Cliente y evento', esc([p.cliente, p.nombre].filter(Boolean).join(' · ')))}</div><p class="cj-nota">${esc(nota)}</p>
+      <div class="cj-fila"><label class="cj-dato"><small>Importe a cobrar</small><input id="cj-importe" inputmode="decimal" value="${sugerido.toFixed(2).replace('.', ',')}"></label>
+      ${fianza ? `<label class="cj-dato"><small>Fianza ${eur(p.fianza.importe)}</small><span><input type="checkbox" id="cj-fianza" checked> Cobrarla</span></label>` : dato('Fianza', p.fianza.importe > 0 ? (p.fianza.estado === '2' ? 'Devuelta' : 'Ya pagada') : 'Sin fianza')}
+      ${dato('Total', `<b id="cj-total">${eur(sugerido + (fianza ? p.fianza.importe : 0))}</b>`, 'cj-total')}</div>
+      <div class="cj-fila">${D.metodos.map(m => `<button type="button" class="cj-metodo ${S.metodo === m.id ? 'activo' : ''}" data-metodo="${m.id}">${esc(m.nombre)}</button>`).join('')}</div>
+      <div class="cj-fila fin"><button type="button" class="cj-ok" data-cobrar ${S.ocupado ? 'disabled' : ''}>Cobrar</button></div>`;
+    return h;
+  }
+  const panelMovimiento = tipo => `<form id="cj-mov" class="cj-fila" data-tipo="${tipo}"><label class="cj-dato"><small>Importe que ${tipo === 'entrada' ? 'entra' : 'sale'}</small><input id="cj-importe" inputmode="decimal" autocomplete="off"></label>
+    <label class="cj-dato ancho"><small>Motivo (obligatorio)</small><input id="cj-motivo" autocomplete="off"></label><button class="cj-ok ${tipo}" ${S.ocupado ? 'disabled' : ''}>Apuntar ${tipo}</button></form>`;
+  const tabla = (cabeza, filas, vacio) => filas.length ? `<table><thead><tr>${cabeza.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>` : `<p class="cj-vacio">${vacio}</p>`;
+
+  function pintar() {
+    const sin = D.sin_factura;
+    const panel = S.vista === 'cobrar' ? panelCobrar() : S.vista === 'sinfactura'
+      ? tabla(['Proyecto', 'Cliente', 'Forma', 'Quién', 'Importe'], sin.map(s => `<tr><td>${esc(s.numero_proyecto)}</td><td>${esc(s.cliente)}</td><td>${esc(s.metodo)}</td><td>${esc(s.usuario)}</td><td class="n">${eur(s.importe)}</td></tr>`), 'No hay cobros pendientes de facturar.')
+      : panelMovimiento(S.vista);
+    $('content-body').innerHTML = `<div class="cj">
+      ${D.cajas.length > 1 ? `<div class="cj-cajas">${D.cajas.map(c => `<button data-caja="${c}" class="${c === S.caja ? 'activo' : ''}">Caja ${c === 'monda' ? 'Monda' : 'Marbella'}</button>`).join('')}</div>` : ''}
+      <div class="cj-botones"><div class="cj-saldo"><small>Efectivo en caja ${S.caja === 'monda' ? 'Monda' : 'Marbella'}</small><b>${eur(D.saldo)}</b></div>
+        ${boton('cobrar', 'Cobrar', 'un proyecto', '#d9791c')}${boton('entrada', 'Entrada', 'meter dinero', '#2b8a57')}${boton('salida', 'Salida', 'sacar dinero', '#c83c32')}${boton('sinfactura', 'Sin factura', sin.length + ' por facturar', '#7a55c7')}</div>
+      ${S.error ? `<p class="cj-error">${esc(S.error)}</p>` : ''}${S.aviso ? `<p class="cj-aviso">${esc(S.aviso)}</p>` : ''}
+      <section class="cj-panel">${panel}</section>
+      <section class="cj-panel"><h3>Movimientos de efectivo de hoy</h3>${tabla(['Hora', 'Concepto', 'Quién', 'Importe'], D.movimientos.map(m => `<tr><td>${esc(m.hora)}</td><td>${esc(m.concepto)}</td><td>${esc(m.quien)}</td><td class="n ${m.importe < 0 ? 'menos' : 'mas'}">${eur(m.importe)}</td></tr>`), 'Todavía no hay movimientos hoy.')}</section></div>`;
+    enlazar();
+  }
+
+  // Ejecuta una acción sin permitir doble clic y vuelve a leer la caja
+  async function hacer(fn, hecho) {
+    if (S.ocupado) return;
+    S.ocupado = true; S.error = ''; S.aviso = '';
+    document.querySelectorAll('.cj-ok').forEach(b => b.disabled = true);
+    try { await fn(); S.aviso = hecho; S.proyecto = null; S.metodo = ''; }
+    catch (e) { S.error = e.message; }
+    S.ocupado = false;
+    try { await cargar(); } catch (e) { S.error = S.error || e.message; }
+    if (aqui()) pintar();
+  }
+
+  function enlazar() {
+    const raiz = document.querySelector('.cj');
+    const ir = async cambios => { Object.assign(S, cambios, { error: '', aviso: '' }); pintar(); };
+    raiz.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => ir({ vista: b.dataset.vista }));
+    raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => { S.caja = b.dataset.caja; S.metodo = ''; await cargar(); ir({}); });
+    // La forma de pago se marca sin repintar, para no perder el importe escrito
+    raiz.querySelectorAll('[data-metodo]').forEach(b => b.onclick = () => { S.metodo = b.dataset.metodo; raiz.querySelectorAll('[data-metodo]').forEach(x => x.classList.toggle('activo', x === b)); });
+    const total = () => { if ($('cj-total')) $('cj-total').textContent = eur(leer($('cj-importe').value) + ($('cj-fianza') && $('cj-fianza').checked ? S.proyecto.fianza.importe : 0)); };
+    if ($('cj-total')) { $('cj-importe').oninput = total; if ($('cj-fianza')) $('cj-fianza').onchange = total; }
+    const buscar = $('cj-buscar');
+    if (buscar) buscar.onsubmit = async e => {
+      e.preventDefault();
+      S.error = ''; S.aviso = ''; S.metodo = '';
+      try { S.proyecto = await api('/api/caja-central/proyecto/' + encodeURIComponent($('cj-numero').value.trim())); }
+      catch (err) { S.proyecto = null; S.error = err.message; }
+      if (aqui()) pintar();
+    };
+    const cobrar = raiz.querySelector('[data-cobrar]');
+    if (cobrar) cobrar.onclick = () => {
+      if (!S.metodo) { S.error = 'Elige cómo paga'; const p = document.createElement('p'); p.className = 'cj-error'; p.textContent = S.error; if (!raiz.querySelector('.cj-error')) cobrar.parentNode.prepend(p); return; }
+      const importe = leer($('cj-importe').value), fianza = !!($('cj-fianza') && $('cj-fianza').checked), numero = S.proyecto.numero;
+      // Un pago no se puede borrar desde fuera de Rentman: se confirma en el propio botón
+      if (cobrar.dataset.seguro !== '1') { cobrar.dataset.seguro = '1'; cobrar.textContent = `Confirmar ${eur(importe + (fianza ? S.proyecto.fianza.importe : 0))}`; return; }
+      hacer(() => api('/api/caja-central/cobrar', { numero, metodo: S.metodo, importe, fianza }), `Cobrado el proyecto ${numero}.`);
+    };
+    const mov = $('cj-mov');
+    if (mov) mov.onsubmit = e => {
+      e.preventDefault();
+      const tipo = mov.dataset.tipo, datos = { tipo, caja: S.caja, importe: leer($('cj-importe').value), motivo: $('cj-motivo').value };
+      hacer(() => api('/api/caja-central/movimiento', datos), tipo === 'entrada' ? 'Entrada apuntada.' : 'Salida apuntada.');
+    };
+  }
+
+  window.cajaCentral = { abrir };
+})();

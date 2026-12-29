@@ -190,6 +190,8 @@
 <script src="financiero-resumen.js?v=1"></script>
 <script src="cobros-glass.js?v=1"></script>
 <script src="contabilidad-glass.js?v=1"></script>
+<link rel="stylesheet" href="caja-central.css?v=1">
+<script src="caja-central.js?v=1"></script>
 <script src="glass.js?v=29"></script>
 <link rel="stylesheet" href="apariencia.css?v=4">
 <script src="configuracion.js?v=5"></script>
@@ -764,6 +766,8 @@ const ROLES_INCIDENCIAS = ['Direccion', 'Contabilidad', 'Logistica', 'Comercial'
 const MENU = [
   { id: 'resumen', icon: 'home', group: 'principal', label: 'Resumen', onClick: () => cargarResumenGeneral() },
   { id: 'proyectos', icon: 'folder', group: 'principal', label: 'Proyectos', onClick: () => cargarProyectos() },
+  // Caja dentro de Central (dic 2026): public/caja-central.js, lib/cajaCentral.js
+  { id: 'caja', icon: 'euro', group: 'gestion', label: 'Caja', rolesPermitidos: ['Direccion', 'Contabilidad', 'Comercial', 'Logistica'], onClick: () => cajaCentral.abrir() },
   { id: 'fin', icon: 'euro', group: 'gestion', label: 'Financiero', submenu: [
       { id: 'fin-resumen', label: 'Resumen', onClick: () => cargarFinancieroResumen() },
       { id: 'fin-control-pagos', label: 'Control de pagos', onClick: () => cargarFinanciero() },
@@ -912,8 +916,8 @@ function menuSegunRol() {
   return MENU.filter(itemVisibleUsuario);
 }
 function menuSegunRolRestringido() {
-  return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['comercial', 'tareas', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id) || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
-    : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['log', 'inventario', 'tareas', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
+  return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['caja', 'comercial', 'tareas', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id) || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
+    : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['caja', 'log', 'inventario', 'tareas', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
         || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
     : MENU.filter(itemVisibleUsuario);
 }

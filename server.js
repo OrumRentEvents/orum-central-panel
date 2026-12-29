@@ -5512,6 +5512,9 @@ rentmanSync.registrar(app, requiereLogin, {
 
 // Recuperación de material perdido: lo que Logística marca como recuperado en
 // Rentman, confirmado aquí y avisado a Administración — ver lib/recuperacionRutas.js
+// Caja dentro de ORUM Central — lib/cajaCentral.js
+const cajaCentral = require('./lib/cajaCentral');
+cajaCentral.registrar(app, { supabase, requiereLogin, rentman: cajaCentral.escritorRentman(rentmanSync.rentman), sincronizar: id => rentmanSync.encolar(id) });
 require('./lib/recuperacionRutas').registrar(app, { supabase, requiereLogin, rentman: rentmanSync.rentman });
 // Nueva interfaz (beta, nov 2026): /nueva, solo Sergio — ver lib/nuevaInterfaz.js
 require('./lib/nuevaInterfaz').registrar(app, { supabase, requiereLogin });
