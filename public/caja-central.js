@@ -182,20 +182,21 @@
   // Por recibir (Ana y Sergio) e Histórico (María y Sergio) salen de las mismas entregas
   function seccionEntregas(porRecibir) {
     if (!H) return `${avisos()}<section class="cj-panel"><p class="cj-vacio">Cargando…</p></section>`;
-    const lista = H.entregas.map((c, i) => ({ c, i })).filter(x => !porRecibir || !x.c.recibido);
-    const marca = (m, texto) => m ? `<span class="mas">${texto}</span><small>${esc(m.por)} · ${fecha(m.dia)}</small>` : '';
+    const lista = H.entregas.map((c, i) => ({ c, i })).filter(x => porRecibir ? !x.c.confirmado : x.c.confirmado);
+    const cuando = m => `${esc(m.por)} · ${fecha(m.dia)}${m.hora ? ' · ' + m.hora : ''}`;
+    const marca = (m, texto) => m ? `<span class="mas">${texto}</span><small>${cuando(m)}</small>` : '';
     const nombreCaja = c => c.caja === 'monda' ? 'Monda' : 'Marbella';
     const hechas = c => c.lineas.filter(l => l.recibido).length;
     const sobra = c => c.diferencia ? `${c.diferencia > 0 ? 'Sobró' : 'Faltó'} ${eur(Math.abs(c.diferencia))}` : '';
     if (porRecibir) {
-      const falta = lista.reduce((t, x) => t + x.c.lineas.filter(l => !l.recibido).reduce((a, l) => a + l.importe, 0), 0);
+      const falta = lista.reduce((t, x) => t + x.c.total, 0);
       return `<div class="cj-saldo"><small>Por recibir</small><b>${eur(falta)}</b></div>${avisos()}${lista.length ? lista.map(({ c, i }) => `<section class="cj-panel">
         <div class="cj-cabe"><div><h3>Caja ${nombreCaja(c)} · ${fecha(c.fecha)}</h3><small>${esc([`Entrega ${c.entrega || c.cerrado_por}`, `total ${eur(c.total)}`, sobra(c), `${hechas(c)} de ${c.lineas.length} con OK`].filter(Boolean).join(' · '))}</small></div>
           <div class="cj-acciones">${marca(c.verificado, 'Verificado')}${H.verifica && !c.verificado ? `<button type="button" class="cj-ok" data-verificar="${c.id}">Verificado</button>` : ''}</div></div>
-        ${tabla(['Proyecto', 'Factura', 'Cliente', 'Importe', 'Ana'], c.lineas.map((l, n) => `<tr><td><b>${esc(l.numero)}</b></td><td>${esc(l.facturas)}</td><td>${esc(l.cliente)}</td><td>${eur(l.importe)}</td><td class="n">${l.recibido ? '<span class="mas">✓ OK</span>' : H.recibe ? `<button type="button" class="cj-ok" data-recibir="${c.id}" data-linea="${n}">OK</button>` : 'Pendiente'}</td></tr>`).concat(`<tr class="cj-total"><td colspan="3">Total de la entrega</td><td>${eur(c.total)}</td><td class="n">Con OK: ${eur(c.lineas.reduce((t, l) => t + (l.recibido ? l.importe : 0), 0))}</td></tr>`), '')}</section>`).join('') : '<section class="cj-panel"><p class="cj-vacio">No hay nada por recibir.</p></section>'}`;
+        ${tabla(['Proyecto', 'Factura', 'Cliente', 'Importe', 'Ana'], c.lineas.map((l, n) => `<tr><td><b>${esc(l.numero)}</b></td><td>${esc(l.facturas)}</td><td>${esc(l.cliente)}</td><td>${eur(l.importe)}</td><td class="n">${l.recibido ? marca(l.recibido, '✓ OK') : H.recibe ? `<button type="button" class="cj-ok" data-recibir="${c.id}" data-linea="${n}">OK</button>` : 'Pendiente'}</td></tr>`).concat(`<tr class="cj-total"><td colspan="3">Total de la entrega</td><td>${eur(c.total)}</td><td class="n">Con OK: ${eur(c.lineas.reduce((t, l) => t + (l.recibido ? l.importe : 0), 0))}</td></tr>`), '')}${H.recibe ? `<div class="cj-fila fin cj-pie"><button type="button" class="cj-ok" data-confirmar="${c.id}" ${hechas(c) < c.lineas.length ? 'disabled' : ''}>Confirmar total ${eur(c.total)}</button></div>` : hechas(c) === c.lineas.length ? '<p class="cj-vacio">Falta que Ana confirme el total.</p>' : ''}</section>`).join('') : '<section class="cj-panel"><p class="cj-vacio">No hay nada por recibir.</p></section>'}`;
     }
-    const filas = lista.map(({ c, i }) => `<tr><td>${fecha(c.fecha)}</td><td>${nombreCaja(c)}<small>${esc(c.entrega || c.cerrado_por)}</small></td><td><details><summary>${c.lineas.length} ${c.lineas.length === 1 ? 'proyecto' : 'proyectos'}</summary>${c.lineas.map(l => `<small>${esc(l.numero)} · ${esc(l.cliente)} · ${eur(l.importe)}${l.recibido ? ' ✓' : ''}</small>`).join('')}</details></td><td class="n"><b>${eur(c.total)}</b><small>${sobra(c)}</small></td>
-      <td>${c.recibido ? marca(c.recibido, 'Recibido') : `${marca(c.verificado, 'Verificado')}<small>${hechas(c)} de ${c.lineas.length} recibidos</small>`}</td><td class="n"><button type="button" class="cj-gris" data-reimprimir="${i}">Imprimir</button></td></tr>`);
+    const filas = lista.map(({ c, i }) => `<tr><td>${fecha(c.fecha)}</td><td>${nombreCaja(c)}<small>${esc(c.entrega || c.cerrado_por)}</small></td><td><details><summary>${c.lineas.length} ${c.lineas.length === 1 ? 'proyecto' : 'proyectos'}</summary>${c.lineas.map(l => `<small>${esc(l.numero)} · ${esc(l.cliente)} · ${eur(l.importe)}${l.recibido ? ` · ✓ ${cuando(l.recibido)}` : ''}</small>`).join('')}</details></td><td class="n"><b>${eur(c.total)}</b><small>${sobra(c)}</small></td>
+      <td>${marca(c.confirmado, 'Recibido')}</td><td class="n"><button type="button" class="cj-gris" data-reimprimir="${i}">Imprimir</button></td></tr>`);
     return `${avisos()}<section class="cj-panel"><h3>Entregas de efectivo</h3>${tabla(['Fecha', 'Caja', 'Proyectos', 'Entregado', 'Estado', ''], filas, 'Todavía no hay entregas.')}</section>`;
   }
   const contados = () => Object.fromEntries([...document.querySelectorAll('[data-sobre]')].filter(i => i.value.trim()).map(i => [i.dataset.sobre, leer(i.value)]));
@@ -393,6 +394,7 @@
     });
     raiz.querySelectorAll('[data-reimprimir]').forEach(b => b.onclick = () => imprimir(H.entregas[b.dataset.reimprimir]));
     raiz.querySelectorAll('[data-verificar]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/verificar', { id: Number(b.dataset.verificar) }); }, 'Entrega verificada.'));
+    raiz.querySelectorAll('[data-confirmar]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/confirmar', { id: Number(b.dataset.confirmar) }); }, 'Total confirmado. Ya está en el histórico.'));
     raiz.querySelectorAll('[data-recibir]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/recibir', { id: Number(b.dataset.recibir), linea: Number(b.dataset.linea) }); }, 'Proyecto recibido.'));
     if ($('cj-mes')) $('cj-mes').onchange = e => { S.buscar = ''; ir({ mes: e.target.value }); };
     if ($('cj-buscar')) $('cj-buscar').oninput = e => {
