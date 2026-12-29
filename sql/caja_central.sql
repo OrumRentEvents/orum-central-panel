@@ -47,16 +47,19 @@ alter table caja_entregas_facturas enable row level security;
 -- Número de operación del terminal en cobros por TPV sin factura.
 alter table caja_cobros_sin_factura add column if not exists num_operacion text;
 
--- Movimientos de TPV (cobros, fianzas y devoluciones) para cuadrar con el banco.
+-- Movimientos de TPV y transferencia (cobros, fianzas y devoluciones) para cuadrar con el banco.
 create table if not exists caja_tpv (
   id              bigint generated always as identity primary key,
   ts              timestamptz not null default now(),
-  caja            text not null check (caja in ('marbella', 'monda')),
+  caja            text check (caja in ('marbella', 'monda')),
   concepto        text not null check (concepto in ('cobro', 'fianza', 'devolucion')),
   numero_proyecto text,
   cliente         text,
   importe         numeric(12,2) not null,
-  num_operacion   text not null,
+  num_operacion   text not null default '',
   usuario         text
 );
 alter table caja_tpv enable row level security;
+-- Las transferencias no tienen caja ni número de operación (por si la tabla ya estaba creada).
+alter table caja_tpv alter column caja drop not null;
+alter table caja_tpv alter column num_operacion set default '';

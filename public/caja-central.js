@@ -32,6 +32,7 @@
   const boton = (k, t, sub, color) => `<button class="cj-boton ${S.vista === k ? 'activo' : ''}" data-vista="${k}" style="--c:${color}"><b>${t}</b><small>${sub}</small></button>`;
   const dato = (t, v, clase = '') => `<div class="cj-dato ${clase}"><small>${t}</small>${v}</div>`;
 
+  const desglose = (factura, fianza) => `Factura ${eur(factura)} + Fianza ${eur(fianza)}`;
   function panelCobrar() {
     const p = S.proyecto;
     let h = `<form id="cj-buscar" class="cj-fila"><label class="cj-dato"><small>Nº de proyecto</small><input id="cj-numero" inputmode="numeric" autocomplete="off" value="${p ? esc(p.numero) : ''}"></label><button class="cj-gris">Buscar</button></form>`;
@@ -44,9 +45,9 @@
     h += `<div class="cj-fila">${dato('Cliente y evento', esc([p.cliente, p.nombre].filter(Boolean).join(' · ')))}</div><p class="cj-nota">${esc(nota)}</p>
       <div class="cj-fila"><label class="cj-dato"><small>Importe a cobrar</small><input id="cj-importe" inputmode="decimal" value="${sugerido.toFixed(2).replace('.', ',')}"></label>
       ${fianza ? `<label class="cj-dato"><small>Fianza (se puede cambiar; 0 = no se cobra)</small><input id="cj-fianza" inputmode="decimal" value="${p.fianza.importe.toFixed(2).replace('.', ',')}"></label>` : dato('Fianza', p.fianza.importe > 0 ? (p.fianza.estado === '2' ? 'Devuelta' : 'Ya pagada') : 'Sin fianza')}
-      ${dato('Total', `<b id="cj-total">${eur(sugerido + (fianza ? p.fianza.importe : 0))}</b>`, 'cj-total')}</div>
+      ${dato('Total', `<b id="cj-total">${eur(sugerido + (fianza ? p.fianza.importe : 0))}</b><small id="cj-desglose">${desglose(sugerido, fianza ? p.fianza.importe : 0)}</small>`, 'cj-total')}</div>
       <div class="cj-fila">${D.metodos.map(m => `<button type="button" class="cj-metodo ${S.metodo === m.id ? 'activo' : ''}" data-metodo="${m.id}">${esc(m.nombre)}</button>`).join('')}</div>
-      <div class="cj-fila" id="cj-ops" hidden><label class="cj-dato"><small>Nº de operación del TPV (obligatorio)</small><input id="cj-op" autocomplete="off"></label>${fianza ? '<label class="cj-dato"><small>Nº operación de la fianza, si es otra</small><input id="cj-op-fianza" autocomplete="off"></label>' : ''}</div>
+      <div class="cj-fila" id="cj-ops" hidden><label class="cj-dato"><small>Nº de operación del TPV (obligatorio)</small><input id="cj-op" autocomplete="off"></label></div>
       <div class="cj-fila fin"><button type="button" class="cj-ok" data-cobrar ${S.ocupado ? 'disabled' : ''}>Cobrar</button></div>`;
     return h;
   }
@@ -79,27 +80,27 @@
   const tabla = (cabeza, filas, vacio) => filas.length ? `<table><thead><tr>${cabeza.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>` : `<p class="cj-vacio">${vacio}</p>`;
 
   const fecha = d => d.split('-').reverse().join('/');
-  function panelTpv() {
-    const lista = D.tpv || [], dias = {};
+  function panelBanco(lista, titulo, tipo) {
+    const dias = {}, conOp = tipo === 'tpv', cols = conOp ? 6 : 5;
     lista.forEach(t => { dias[t.dia] = (dias[t.dia] || 0) + t.total; });
     const cifra = v => v ? eur(v) : '';
     const filas = [];
     lista.forEach((t, i) => {
-      if (!i || lista[i - 1].dia !== t.dia) filas.push(`<tr class="cj-dia"><td colspan="6">${fecha(t.dia)}</td><td class="n">${eur(dias[t.dia])}</td></tr>`);
-      filas.push(`<tr><td>${esc(t.hora)}</td><td><b>${esc(t.operacion)}</b></td><td>${esc(t.numero)} · ${esc(t.cliente)}<br><small>${esc(t.quien)}</small></td><td>${cifra(t.cobro)}</td><td>${cifra(t.fianza)}</td><td class="menos">${cifra(t.devolucion)}</td><td class="n"><b>${eur(t.total)}</b></td></tr>`);
+      if (!i || lista[i - 1].dia !== t.dia) filas.push(`<tr class="cj-dia"><td colspan="${cols}">${fecha(t.dia)}</td><td class="n">${eur(dias[t.dia])}</td></tr>`);
+      filas.push(`<tr><td>${esc(t.hora)}</td>${conOp ? `<td><b>${esc(t.operacion)}</b></td>` : ''}<td>${esc(t.numero)} · ${esc(t.cliente)}<br><small>${esc(t.quien)}</small></td><td>${cifra(t.cobro)}</td><td>${cifra(t.fianza)}</td><td class="menos">${cifra(t.devolucion)}</td><td class="n"><b>${eur(t.total)}</b></td></tr>`);
     });
-    return `<div class="cj-fila"><h3>TPV ${S.caja === 'monda' ? 'Monda' : 'Marbella'} (para cuadrar con el banco)</h3>${lista.length ? '<button class="cj-gris" data-excel>Descargar Excel</button>' : ''}</div>
-      ${tabla(['Hora', 'Nº operación', 'Proyecto', 'Factura', 'Fianza', 'Devolución', 'Total'], filas, 'No hay movimientos de TPV.')}`;
+    return `<section class="cj-panel"><div class="cj-fila"><h3>${titulo}</h3>${lista.length ? `<button class="cj-gris" data-excel="${tipo}">Descargar Excel</button>` : ''}</div>
+      ${tabla(['Hora', ...(conOp ? ['Nº operación'] : []), 'Proyecto', 'Factura', 'Fianza', 'Devolución', 'Total en banco'], filas, 'No hay movimientos.')}</section>`;
   }
   // CSV con ; y coma decimal: Excel en español lo abre directamente
-  function bajarTpv() {
+  function bajarBanco(tipo) {
     const n = v => String(v || 0).replace('.', ',');
     const t = v => '"' + String(v == null ? '' : v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
     const csv = ['Fecha;Hora;Nº operación;Proyecto;Cliente;Factura;Fianza;Devolución;Total;Quién',
-      ...D.tpv.map(f => [fecha(f.dia), f.hora, t(f.operacion), t(f.numero), t(f.cliente), n(f.cobro), n(f.fianza), n(f.devolucion), n(f.total), t(f.quien)].join(';'))].join('\r\n');
+      ...(tipo === 'tpv' ? D.tpv : D.transferencias).map(f => [fecha(f.dia), f.hora, t(f.operacion), t(f.numero), t(f.cliente), n(f.cobro), n(f.fianza), n(f.devolucion), n(f.total), t(f.quien)].join(';'))].join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'tpv-' + S.caja + '.csv';
+    a.download = (tipo === 'tpv' ? 'tpv-' + S.caja : 'transferencias') + '.csv';
     a.click();
   }
 
@@ -115,7 +116,8 @@
       ${S.error ? `<p class="cj-error">${esc(S.error)}</p>` : ''}${S.aviso ? `<p class="cj-aviso">${esc(S.aviso)}</p>` : ''}
       <section class="cj-panel">${panel}</section>
       <section class="cj-panel"><h3>Movimientos de efectivo de hoy</h3>${tabla(['Hora', 'Concepto', 'Quién', 'Importe'], D.movimientos.map(m => `<tr><td>${esc(m.hora)}</td><td>${esc(m.concepto)}</td><td>${esc(m.quien)}</td><td class="n ${m.importe < 0 ? 'menos' : 'mas'}">${eur(m.importe)}</td></tr>`), 'Todavía no hay movimientos hoy.')}</section>
-      <section class="cj-panel">${panelTpv()}</section></div>`;
+      ${panelBanco(D.tpv || [], `TPV ${S.caja === 'monda' ? 'Monda' : 'Marbella'} (para cuadrar con el banco)`, 'tpv')}
+      ${D.transferencias ? panelBanco(D.transferencias, 'Transferencias (para cuadrar con el banco)', 'transferencia') : ''}</div>`;
     enlazar();
   }
 
@@ -140,7 +142,12 @@
     raiz.querySelectorAll('[data-metodo]').forEach(b => b.onclick = () => { S.metodo = b.dataset.metodo; raiz.querySelectorAll('[data-metodo]').forEach(x => x.classList.toggle('activo', x === b)); verOps(); });
     const verOps = () => { if ($('cj-ops')) $('cj-ops').hidden = !/^tpv/.test(S.metodo); };
     verOps();
-    const total = () => { if ($('cj-total')) $('cj-total').textContent = eur(leer($('cj-importe').value) + ($('cj-fianza') ? leer($('cj-fianza').value) : 0)); };
+    const total = () => {
+      if (!$('cj-total')) return;
+      const a = leer($('cj-importe').value), b = $('cj-fianza') ? leer($('cj-fianza').value) : 0;
+      $('cj-total').textContent = eur(a + b);
+      $('cj-desglose').textContent = desglose(a, b);
+    };
     if ($('cj-total')) { $('cj-importe').oninput = total; if ($('cj-fianza')) $('cj-fianza').oninput = total; }
     const buscar = $('cj-buscar');
     if (buscar) buscar.onsubmit = async e => {
@@ -154,12 +161,12 @@
     if (cobrar) ['cj-importe', 'cj-fianza'].forEach(id => $(id) && $(id).addEventListener('input', () => { delete cobrar.dataset.seguro; cobrar.textContent = 'Cobrar'; }));
     if (cobrar) cobrar.onclick = () => {
       if (!S.metodo) { S.error = 'Elige cómo paga'; const p = document.createElement('p'); p.className = 'cj-error'; p.textContent = S.error; if (!raiz.querySelector('.cj-error')) cobrar.parentNode.prepend(p); return; }
-      const operacion = $('cj-op') ? $('cj-op').value.trim() : '', operacion_fianza = $('cj-op-fianza') ? $('cj-op-fianza').value.trim() : '';
+      const operacion = $('cj-op') ? $('cj-op').value.trim() : '';
       if (/^tpv/.test(S.metodo) && !operacion) { const e = raiz.querySelector('.cj-error') || cobrar.parentNode.insertBefore(Object.assign(document.createElement('p'), { className: 'cj-error' }), cobrar); e.textContent = 'Escribe el número de operación del TPV'; $('cj-op').focus(); return; }
       const importe = leer($('cj-importe').value), fianza_importe = $('cj-fianza') ? leer($('cj-fianza').value) : 0, fianza = fianza_importe > 0, numero = S.proyecto.numero;
       // Un pago no se puede borrar desde fuera de Rentman: se confirma en el propio botón
       if (cobrar.dataset.seguro !== '1') { cobrar.dataset.seguro = '1'; cobrar.textContent = `Confirmar ${eur(importe + fianza_importe)}`; return; }
-      hacer(() => api('/api/caja-central/cobrar', { numero, metodo: S.metodo, importe, fianza, fianza_importe: fianza ? fianza_importe : undefined, operacion, operacion_fianza }), `Cobrado el proyecto ${numero}.`);
+      hacer(() => api('/api/caja-central/cobrar', { numero, metodo: S.metodo, importe, fianza, fianza_importe: fianza ? fianza_importe : undefined, operacion }), `Cobrado el proyecto ${numero}.`);
     };
     const nueva = $('cj-entrega');
     if (nueva) nueva.onsubmit = e => {
@@ -205,8 +212,7 @@
       const id = b.dataset.devolver, op = raiz.querySelector(`[data-op="${id}"]`), operacion = op ? op.value.trim() : '';
       hacer(() => api('/api/caja-central/fianzas/devolver', { id, operacion }), 'Fianza devuelta.');
     });
-    const xls = raiz.querySelector('[data-excel]');
-    if (xls) xls.onclick = bajarTpv;
+    raiz.querySelectorAll('[data-excel]').forEach(b => b.onclick = () => bajarBanco(b.dataset.excel));
     const mov = $('cj-mov');
     if (mov) mov.onsubmit = e => {
       e.preventDefault();

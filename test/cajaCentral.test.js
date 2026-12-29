@@ -161,8 +161,8 @@ test('TPV: sin número de operación no se cobra ni se devuelve', async () => {
 
 test('TPV: cobro, fianza y devolución quedan en caja con su número de operación', async () => {
   const { db, caja } = montar({ custom: conFianza });
-  await caja.cobrar(leo, { numero: 2915, metodo: 'tpv-monda', importe: 10, fianza: true, operacion: '111', operacion_fianza: '222' });
-  assert.deepEqual(db.tablas.caja_tpv.map(t => [t.concepto, t.num_operacion]), [['cobro', '111'], ['fianza', '222']]);
+  await caja.cobrar(leo, { numero: 2915, metodo: 'tpv-monda', importe: 10, fianza: true, operacion: '111' });
+  assert.deepEqual(db.tablas.caja_tpv.map(t => [t.concepto, t.num_operacion]), [['cobro', '111'], ['fianza', '111']]);
 });
 
 test('TPV: factura y fianza pasadas juntas salen en una sola línea con el total', async () => {
@@ -171,4 +171,12 @@ test('TPV: factura y fianza pasadas juntas salen en una sola línea con el total
   const { tpv } = await caja.estado(leo);
   assert.equal(tpv.length, 1);
   assert.deepEqual([tpv[0].cobro, tpv[0].fianza, tpv[0].total], [10, 100, 110]);
+});
+
+test('transferencia: factura y fianza separadas, solo las ven Sergio y María', async () => {
+  const { caja } = montar({ custom: conFianza });
+  await caja.cobrar(sergio, { numero: 2915, metodo: 'transferencia', importe: 10, fianza: true });
+  const { transferencias } = await caja.estado(sergio);
+  assert.deepEqual([transferencias[0].cobro, transferencias[0].fianza, transferencias[0].total], [10, 100, 110]);
+  assert.equal((await caja.estado(leo)).transferencias, null);
 });
