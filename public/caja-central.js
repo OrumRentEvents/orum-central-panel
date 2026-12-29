@@ -1,7 +1,7 @@
 // Caja dentro de ORUM Central (diseño de tres botones grandes, 29 dic 2026).
 // Cobrar, entrada y salida en ventana encima; el resto en la propia pantalla.
 (() => {
-  const S = { pnc: false, caja: '', vista: '', buscando: false, busqueda: 0, reloj: 0, proyecto: null, calculo: null, metodo: '', aviso: '', error: '', ocupado: false };
+  const S = { devolver: '', pnc: false, caja: '', vista: '', buscando: false, busqueda: 0, reloj: 0, proyecto: null, calculo: null, metodo: '', aviso: '', error: '', ocupado: false };
   let D = null, E = null, F = null, C = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const eur = v => (Number(v) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }) + '\u00a0€';
@@ -47,7 +47,7 @@
     if ($('content-title')) $('content-title').textContent = 'Caja';
     if ($('last-update-text')) $('last-update-text').textContent = '';
     quitarCapa();
-    Object.assign(S, { seccion: '', vista: '', proyecto: null, calculo: null, aviso: '', error: '' });
+    Object.assign(S, { devolver: '', seccion: '', vista: '', proyecto: null, calculo: null, aviso: '', error: '' });
     S.pnc = false;
     if (guardado[S.caja] && guardado[S.caja].D.cajas.length) {
       ({ D, E, F } = guardado[S.caja]);
@@ -137,16 +137,22 @@
   let L = null, K = null;
   const cargarFianzas = async () => { L = (await api('/api/caja-central/fianzas/lista')).lista; };
   const cargarCorrecciones = async () => { K = await api('/api/caja-central/correcciones'); };
-  const ESTADOS = [['', 'Todas'], ['1', 'Por devolver'], ['0', 'Por cobrar'], ['2', 'Devueltas']];
+  const ESTADOS = [['1', 'Por devolver'], ['pedidas', 'Pedidas'], ['retenidas', 'Retenidas'], ['0', 'Por cobrar'], ['2', 'Devueltas'], ['', 'Todas']];
   function listadoFianzas() {
     if (!L) return '<p class="cj-vacio">Cargando…</p>';
     const q = sinTildes(S.buscaFianza).trim(), estado = S.estadoFianza === undefined ? '1' : S.estadoFianza;
-    const lista = L.filter(f => (!estado || f.estado === estado) && (!q || sinTildes(f.numero + ' ' + f.cliente).includes(q)));
+    const busca = f => !q || sinTildes(f.numero + ' ' + f.cliente).includes(q);
+    const retenidas = F.retenidas || [], pedidas = F.solicitudes || [];
+    const cuantas = k => k === 'pedidas' ? pedidas.length : k === 'retenidas' ? retenidas.length : L.filter(f => !k || f.estado === k).length;
     const nombreEstado = Object.fromEntries(ESTADOS);
-    return `<div class="cj-filtros"><div class="cj-chips">${ESTADOS.map(([k, t]) => `<button type="button" class="${k === estado ? 'activo' : ''}" data-estado="${k}">${t}<b>${k ? L.filter(f => f.estado === k).length : L.length}</b></button>`).join('')}</div>
-      <label class="cj-lupa">${I.lupa}<input id="cj-busca-fianza" value="${esc(S.buscaFianza || '')}" placeholder="Buscar proyecto o cliente" autocomplete="off"></label></div>
-      ${tabla(['Proyecto', 'Cliente', 'Fianza', 'Cómo pagó', 'Estado', 'Devuelto', ''], lista.slice(0, 100).map(f => `<tr><td><b>${esc(f.numero)}</b></td><td>${esc(f.cliente)}</td><td>${eur(f.importe)}</td><td>${esc(f.forma) || '—'}</td><td>${nombreEstado[f.estado]}</td><td>${f.estado === '2' ? eur(f.devuelto) : '—'}</td><td class="n">${f.estado === '1' ? `<button type="button" class="cj-gris" data-devolucion="${esc(f.numero)}">Devolver</button>` : ''}</td></tr>`), 'No hay fianzas aquí.')}
-      ${lista.length > 100 ? `<p class="cj-nota">Se ven las 100 más recientes: busca para ver las demás.</p>` : ''}`;
+    const barra = `<div class="cj-filtros"><div class="cj-chips">${ESTADOS.map(([k, t]) => `<button type="button" class="${k === estado ? 'activo' : ''}" data-estado="${k}">${t}<b>${cuantas(k)}</b></button>`).join('')}</div>
+      <label class="cj-lupa">${I.lupa}<input id="cj-busca-fianza" value="${esc(S.buscaFianza || '')}" placeholder="Buscar proyecto o cliente" autocomplete="off"></label></div>`;
+    if (estado === 'retenidas') return barra + tabla(['Proyecto', 'Cliente', 'Retenido', 'Cobrada en', ''], retenidas.filter(busca).map(r => `<tr><td><b>${esc(r.numero)}</b></td><td>${esc(r.cliente)}</td><td>${eur(r.importe)}</td><td>${esc(r.forma)}</td><td class="n"><button type="button" class="cj-ok" data-pagar-fianza="${esc(r.numero)}">Pagar con la fianza</button></td></tr>`), 'No hay fianzas retenidas pendientes de facturar.');
+    if (estado === 'pedidas') return barra + tabla(['Proyecto', 'Cliente', 'Se devuelve', 'Cómo', 'Pedida por', ''], pedidas.filter(busca).map(s => `<tr><td><b>${esc(s.numero)}</b></td><td>${esc(s.cliente)}${s.notas ? `<small>${esc(s.notas)}</small>` : ''}</td><td>${eur(s.importe)}</td><td>${esc(s.metodo)}</td><td>${esc(s.por)}</td><td class="n">${s.autorizada
+      ? `${/^TPV/i.test(s.metodo) ? `<input class="cj-op-dev" data-op="${esc(s.id)}" placeholder="Nº operación TPV" autocomplete="off"> ` : ''}<button class="cj-ok" data-devolver="${esc(s.id)}">Devuelta</button>` : F.puede_autorizar ? `<button class="cj-gris" data-autorizar="${esc(s.id)}">Autorizar</button>` : 'Falta autorizar'}${D.puede_anular ? ` <input class="cj-op-dev" data-motivo-fianza="${esc(s.id)}" placeholder="Motivo" hidden> <button type="button" class="cj-gris" data-anular-fianza="${esc(s.id)}">Anular</button>` : ''}</td></tr>`), 'No hay devoluciones pedidas.');
+    const lista = L.filter(f => (!estado || f.estado === estado) && busca(f)), ya = new Set(pedidas.map(s => String(s.numero)));
+    return barra + tabla(['Proyecto', 'Cliente', 'Fianza', 'Cómo pagó', 'Estado', 'Devuelto', ''], lista.slice(0, 100).map(f => `<tr><td><b>${esc(f.numero)}</b></td><td>${esc(f.cliente)}</td><td>${eur(f.importe)}</td><td>${esc(f.forma) || '—'}</td><td>${nombreEstado[f.estado]}</td><td>${f.estado === '2' ? eur(f.devuelto) : '—'}</td><td class="n">${f.estado !== '1' ? '' : ya.has(f.numero) ? 'Pedida' : `<button type="button" class="cj-gris" data-devolucion="${esc(f.numero)}">Devolver</button>`}</td></tr>`), 'No hay fianzas aquí.')
+      + (lista.length > 100 ? '<p class="cj-nota">Se ven las 100 más recientes: busca para ver las demás.</p>' : '');
   }
   function panelCorregir() {
     if (!K) return '<p class="cj-vacio">Cargando…</p>';
@@ -173,8 +179,12 @@
       hacer(() => api('/api/caja-central/fianzas/pagar', { numero: b.dataset.pagarFianza }), 'Factura pagada con la fianza.');
     });
     raiz.querySelectorAll('[data-devolucion]').forEach(b => b.onclick = async () => {
-      try { S.calculo = await api('/api/caja-central/fianzas/calculo/' + b.dataset.devolucion); S.error = ''; } catch (e) { S.error = e.message; }
-      pintar(); window.scrollTo(0, 0); const i = $('cj-f-importe'); if (i) i.focus();
+      const numero = b.dataset.devolucion;
+      Object.assign(S, { devolver: numero, calculo: null, error: '', aviso: '' }); pintar();
+      let c = null, error = '';
+      try { c = await api('/api/caja-central/fianzas/calculo/' + encodeURIComponent(numero)); } catch (e) { error = e.message; }
+      if (S.devolver !== numero) return;
+      S.calculo = c; S.error = error; pintar();
     });
     const corregir = datos => hacer(async () => { await api('/api/caja-central/correcciones', { ...datos, motivo: S.motivo }); S.motivo = ''; }, 'Corregido y apuntado en el registro.');
     raiz.querySelectorAll('[data-anular]').forEach(b => b.onclick = () => {
@@ -192,12 +202,9 @@
       hacer(() => api('/api/caja-central/fianzas/anular', { id: b.dataset.anularFianza, motivo: motivo.value }), 'Solicitud anulada y apuntada en el registro.');
     });
   }
-  function panelFianzas() {
-    return `<h3>Pedir devolución</h3><div class="cj-fila">${campoProyecto('cj-f-numero', S.calculo ? S.calculo.numero : '')}</div><div id="cj-f-res">${resultadoFianza()}</div>
-      ${(F.retenidas || []).length ? `<h3>Retenidas, pendientes de facturar</h3>${tabla(['Proyecto', 'Cliente', 'Retenido', 'Cobrada en', ''], F.retenidas.map(r => `<tr><td><b>${esc(r.numero)}</b></td><td>${esc(r.cliente)}</td><td>${eur(r.importe)}</td><td>${esc(r.forma)}</td><td class="n"><button type="button" class="cj-ok" data-pagar-fianza="${esc(r.numero)}">Pagar con la fianza</button></td></tr>`), '')}` : ''}
-      <h3>Devoluciones pedidas</h3>${tabla(['Proyecto', 'Cliente', 'Se devuelve', 'Cómo', 'Pedida por', ''], F.solicitudes.map(s => `<tr><td>${esc(s.numero)}</td><td>${esc(s.cliente)}${s.notas ? `<br><small>${esc(s.notas)}</small>` : ''}</td><td>${eur(s.importe)}</td><td>${esc(s.metodo)}</td><td>${esc(s.por)}</td><td class="n">${s.autorizada
-        ? `${/^TPV/i.test(s.metodo) ? `<input class="cj-op-dev" data-op="${esc(s.id)}" placeholder="Nº operación TPV" autocomplete="off"> ` : ''}<button class="cj-ok" data-devolver="${esc(s.id)}">Devuelta</button>` : F.puede_autorizar ? `<button class="cj-gris" data-autorizar="${esc(s.id)}">Autorizar</button>` : 'Falta autorizar'}${D.puede_anular ? ` <input class="cj-op-dev" data-motivo-fianza="${esc(s.id)}" placeholder="Motivo" hidden> <button type="button" class="cj-gris" data-anular-fianza="${esc(s.id)}">Anular</button>` : ''}</td></tr>`), 'No hay devoluciones pendientes.')}
-      <h3>Todas las fianzas</h3>${listadoFianzas()}`;
+  function panelFianzas() { return listadoFianzas(); }
+  function ventanaDevolver() {
+    return `<div class="cj-ventana" role="dialog" aria-modal="true" aria-label="Devolver fianza"><header>${chip('fianzas')}<h3>Devolver fianza · ${esc(S.devolver)}</h3><button type="button" class="cj-x" data-x aria-label="Cerrar">${I.x}</button></header>${avisos()}${S.calculo ? resultadoFianza() : S.error ? '' : '<p class="cj-vacio">Calculando…</p>'}</div>`;
   }
   const tabla = (cabeza, filas, vacio) => filas.length ? `<table><thead><tr>${cabeza.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>` : `<p class="cj-vacio">${vacio}</p>`;
 
@@ -355,7 +362,7 @@
   // Cobrar, entrada y salida se abren en una ventana encima; lo demás, en la propia pantalla
   const VENTANAS = { cobrar: 'Cobrar', entrada: 'Meter dinero', salida: 'Sacar dinero' };
   function cerrarVentana() { clearTimeout(S.reloj); S.busqueda++; Object.assign(S, { vista: '', buscando: false, proyecto: null, metodo: '', error: '', aviso: '' }); pintar(); }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && VENTANAS[S.vista] && aqui() && !S.ocupado) cerrarVentana(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !aqui() || S.ocupado) return; if (S.devolver) { Object.assign(S, { devolver: '', calculo: null, error: '' }); pintar(); } else if (VENTANAS[S.vista]) cerrarVentana(); });
 
   const avisos = () => `${S.error ? `<p class="cj-error">${esc(S.error)}</p>` : ''}${S.aviso ? `<p class="cj-aviso">${esc(S.aviso)}</p>` : ''}`;
   const quitarCapa = () => { const c = $('cj-capa'); if (c) c.remove(); };
@@ -377,9 +384,16 @@
       ${pestanas}
       ${recibir || hist ? seccionEntregas(recibir) : transf ? seccionTransferencias() : `<div class="cj-saldo"><small>${S.pnc ? 'No confirmados · caja' : 'Efectivo en caja'} ${caja}</small><b>${eur(D.saldo)}</b></div>
       <div class="cj-grandes">${grande('cobrar', 'Cobrar')}${grande('entrada', 'Entrada')}${grande('salida', 'Salida')}</div>
-      ${S.pnc ? `<div class="cj-pequenos uno">${peque('cierre', 'Cierre', 'Contar sobres')}${D.puede_corregir ? peque('corregir', 'Corregir', D.puede_anular ? 'Anular o cambiar' : 'Forma de pago') : ''}</div>` : `<div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'TPV', 'Cobros con tarjeta')}${peque('cierre', 'Cierre', 'Contar sobres')}${D.puede_corregir ? peque('corregir', 'Corregir', 'Anular o cambiar') : ''}</div>`}
+      ${S.pnc ? `<div class="cj-pequenos uno">${peque('cierre', 'Cierre', 'Contar sobres')}${D.puede_corregir ? peque('corregir', 'Corregir', D.puede_anular ? 'Anular o cambiar' : 'Forma de pago') : ''}</div>` : `<div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + (F.solicitudes.length === 1 ? ' pedida' : ' pedidas'))}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'TPV', 'Cobros con tarjeta')}${peque('cierre', 'Cierre', 'Contar sobres')}${D.puede_corregir ? peque('corregir', 'Corregir', 'Anular o cambiar') : ''}</div>`}
       ${ventana ? '' : avisos()}${panel}${S.vista ? '' : sinEntregar()}${hoy()}`}</div>`;
     quitarCapa();
+    if (S.vista === 'fianzas' && S.devolver) {
+      const capa = document.createElement('div');
+      capa.id = 'cj-capa';
+      capa.className = 'cj cj-fondo';
+      capa.innerHTML = ventanaDevolver();
+      document.body.appendChild(capa);
+    }
     if (ventana) {
       const capa = document.createElement('div');
       capa.id = 'cj-capa';
@@ -467,13 +481,13 @@
     const ir = async cambios => { Object.assign(S, cambios, { error: '', aviso: '' }); pintar(); };
     raiz.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => {
       clearTimeout(S.reloj); S.busqueda++;
-      ir({ vista: b.dataset.vista, proyecto: null, calculo: null, metodo: '', buscando: false });
+      ir({ devolver: '', vista: b.dataset.vista, proyecto: null, calculo: null, metodo: '', buscando: false });
       const primero = document.querySelector('#cj-capa input'); if (primero) primero.focus();
       if (S.vista === 'fianzas' || S.vista === 'corregir') { S.motivo = ''; (S.vista === 'fianzas' ? cargarFianzas() : cargarCorrecciones()).catch(e => { S.error = e.message; }).then(() => { if (aqui()) pintar(); }); }
       if (S.vista === 'cierre') { C = null; pintar(); cargarSobres().catch(e => { S.error = e.message; }).then(() => { if (aqui() && S.vista === 'cierre') pintar(); }); }
     });
     if (capa) {
-      capa.querySelector('[data-x]').onclick = () => { if (!S.ocupado) cerrarVentana(); };
+      capa.querySelector('[data-x]').onclick = () => { if (S.ocupado) return; if (S.devolver) { Object.assign(S, { devolver: '', calculo: null, error: '' }); pintar(); } else cerrarVentana(); };
       if ($('cj-numero')) enlazarCobro(capa);
     }
     raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => {
@@ -546,21 +560,10 @@
       if (pide) pide.onsubmit = e => {
         e.preventDefault();
         const datos = { numero: S.calculo.numero, importe: leer($('cj-f-importe').value), metodo: $('cj-f-metodo').value, notas: $('cj-f-notas').value };
-        hacer(() => api('/api/caja-central/fianzas', datos), 'Devolución pedida.');
+        hacer(async () => { await api('/api/caja-central/fianzas', datos); S.devolver = ''; S.estadoFianza = 'pedidas'; }, 'Devolución pedida.');
       };
     };
-    const calc = $('cj-f-numero');
-    if (calc) {
-      alEscribir(calc, () => { S.calculo = null; $('cj-f-res').innerHTML = ''; }, async (n, vigente) => {
-        let c = null, error = '';
-        try { c = await api('/api/caja-central/fianzas/calculo/' + encodeURIComponent(n)); } catch (e) { error = e.message; }
-        if (!vigente()) return;
-        S.calculo = c;
-        $('cj-f-res').innerHTML = error ? `<p class="cj-error">${esc(error)}</p>` : resultadoFianza();
-        pedir();
-      });
-      pedir();
-    }
+    pedir();
     raiz.querySelectorAll('[data-autorizar]').forEach(b => b.onclick = () => hacer(() => api('/api/caja-central/fianzas/autorizar', { id: b.dataset.autorizar }), 'Autorizada.'));
     raiz.querySelectorAll('[data-devolver]').forEach(b => b.onclick = () => {
       if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Confirmar devuelta'; return; }
