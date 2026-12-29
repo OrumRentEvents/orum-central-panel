@@ -123,3 +123,30 @@ label.cj-gris{display:flex;align-items:center}
 .cj .cj-lupa input{border:0;outline:0;background:none;width:100%;font:inherit;font-size:14px;box-shadow:none;padding:0}
 .cj .cj-mes input { width: auto; }
 .cj details small { display: block; }
+/* Móvil (app de almacén) */
+@media (max-width:640px){
+  .cj-cajas{width:100%;margin:0 0 4px;overflow-x:auto;border-radius:18px}
+  .cj-cajas button{padding:10px 14px;white-space:nowrap;flex:none}
+  .cj-saldo{padding:10px 0 14px}.cj-saldo b{font-size:40px}
+  .cj-grandes{gap:8px}.cj-grande{height:96px;font-size:15px;border-radius:18px;gap:6px}
+  .cj .cj-grande svg{width:34px;height:34px}
+  .cj-pequenos{grid-template-columns:1fr 1fr;gap:8px}.cj-peque{padding:10px;gap:8px}
+  .cj-peque .cj-chip{width:36px;height:36px;border-radius:11px}
+  .cj-panel{padding:14px 12px;border-radius:18px}
+  .cj th,.cj td{padding:9px 6px;font-size:13px}
+  .cj-chips{overflow-x:auto;max-width:100%}.cj-chips button{white-space:nowrap;flex:none}
+  .cj.cj-fondo{padding:8px}.cj-ventana{padding:16px 14px;border-radius:20px}
+  .cj-dato{flex-basis:100%}.cj input,.cj select{font-size:16px}
+}
+@media (max-width:640px){
+  .cj .cj-chips{flex-wrap:nowrap;border-radius:99px}
+  .cj thead{display:none}
+  .cj table,.cj tbody{display:block;width:100%}
+  .cj tr{display:flex;flex-direction:column;gap:3px;padding:10px 2px;border-bottom:1px solid var(--cj-linea)}
+  .cj td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:1px 0;text-align:right;min-width:0}
+  .cj td::before{content:attr(data-t);color:var(--cj-suave);font-size:12px;text-align:left;flex:none}
+  .cj td:empty{display:none}
+  .cj td.n{justify-content:space-between}
+  .cj td button{padding:10px 18px;margin-left:auto}
+  .cj .cj-dia td::before{content:none}
+}

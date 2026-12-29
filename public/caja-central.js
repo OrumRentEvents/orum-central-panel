@@ -546,6 +546,8 @@
       pintar();
     };
     enlazarListados(raiz);
+    // En el móvil cada fila es una ficha: cada dato lleva el nombre de su columna
+    raiz.querySelectorAll('table').forEach(t => { const cab = [...t.querySelectorAll('th')].map(h => h.textContent); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.t = cab[i] || ''; })); });
     raiz.querySelectorAll('[data-reimprimir]').forEach(b => b.onclick = () => imprimir(H.entregas[b.dataset.reimprimir]));
     raiz.querySelectorAll('[data-verificar]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/verificar', { id: Number(b.dataset.verificar) }); }, 'Entrega verificada.'));
     raiz.querySelectorAll('[data-confirmar]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/confirmar', { id: Number(b.dataset.confirmar) }); }, 'Total confirmado. Ya está en el histórico.'));

@@ -12,6 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="ORUM Central">
+<link rel="stylesheet" href="/caja-central.css?v=19">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f7f6f2; color: #1a1a18; min-height: 100vh; }
@@ -186,6 +187,7 @@ button { font-family: inherit; }
 <script src="/stock.js?v=12"></script>
 <script src="/recuento.js?v=4"></script>
 <script src="/mis-tareas.js?v=4"></script>
+<script src="/caja-central.js?v=28"></script>
 <script src="/actividad-registro.js"></script>
 
 <script>
@@ -406,8 +408,8 @@ var BOTONES = [
   { id: 'inventario', titulo: 'Inventario garaje', sub: 'Repuestos: lo que se coge y lo que entra', roles: ['Direccion', 'Contabilidad', 'Logistica'], abrir: function () { pantallaInventario(); } },
   { id: 'material', titulo: 'Inventario material', sub: 'Contar lo que hay tocando las fotos', roles: ['Direccion', 'Contabilidad', 'Logistica'], soloUsuario: ['sergio', 'leo', 'jesus', 'rafa'], abrir: function () { abrirRecuento(); } },
   { id: 'vehiculos', titulo: 'Vehículos', sub: 'Flota, revisión antes de salir y vencimientos', roles: ['Direccion', 'Logistica'], pronto: true },
-  // Caja (nov 2026): de momento abre la app de Caja (otra web, con su propio usuario)
-  { id: 'caja', titulo: 'Caja', sub: 'Registrar cobros en efectivo o TPV', roles: ['Direccion', 'Contabilidad', 'Comercial'], href: 'https://caja-orum-production.up.railway.app', externo: true }
+  // Caja (29 dic 2026): la misma de ORUM Central, adaptada al móvil (public/caja-central.js)
+  { id: 'caja', titulo: 'Caja', sub: 'Cobrar, entradas, salidas y fianzas', roles: ['Direccion', 'Contabilidad', 'Logistica', 'Comercial'], soloUsuario: ['sergio', 'maria', 'leo', 'jesus', 'rafa', 'danilo', 'lucas', 'ana', 'isabel'], abrir: function () { pantallaCaja(); } }
 ];
 BOTONES.forEach(function (b) { if (b.pronto) b.abrir = function () { pantallaProximamente(b); }; });
 function pantallaProximamente(b) {
@@ -539,6 +541,14 @@ function abrirPantalla(titulo) {
   document.getElementById('btn-volver').classList.remove('oculto');
   document.getElementById('btn-salir').classList.add('oculto');
   window.scrollTo(0, 0);
+}
+
+// ── Caja ──
+function marcarMenuActivo() {} // en el móvil no hay menú lateral
+function pantallaCaja() {
+  abrirPantalla('Caja');
+  document.getElementById('cuerpo').innerHTML = '<div id="content-body"></div>';
+  window.cajaCentral.abrir();
 }
 
 // ── Bolsa de horas ──
