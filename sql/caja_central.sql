@@ -17,3 +17,29 @@ create table if not exists caja_cobros_sin_factura (
 create unique index if not exists caja_sin_factura_una_pendiente
   on caja_cobros_sin_factura (proyecto_id) where facturado_en is null;
 alter table caja_cobros_sin_factura enable row level security;
+
+-- Dinero entregado para compras: queda abierto hasta recibir la vuelta.
+create table if not exists caja_entregas (
+  id           bigint generated always as identity primary key,
+  caja         text not null check (caja in ('marbella', 'monda')),
+  persona      text not null,
+  motivo       text not null,
+  importe      numeric(12,2) not null,
+  usuario      text,
+  ts           timestamptz not null default now(),
+  devuelto     numeric(12,2),
+  cerrada_en   timestamptz,
+  cerrada_por  text
+);
+-- Facturas (o tickets) pagados con cada entrega.
+create table if not exists caja_entregas_facturas (
+  id          bigint generated always as identity primary key,
+  entrega_id  bigint not null references caja_entregas (id),
+  file_id     text unique,          -- factura de proveedor; null = ticket suelto
+  descripcion text not null,
+  importe     numeric(12,2) not null,
+  usuario     text,
+  ts          timestamptz not null default now()
+);
+alter table caja_entregas          enable row level security;
+alter table caja_entregas_facturas enable row level security;

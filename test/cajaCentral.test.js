@@ -14,11 +14,12 @@ function falso(tablas) {
     const q = {
       select: () => q, order: () => q, range: () => q, gte: () => q,
       eq(c, v) { st.f.push(r => String(r[c] ?? false) === String(v)); return q; },
+      update(c) { st.cambio = c; return q; },
       is(c, v) { st.f.push(r => (r[c] ?? null) === v); return q; },
       limit(x) { st.lim = x; return q; },
       insert(f) { st.nuevo = (Array.isArray(f) ? f : [f]).map(x => ({ id: ++n, ts: '2026-12-29T09:00:00Z', ...x })); t().push(...st.nuevo); return q; },
       single: () => Promise.resolve({ data: st.nuevo[0], error: null }),
-      then: (ok, ko) => Promise.resolve(res()).then(ok, ko)
+      then: (ok, ko) => { if (st.cambio) filas().forEach(r => Object.assign(r, st.cambio)); return Promise.resolve(res()).then(ok, ko); }
     };
     return q;
   };
@@ -90,4 +91,17 @@ test('saldo: parte del último cierre, suma entradas y resta salidas', async () 
   assert.equal((await caja.estado(leo)).saldo, 1010);
   await assert.rejects(caja.movimiento(leo, { tipo: 'salida', caja: 'monda', importe: 5, motivo: ' ' }), /motivo/);
   await assert.rejects(caja.movimiento(leo, { tipo: 'salida', caja: 'marbella', importe: 5, motivo: 'x' }), /permiso/);
+});
+
+test('entrega para compra: sale, se vincula la factura y la vuelta entra una sola vez', async () => {
+  const { db, caja } = montar();
+  db.tablas.facturas_proveedores_lineas = [{ file_id: 'F1', proveedor: 'FERRETERIA', numero_factura: '1043', importe_total: 62.4, forma_pago: 'Efectivo' }];
+  await caja.abrirEntrega(leo, { caja: 'monda', persona: 'Cristian', motivo: 'Tornillos', importe: 100 });
+  const id = db.tablas.caja_entregas[0].id;
+  await caja.vincular(leo, { entrega: id, fileId: 'F1' });
+  await assert.rejects(caja.vincular(leo, { entrega: id, fileId: 'F1' }), /ya está/);
+  assert.equal((await caja.entregas(leo)).abiertas[0].debe_devolver, 37.6);
+  await caja.cerrarEntrega(leo, { entrega: id, devuelto: 37.6 });
+  assert.equal((await caja.estado(leo)).saldo, -62.4);
+  await assert.rejects(caja.cerrarEntrega(leo, { entrega: id, devuelto: 1 }), /cerrada/);
 });
