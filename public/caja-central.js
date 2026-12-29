@@ -1,6 +1,6 @@
 // Caja dentro de ORUM Central: todo en la misma pantalla, sin ventanas.
 (() => {
-  const S = { caja: '', vista: 'cobrar', proyecto: null, calculo: null, metodo: '', aviso: '', error: '', ocupado: false };
+  const S = { caja: '', vista: '', proyecto: null, calculo: null, metodo: '', aviso: '', error: '', ocupado: false };
   let D = null, E = null, F = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const eur = v => (Number(v) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }) + '\u00a0€';
@@ -24,7 +24,7 @@
     const body = $('content-body');
     marcarMenuActivo('menu-item-caja');
     body.innerHTML = '<p class="loading-text">Abriendo la caja...</p>';
-    Object.assign(S, { vista: 'cobrar', proyecto: null, calculo: null, aviso: '', error: '' });
+    Object.assign(S, { vista: '', proyecto: null, calculo: null, aviso: '', error: '' });
     try { await cargar(); } catch (e) { body.innerHTML = `<p class="loading-text">${esc(e.message)}</p>`; return; }
     pintar();
   }
@@ -104,17 +104,25 @@
     a.click();
   }
 
+  // Cobrar, entrada y salida se abren en una ventana encima; lo demás, en la propia pantalla
+  const VENTANAS = { cobrar: 'Cobrar un proyecto', entrada: 'Meter dinero', salida: 'Sacar dinero' };
+  function cerrarVentana() { Object.assign(S, { vista: '', proyecto: null, metodo: '', error: '', aviso: '' }); pintar(); }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && VENTANAS[S.vista] && aqui() && !S.ocupado) cerrarVentana(); });
+
+  const avisos = () => `${S.error ? `<p class="cj-error">${esc(S.error)}</p>` : ''}${S.aviso ? `<p class="cj-aviso">${esc(S.aviso)}</p>` : ''}`;
   function pintar() {
     const sin = D.sin_factura;
-    const panel = S.vista === 'cobrar' ? panelCobrar() : S.vista === 'sinfactura'
+    const ventana = VENTANAS[S.vista];
+    const panel = S.vista === 'cobrar' ? panelCobrar() : !S.vista ? '' : S.vista === 'sinfactura'
       ? tabla(['Proyecto', 'Cliente', 'Forma', 'Quién', 'Importe'], sin.map(s => `<tr><td>${esc(s.numero_proyecto)}</td><td>${esc(s.cliente)}</td><td>${esc(s.metodo)}</td><td>${esc(s.usuario)}</td><td class="n">${eur(s.importe)}</td></tr>`), 'No hay cobros pendientes de facturar.')
       : S.vista === 'entregas' ? panelEntregas() : S.vista === 'fianzas' ? panelFianzas() : panelMovimiento(S.vista);
     $('content-body').innerHTML = `<div class="cj">
       ${D.cajas.length > 1 ? `<div class="cj-cajas">${D.cajas.map(c => `<button data-caja="${c}" class="${c === S.caja ? 'activo' : ''}">Caja ${c === 'monda' ? 'Monda' : 'Marbella'}</button>`).join('')}</div>` : ''}
       <div class="cj-botones"><div class="cj-saldo"><small>Efectivo en caja ${S.caja === 'monda' ? 'Monda' : 'Marbella'}</small><b>${eur(D.saldo)}</b></div>
         ${boton('cobrar', 'Cobrar', 'un proyecto', '#d9791c')}${boton('entrada', 'Entrada', 'meter dinero', '#2b8a57')}${boton('salida', 'Salida', 'sacar dinero', '#c83c32')}${boton('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas', '#3f6fd8')}${boton('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver', '#1f8a8a')}${boton('sinfactura', 'Sin factura', sin.length + ' por facturar', '#7a55c7')}</div>
-      ${S.error ? `<p class="cj-error">${esc(S.error)}</p>` : ''}${S.aviso ? `<p class="cj-aviso">${esc(S.aviso)}</p>` : ''}
-      <section class="cj-panel">${panel}</section>
+      ${ventana ? '' : avisos()}
+      ${panel && !ventana ? `<section class="cj-panel">${panel}</section>` : ''}
+      ${ventana ? `<div class="cj-fondo"><div class="cj-ventana" role="dialog" aria-modal="true" aria-label="${ventana}"><header><h3>${ventana}</h3><button type="button" class="cj-x" data-x aria-label="Cerrar">✕</button></header>${avisos()}${panel}</div></div>` : ''}
       <section class="cj-panel"><h3>Movimientos de efectivo de hoy</h3>${tabla(['Hora', 'Concepto', 'Quién', 'Importe'], D.movimientos.map(m => `<tr><td>${esc(m.hora)}</td><td>${esc(m.concepto)}</td><td>${esc(m.quien)}</td><td class="n ${m.importe < 0 ? 'menos' : 'mas'}">${eur(m.importe)}</td></tr>`), 'Todavía no hay movimientos hoy.')}</section>
       ${panelBanco(D.tpv || [], `TPV ${S.caja === 'monda' ? 'Monda' : 'Marbella'} (para cuadrar con el banco)`, 'tpv')}
       ${D.transferencias ? panelBanco(D.transferencias, 'Transferencias (para cuadrar con el banco)', 'transferencia') : ''}</div>`;
@@ -126,7 +134,7 @@
     if (S.ocupado) return;
     S.ocupado = true; S.error = ''; S.aviso = '';
     document.querySelectorAll('.cj-ok').forEach(b => b.disabled = true);
-    try { await fn(); S.aviso = hecho; S.proyecto = null; S.calculo = null; S.metodo = ''; }
+    try { await fn(); S.aviso = hecho; if (VENTANAS[S.vista]) S.vista = ''; S.proyecto = null; S.calculo = null; S.metodo = ''; }
     catch (e) { S.error = e.message; }
     S.ocupado = false;
     try { await cargar(); } catch (e) { S.error = S.error || e.message; }
@@ -136,7 +144,12 @@
   function enlazar() {
     const raiz = document.querySelector('.cj');
     const ir = async cambios => { Object.assign(S, cambios, { error: '', aviso: '' }); pintar(); };
-    raiz.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => ir({ vista: b.dataset.vista }));
+    raiz.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => {
+      ir({ vista: b.dataset.vista, proyecto: null, metodo: '' });
+      const primero = document.querySelector('.cj-ventana input'); if (primero) primero.focus();
+    });
+    const x = raiz.querySelector('[data-x]');
+    if (x) x.onclick = () => { if (!S.ocupado) cerrarVentana(); };
     raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => { S.caja = b.dataset.caja; S.metodo = ''; await cargar(); ir({}); });
     // La forma de pago se marca sin repintar, para no perder el importe escrito
     raiz.querySelectorAll('[data-metodo]').forEach(b => b.onclick = () => { S.metodo = b.dataset.metodo; raiz.querySelectorAll('[data-metodo]').forEach(x => x.classList.toggle('activo', x === b)); verOps(); });
