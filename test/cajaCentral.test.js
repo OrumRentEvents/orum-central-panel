@@ -270,8 +270,9 @@ test('PNC: caja aparte con su saldo, su cierre y el OK de Contabilidad', async (
 test('correcciones: anular solo Sergio, con motivo y registro', async () => {
   const { db, caja } = montar({});
   await caja.movimiento(leo, { tipo: 'salida', caja: 'monda', importe: 10, motivo: 'Gasoil' });
-  const [f] = (await caja.correcciones(leo)).filas;
-  await assert.rejects(caja.corregir({ usuario: 'rafa', rol: 'Logistica' }, { tipo: 'apunte', id: f.id, motivo: 'x' }), /Leo/);
+  await assert.rejects(caja.correcciones(leo), /Solo Sergio/);
+  const [f] = (await caja.correcciones(sergio)).filas;
+  await assert.rejects(caja.corregir({ usuario: 'rafa', rol: 'Logistica' }, { tipo: 'apunte', id: f.id, motivo: 'x' }), /Solo Sergio/);
   await assert.rejects(caja.corregir(sergio, { tipo: 'apunte', id: f.id }), /motivo/);
   await assert.rejects(caja.corregir(leo, { tipo: 'apunte', id: f.id, motivo: 'x' }), /Solo Sergio/);
   await caja.corregir(sergio, { tipo: 'apunte', id: f.id, motivo: 'duplicado' });
