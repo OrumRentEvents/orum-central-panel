@@ -95,3 +95,5 @@ label.cj-gris{display:flex;align-items:center}
 @media (max-width:900px){.cj-pequenos{grid-template-columns:1fr 1fr}.cj-resumen{grid-template-columns:1fr 1fr}}
 .cj-cerrando .cj-saldo,.cj-cerrando .cj-grandes{display:none}
 .cj-cerrando .cj-pequenos{margin-top:12px}
+.cj-filtro{margin-bottom:12px}
+.cj td small{display:block}

@@ -200,3 +200,15 @@ test('cierre por sobres: devoluciones en negativo, sin factura aparte, retirada 
   assert.deepEqual(despues.filas.map(f => f.sin_factura), [true]);
   await assert.rejects(caja.sobres(leo, { caja: 'marbella' }), /permiso/);
 });
+
+test('transferencias: junta el histórico de la Caja antigua sin repetir lo de Central', async () => {
+  const { db, caja } = montar({});
+  db.tablas.facturas = [{ factura_id: 1, proyecto_id: 3285 }, { factura_id: 2, proyecto_id: 3285 }];
+  const reg = (factura_id, metodo_pago, importe, fecha) => ({ factura_id, pago_id: factura_id * 10 + importe, metodo_pago, importe, numero: '26' + factura_id, cliente: 'Cliente', fecha_pago_raw: fecha });
+  db.tablas.caja_registros = [reg(1, 'transferencia', 50, '03/06/2026 10:00'), reg(2, 'fianza-transferencia', 20, '04/06/2026 10:00'), reg(1, 'transferencia', 70, '29/12/2026 10:00')];
+  db.tablas.caja_tpv = [{ ts: '2026-12-29T09:00:00Z', caja: null, concepto: 'cobro', numero_proyecto: '2915', importe: 70, num_operacion: '' }];
+  const { transferencias, tpv } = await caja.estado(sergio, 'monda');
+  assert.deepEqual(transferencias.map(t => [t.dia, t.numero, t.total, t.aplicada]), [['2026-12-29', '2915', 70, 0], ['2026-06-04', '2915', 0, 20], ['2026-06-03', '2915', 50, 0]]);
+  assert.equal(tpv.length, 0);
+  assert.equal((await caja.estado(leo, 'monda')).transferencias, null);
+});

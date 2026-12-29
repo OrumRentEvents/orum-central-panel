@@ -110,6 +110,23 @@
   const tabla = (cabeza, filas, vacio) => filas.length ? `<table><thead><tr>${cabeza.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>` : `<p class="cj-vacio">${vacio}</p>`;
 
   const fecha = d => d.split('-').reverse().join('/');
+  // Las transferencias se ven por meses, o buscando en todo el histórico
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const meses = () => [...new Set((D.transferencias || []).map(t => t.dia.slice(0, 7)))];
+  const sinTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function filtradas() {
+    const q = sinTildes(S.buscar).trim(), mes = S.mes === undefined ? meses()[0] : S.mes;
+    return (D.transferencias || []).filter(t => q ? sinTildes([t.numero, t.cliente, ...(t.facturas || []), String(t.total).replace('.', ',')].join(' ')).includes(q) : !mes || t.dia.startsWith(mes));
+  }
+  function seccionTransferencias() {
+    const mes = S.mes === undefined ? meses()[0] : S.mes, lista = filtradas();
+    const pend = D.sin_factura.filter(s => s.metodo === 'transferencia');
+    return `<div class="cj-saldo"><small>${S.buscar ? 'Encontrado' : mes ? `Transferencias de ${MESES[mes.slice(5) - 1]} ${mes.slice(0, 4)}` : 'Todas las transferencias'}</small><b>${eur(lista.reduce((t, x) => t + x.total, 0))}</b></div>
+      <div class="cj-fila cj-filtro"><label class="cj-dato"><small>Mes</small><select id="cj-mes"><option value="">Todo</option>${meses().map(m => `<option value="${m}" ${m === mes ? 'selected' : ''}>${MESES[m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('')}</select></label>
+      <label class="cj-dato ancho"><small>Buscar proyecto, cliente, factura o importe</small><input id="cj-buscar" value="${esc(S.buscar || '')}" autocomplete="off"></label></div>
+      ${avisos()}${panelBanco(lista, 'Transferencias', 'transferencia')}
+      ${pend.length ? `<section class="cj-panel"><h3>Sin factura todavía</h3>${tabla(['Proyecto', 'Cliente', 'Quién', 'Importe'], pend.map(s => `<tr><td>${esc(s.numero_proyecto)}</td><td>${esc(s.cliente)}</td><td>${esc(s.usuario)}</td><td class="n">${eur(s.importe)}</td></tr>`), '')}</section>` : ''}`;
+  }
   function panelBanco(lista, titulo, tipo) {
     const dias = {}, conOp = tipo === 'tpv', cols = conOp ? 6 : 5;
     lista.forEach(t => { dias[t.dia] = (dias[t.dia] || 0) + t.total; });
@@ -117,7 +134,7 @@
     const filas = [];
     lista.forEach((t, i) => {
       if (!i || lista[i - 1].dia !== t.dia) filas.push(`<tr class="cj-dia"><td colspan="${cols}">${fecha(t.dia)}</td><td class="n">${eur(dias[t.dia])}</td></tr>`);
-      filas.push(`<tr><td>${esc(t.hora)}</td>${conOp ? `<td><b>${esc(t.operacion)}</b></td>` : ''}<td>${esc(t.numero)} · ${esc(t.cliente)}<br><small>${esc(t.quien)}</small></td><td>${cifra(t.cobro)}</td><td>${cifra(t.fianza)}</td><td class="menos">${cifra(t.devolucion)}</td><td class="n"><b>${eur(t.total)}</b></td></tr>`);
+      filas.push(`<tr><td>${esc(t.hora)}</td>${conOp ? `<td><b>${esc(t.operacion)}</b></td>` : ''}<td>${esc([t.numero, t.cliente].filter(Boolean).join(' · '))}<br><small>${esc([(t.facturas || []).join(', '), t.quien].filter(Boolean).join(' · '))}</small></td><td>${cifra(t.cobro)}</td><td>${cifra(t.fianza)}${t.aplicada ? `<small>${eur(t.aplicada)} aplicada de fianza</small>` : ''}</td><td class="menos">${cifra(t.devolucion)}</td><td class="n"><b>${eur(t.total)}</b></td></tr>`);
     });
     return `<section class="cj-panel"><div class="cj-fila"><h3>${titulo}</h3>${lista.length ? `<button class="cj-gris" data-excel="${tipo}">Descargar Excel</button>` : ''}</div>
       ${tabla(['Hora', ...(conOp ? ['Nº operación'] : []), 'Proyecto', 'Factura', 'Fianza', 'Devolución', 'Total en banco'], filas, 'No hay movimientos.')}</section>`;
@@ -126,8 +143,8 @@
   function bajarBanco(tipo) {
     const n = v => String(v || 0).replace('.', ',');
     const t = v => '"' + String(v == null ? '' : v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
-    const csv = ['Fecha;Hora;Nº operación;Proyecto;Cliente;Factura;Fianza;Devolución;Total;Quién',
-      ...(tipo === 'tpv' ? D.tpv : D.transferencias).map(f => [fecha(f.dia), f.hora, t(f.operacion), t(f.numero), t(f.cliente), n(f.cobro), n(f.fianza), n(f.devolucion), n(f.total), t(f.quien)].join(';'))].join('\r\n');
+    const csv = ['Fecha;Hora;Nº operación;Proyecto;Cliente;Nº factura;Factura;Fianza;Fianza aplicada;Devolución;Total;Quién',
+      ...(tipo === 'tpv' ? D.tpv : filtradas()).map(f => [fecha(f.dia), f.hora, t(f.operacion), t(f.numero), t(f.cliente), t((f.facturas || []).join(', ')), n(f.cobro), n(f.fianza), n(f.aplicada), n(f.devolucion), n(f.total), t(f.quien)].join(';'))].join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
     a.download = (tipo === 'tpv' ? 'tpv-' + S.caja : 'transferencias') + '.csv';
@@ -205,13 +222,12 @@
     raiz.querySelectorAll('[data-reimprimir]').forEach(b => b.onclick = () => imprimir(C.anteriores[b.dataset.reimprimir]));
   }
 
-  // Lo de hoy: efectivo y, además, lo cobrado o devuelto por TPV y transferencia
+  // Lo de hoy en esta caja: efectivo y TPV
   function hoy() {
     const dia = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
     const filas = D.movimientos.map(m => ({ hora: m.hora, que: m.concepto, quien: m.quien, importe: m.importe, forma: 'Efectivo', k: m.importe < 0 ? 'salida' : /^(Factura|Fianza|Cobro)/.test(m.concepto) ? 'efectivo' : 'entrada' }));
     const banco = (lista, forma, k) => lista.filter(t => t.dia === dia).forEach(t => filas.push({ hora: t.hora, que: `${t.cliente || ''} · proyecto ${t.numero}`, quien: t.quien, importe: t.total, forma, k }));
     banco(D.tpv || [], 'TPV', 'cobrar');
-    banco(D.transferencias || [], 'Transferencia', 'banco');
     filas.sort((a, b) => b.hora.localeCompare(a.hora));
     return `<section class="cj-panel"><h3>Hoy</h3>${filas.length ? filas.map(f => `<div class="cj-mov">${chip(f.k, f.k === 'efectivo' ? 'entrada' : f.k)}<span><b>${esc(f.que)}</b><small>${esc([f.hora, f.quien, f.forma].filter(Boolean).join(' · '))}</small></span><strong class="${f.importe < 0 ? 'menos' : 'mas'}">${f.importe < 0 ? '' : '+'}${eur(f.importe)}</strong></div>`).join('') : '<p class="cj-vacio">Todavía no hay movimientos hoy.</p>'}</section>`;
   }
@@ -224,20 +240,23 @@
   const avisos = () => `${S.error ? `<p class="cj-error">${esc(S.error)}</p>` : ''}${S.aviso ? `<p class="cj-aviso">${esc(S.aviso)}</p>` : ''}`;
   const quitarCapa = () => { const c = $('cj-capa'); if (c) c.remove(); };
   function pintar() {
-    const sin = D.sin_factura;
+    const transf = S.seccion === 'transferencias' && !!D.transferencias;
+    const sin = D.sin_factura.filter(s => s.caja === S.caja);
     const ventana = VENTANAS[S.vista];
     const caja = S.caja === 'monda' ? 'Monda' : 'Marbella';
     const panel = !S.vista || ventana ? '' : S.vista === 'sinfactura'
       ? `<section class="cj-panel"><h3>Pendientes de facturar</h3>${tabla(['Proyecto', 'Cliente', 'Forma', 'Quién', 'Importe'], sin.map(s => `<tr><td>${esc(s.numero_proyecto)}</td><td>${esc(s.cliente)}</td><td>${esc(s.metodo)}</td><td>${esc(s.usuario)}</td><td class="n">${eur(s.importe)}</td></tr>`), 'No hay cobros pendientes de facturar.')}</section>`
-      : S.vista === 'banco' ? panelBanco(D.tpv || [], `TPV ${caja}`, 'tpv') + (D.transferencias ? panelBanco(D.transferencias, 'Transferencias', 'transferencia') : '')
+      : S.vista === 'banco' ? panelBanco(D.tpv || [], `TPV ${caja}`, 'tpv')
       : S.vista === 'cierre' ? `<section class="cj-panel">${panelCierre()}</section>`
       : `<section class="cj-panel">${S.vista === 'entregas' ? panelEntregas() : panelFianzas()}</section>`;
+    const pestana = (id, t, activa) => `<button type="button" data-caja="${id}" class="${activa ? 'activo' : ''}">${t}</button>`;
+    const pestanas = D.cajas.length > 1 || D.transferencias ? `<div class="cj-cajas">${D.cajas.map(c => pestana(c, 'Caja ' + (c === 'monda' ? 'Monda' : 'Marbella'), !transf && c === S.caja)).join('')}${D.transferencias ? pestana('transferencias', 'Transferencias', transf) : ''}</div>` : '';
     $('content-body').innerHTML = `<div class="cj ${S.vista === 'cierre' ? 'cj-cerrando' : ''}">
-      ${D.cajas.length > 1 ? `<div class="cj-cajas">${D.cajas.map(c => `<button type="button" data-caja="${c}" class="${c === S.caja ? 'activo' : ''}">Caja ${c === 'monda' ? 'Monda' : 'Marbella'}</button>`).join('')}</div>` : ''}
-      <div class="cj-saldo"><small>Efectivo en caja ${caja}</small><b>${eur(D.saldo)}</b></div>
+      ${pestanas}
+      ${transf ? seccionTransferencias() : `<div class="cj-saldo"><small>Efectivo en caja ${caja}</small><b>${eur(D.saldo)}</b></div>
       <div class="cj-grandes">${grande('cobrar', 'Cobrar')}${grande('entrada', 'Entrada')}${grande('salida', 'Salida')}</div>
-      <div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'Banco', 'TPV y transferencias')}${peque('cierre', 'Cierre', 'Contar sobres')}</div>
-      ${ventana ? '' : avisos()}${panel}${hoy()}</div>`;
+      <div class="cj-pequenos">${peque('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas')}${peque('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver')}${peque('sinfactura', 'Sin factura', sin.length + ' por facturar')}${peque('banco', 'TPV', 'Cobros con tarjeta')}${peque('cierre', 'Cierre', 'Contar sobres')}</div>
+      ${ventana ? '' : avisos()}${panel}${hoy()}`}</div>`;
     quitarCapa();
     if (ventana) {
       const capa = document.createElement('div');
@@ -334,7 +353,17 @@
       capa.querySelector('[data-x]').onclick = () => { if (!S.ocupado) cerrarVentana(); };
       if ($('cj-numero')) enlazarCobro(capa);
     }
-    raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => { S.caja = b.dataset.caja; S.metodo = ''; await cargar(); if (S.vista === 'cierre') await cargarSobres(); ir({}); });
+    raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => {
+      if (b.dataset.caja === 'transferencias') { ir({ seccion: 'transferencias', vista: '' }); return; }
+      S.seccion = ''; S.caja = b.dataset.caja; S.metodo = ''; await cargar(); if (S.vista === 'cierre') await cargarSobres(); ir({});
+    });
+    if ($('cj-mes')) $('cj-mes').onchange = e => { S.buscar = ''; ir({ mes: e.target.value }); };
+    if ($('cj-buscar')) $('cj-buscar').oninput = e => {
+      S.buscar = e.target.value;
+      const pos = e.target.selectionStart;
+      pintar();
+      $('cj-buscar').focus(); $('cj-buscar').setSelectionRange(pos, pos);
+    };
     if (S.vista === 'cierre' && C) enlazarCierre(raiz);
     const nueva = $('cj-entrega');
     if (nueva) nueva.onsubmit = e => {
