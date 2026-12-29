@@ -145,3 +145,15 @@ test('fianza: la devolución sugerida descuenta los costes adicionales con IVA; 
   await caja.pedirFianza(sergio, { numero: 2915, importe: 87.9, metodo: 'transferencia', notas: 'Copas' });
   assert.equal(db.tablas.fianza_solicitudes[0].requiere_autorizacion, true);
 });
+
+test('TPV: sin número de operación no se cobra ni se devuelve', async () => {
+  const { hecho, db, caja } = montar({ custom: conFianza });
+  await assert.rejects(caja.cobrar(leo, { numero: 2915, metodo: 'tpv-monda', importe: 10, fianza: true }), /operación/);
+  assert.equal(hecho.fianzas.length, 0);
+  await caja.cobrar(leo, { numero: 2915, metodo: 'tpv-monda', importe: 10, fianza: true, operacion: '1234' });
+  assert.equal(hecho.fianzas[0].custom_10, '1234');
+  const otro = montar({ custom: { custom_3: 100, custom_5: '1' } });
+  await otro.caja.pedirFianza(leo, { numero: 2915, importe: 100, metodo: 'tpv-monda' });
+  const id = otro.db.tablas.fianza_solicitudes[0].id;
+  await assert.rejects(otro.caja.devolverFianza(leo, { id }), /operación/);
+});

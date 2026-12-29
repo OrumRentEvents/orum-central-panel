@@ -46,6 +46,7 @@
       ${fianza ? `<label class="cj-dato"><small>Fianza (se puede cambiar; 0 = no se cobra)</small><input id="cj-fianza" inputmode="decimal" value="${p.fianza.importe.toFixed(2).replace('.', ',')}"></label>` : dato('Fianza', p.fianza.importe > 0 ? (p.fianza.estado === '2' ? 'Devuelta' : 'Ya pagada') : 'Sin fianza')}
       ${dato('Total', `<b id="cj-total">${eur(sugerido + (fianza ? p.fianza.importe : 0))}</b>`, 'cj-total')}</div>
       <div class="cj-fila">${D.metodos.map(m => `<button type="button" class="cj-metodo ${S.metodo === m.id ? 'activo' : ''}" data-metodo="${m.id}">${esc(m.nombre)}</button>`).join('')}</div>
+      <div class="cj-fila" id="cj-ops" hidden><label class="cj-dato"><small>Nº de operación del TPV (obligatorio)</small><input id="cj-op" autocomplete="off"></label>${fianza ? '<label class="cj-dato"><small>Nº operación de la fianza, si es otra</small><input id="cj-op-fianza" autocomplete="off"></label>' : ''}</div>
       <div class="cj-fila fin"><button type="button" class="cj-ok" data-cobrar ${S.ocupado ? 'disabled' : ''}>Cobrar</button></div>`;
     return h;
   }
@@ -73,7 +74,7 @@
       <label class="cj-dato ancho"><small>Motivo si nos quedamos una parte</small><input id="cj-f-notas" value="${esc(c.costes.map(x => x.cantidad + ' × ' + x.concepto).join(', '))}"></label><button class="cj-ok">Pedir</button></form>`;
     return `${pedir}
       <h3>Pendientes</h3>${tabla(['Proyecto', 'Cliente', 'Se devuelve', 'Cómo', 'Pedida por', ''], F.solicitudes.map(s => `<tr><td>${esc(s.numero)}</td><td>${esc(s.cliente)}${s.notas ? `<br><small>${esc(s.notas)}</small>` : ''}</td><td>${eur(s.importe)}</td><td>${esc(s.metodo)}</td><td>${esc(s.por)}</td><td class="n">${s.autorizada
-        ? `<button class="cj-ok" data-devolver="${esc(s.id)}">Devuelta</button>` : F.puede_autorizar ? `<button class="cj-gris" data-autorizar="${esc(s.id)}">Autorizar</button>` : 'Falta autorizar'}</td></tr>`), 'No hay devoluciones pendientes.')}`;
+        ? `${/^TPV/i.test(s.metodo) ? `<input class="cj-op-dev" data-op="${esc(s.id)}" placeholder="Nº operación TPV" autocomplete="off"> ` : ''}<button class="cj-ok" data-devolver="${esc(s.id)}">Devuelta</button>` : F.puede_autorizar ? `<button class="cj-gris" data-autorizar="${esc(s.id)}">Autorizar</button>` : 'Falta autorizar'}</td></tr>`), 'No hay devoluciones pendientes.')}`;
   }
   const tabla = (cabeza, filas, vacio) => filas.length ? `<table><thead><tr>${cabeza.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>` : `<p class="cj-vacio">${vacio}</p>`;
 
@@ -110,7 +111,9 @@
     raiz.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => ir({ vista: b.dataset.vista }));
     raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => { S.caja = b.dataset.caja; S.metodo = ''; await cargar(); ir({}); });
     // La forma de pago se marca sin repintar, para no perder el importe escrito
-    raiz.querySelectorAll('[data-metodo]').forEach(b => b.onclick = () => { S.metodo = b.dataset.metodo; raiz.querySelectorAll('[data-metodo]').forEach(x => x.classList.toggle('activo', x === b)); });
+    raiz.querySelectorAll('[data-metodo]').forEach(b => b.onclick = () => { S.metodo = b.dataset.metodo; raiz.querySelectorAll('[data-metodo]').forEach(x => x.classList.toggle('activo', x === b)); verOps(); });
+    const verOps = () => { if ($('cj-ops')) $('cj-ops').hidden = !/^tpv/.test(S.metodo); };
+    verOps();
     const total = () => { if ($('cj-total')) $('cj-total').textContent = eur(leer($('cj-importe').value) + ($('cj-fianza') ? leer($('cj-fianza').value) : 0)); };
     if ($('cj-total')) { $('cj-importe').oninput = total; if ($('cj-fianza')) $('cj-fianza').oninput = total; }
     const buscar = $('cj-buscar');
@@ -125,10 +128,12 @@
     if (cobrar) ['cj-importe', 'cj-fianza'].forEach(id => $(id) && $(id).addEventListener('input', () => { delete cobrar.dataset.seguro; cobrar.textContent = 'Cobrar'; }));
     if (cobrar) cobrar.onclick = () => {
       if (!S.metodo) { S.error = 'Elige cómo paga'; const p = document.createElement('p'); p.className = 'cj-error'; p.textContent = S.error; if (!raiz.querySelector('.cj-error')) cobrar.parentNode.prepend(p); return; }
+      const operacion = $('cj-op') ? $('cj-op').value.trim() : '', operacion_fianza = $('cj-op-fianza') ? $('cj-op-fianza').value.trim() : '';
+      if (/^tpv/.test(S.metodo) && !operacion) { const e = raiz.querySelector('.cj-error') || cobrar.parentNode.insertBefore(Object.assign(document.createElement('p'), { className: 'cj-error' }), cobrar); e.textContent = 'Escribe el número de operación del TPV'; $('cj-op').focus(); return; }
       const importe = leer($('cj-importe').value), fianza_importe = $('cj-fianza') ? leer($('cj-fianza').value) : 0, fianza = fianza_importe > 0, numero = S.proyecto.numero;
       // Un pago no se puede borrar desde fuera de Rentman: se confirma en el propio botón
       if (cobrar.dataset.seguro !== '1') { cobrar.dataset.seguro = '1'; cobrar.textContent = `Confirmar ${eur(importe + fianza_importe)}`; return; }
-      hacer(() => api('/api/caja-central/cobrar', { numero, metodo: S.metodo, importe, fianza, fianza_importe: fianza ? fianza_importe : undefined }), `Cobrado el proyecto ${numero}.`);
+      hacer(() => api('/api/caja-central/cobrar', { numero, metodo: S.metodo, importe, fianza, fianza_importe: fianza ? fianza_importe : undefined, operacion, operacion_fianza }), `Cobrado el proyecto ${numero}.`);
     };
     const nueva = $('cj-entrega');
     if (nueva) nueva.onsubmit = e => {

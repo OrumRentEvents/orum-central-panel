@@ -43,3 +43,6 @@ create table if not exists caja_entregas_facturas (
 );
 alter table caja_entregas          enable row level security;
 alter table caja_entregas_facturas enable row level security;
+
+-- Número de operación del terminal en cobros por TPV sin factura.
+alter table caja_cobros_sin_factura add column if not exists num_operacion text;
