@@ -172,7 +172,10 @@
     if (i) i.oninput = () => { S[clave] = i.value; const pos = i.selectionStart; pintar(); $(id).focus(); $(id).setSelectionRange(pos, pos); };
   }
   function enlazarListados(raiz) {
-    buscarEn('cj-busca-fianza', 'buscaFianza'); buscarEn('cj-busca-mov', 'buscaMov');
+    buscarEn('cj-busca-fianza', 'buscaFianza'); buscarEn('cj-busca-mov', 'buscaMov'); buscarEn('cj-busca-archivo', 'buscaArchivo');
+    raiz.querySelectorAll('[data-archivo]').forEach(b => b.onclick = () => { A = null; ir({ archivo: b.dataset.archivo, buscaArchivo: '' }); cargarArchivo(); });
+    raiz.querySelectorAll('[data-caja-archivo]').forEach(b => b.onclick = () => ir({ cajaArchivo: b.dataset.cajaArchivo }));
+    if ($('cj-archivo-mes')) $('cj-archivo-mes').onchange = e => { const mes = e.target.value; if (mes) { A = null; pintar(); cargarArchivo(mes); } };
     if ($('cj-motivo-corr')) $('cj-motivo-corr').oninput = e => { S.motivo = e.target.value; };
     raiz.querySelectorAll('[data-estado]').forEach(b => b.onclick = () => ir({ estadoFianza: b.dataset.estado }));
     raiz.querySelectorAll('[data-pagar-fianza]').forEach(b => b.onclick = () => {
@@ -277,9 +280,30 @@
     return `<section class="cj-panel"><div class="cj-fila"><h3>Sin entregar</h3><strong>${eur(l.reduce((t, f) => t + f.cobrado, 0))}</strong></div>
       ${tabla(['Proyecto', 'Cliente', 'Importe'], l.map(f => `<tr><td><b>${esc(f.numero || '—')}</b></td><td>${esc(f.cliente)}${f.sin_factura ? '<small>Sin factura</small>' : ''}</td><td class="n ${f.cobrado < 0 ? 'menos' : ''}">${eur(f.cobrado)}</td></tr>`), 'Todo entregado.')}</section>`;
   }
-  let H = null;
+  let H = null, A = null;
   async function cargarHistorico() { H = await api('/api/caja-central/historico'); }
   // Por recibir (Ana y Sergio) e Histórico (María y Sergio) salen de las mismas entregas
+  function panelArchivo() {
+    if (!A || A.tipo !== S.archivo) return '<p class="cj-vacio">Cargando…</p>';
+    const q = sinTildes(S.buscaArchivo).trim(), nombreCaja = c => c === 'monda' ? 'Monda' : c === 'marbella' ? 'Marbella' : '—';
+    const filas = A.filas.filter(f => (!S.cajaArchivo || f.caja === S.cajaArchivo) && (!q || sinTildes([f.que, f.cliente, f.factura, f.quien, f.tipo, f.forma, ...(f.retiradas || []).map(r => r.que)].join(' ')).includes(q)));
+    const barra = `<div class="cj-filtros">${S.archivo === 'movimientos' ? `<label class="cj-lupa cj-mes"><input type="month" id="cj-archivo-mes" value="${esc(A.mes)}"></label>` : ''}<div class="cj-chips">${[['', 'Todas'], ['monda', 'Monda'], ['marbella', 'Marbella']].map(([k, t]) => `<button type="button" class="${(S.cajaArchivo || '') === k ? 'activo' : ''}" data-caja-archivo="${k}">${t}</button>`).join('')}</div>
+      <label class="cj-lupa">${I.lupa}<input id="cj-busca-archivo" value="${esc(S.buscaArchivo || '')}" placeholder="Buscar" autocomplete="off"></label></div>`;
+    const corte = filas.length > 300 ? '<p class="cj-nota">Se ven las 300 más recientes: busca para ver las demás.</p>' : '', ver = filas.slice(0, 300);
+    if (S.archivo === 'cierres') return barra + tabla(['Fecha', 'Caja', 'Periodo', 'Cerró', 'Efectivo', 'TPV', 'Saldo anterior', 'Saldo final'], ver.map(f => `<tr><td>${fecha(f.dia)}</td><td>${nombreCaja(f.caja)}</td><td>${fecha(f.desde)} a ${fecha(f.hasta)}${f.retiradas.length ? `<details><summary>${f.retiradas.length} apunte${f.retiradas.length === 1 ? '' : 's'}</summary>${f.retiradas.map(r => `<small>${esc(r.que)} · ${esc(r.quien)} · ${eur(r.importe)}</small>`).join('')}</details>` : ''}</td><td>${esc(f.quien)}</td><td>${eur(f.efectivo)}</td><td>${eur(f.tpv)}</td><td>${eur(f.anterior)}</td><td class="n">${eur(f.final)}</td></tr>`), 'No hay cierres.') + corte;
+    if (S.archivo === 'ana') return barra + tabla(['Recibido', 'Caja', 'Factura', 'Cliente', 'Quién', 'Importe'], ver.map(f => `<tr><td>${fecha(f.dia)}</td><td>${nombreCaja(f.caja)}</td><td>${esc(f.factura)}</td><td>${esc(f.cliente)}</td><td>${esc(f.quien)}</td><td class="n">${eur(f.importe)}</td></tr>`), 'No hay nada apuntado.') + corte;
+    return barra + tabla(['Fecha', 'Caja', 'Tipo', 'Concepto', 'Forma', 'Quién', 'Importe'], ver.map(f => `<tr><td>${fecha(f.dia)}</td><td>${nombreCaja(f.caja)}</td><td>${esc(f.tipo)}</td><td>${esc(f.que)}</td><td>${esc(f.forma) || '—'}</td><td>${esc(f.quien)}</td><td class="n">${eur(f.importe)}</td></tr>`), 'No hay movimientos ese mes.') + corte;
+  }
+  async function cargarArchivo(mes) {
+    const tipo = S.archivo;
+    if (!tipo) return;
+    try {
+      const r = await api(`/api/caja-central/archivo?tipo=${tipo}${mes ? '&mes=' + mes : ''}`);
+      if (S.archivo !== tipo) return;
+      A = { ...r, tipo }; S.error = '';
+    } catch (e) { S.error = e.message; }
+    if (aqui() && S.seccion === 'historico') pintar();
+  }
   function seccionEntregas(porRecibir) {
     if (!H) return `${avisos()}<section class="cj-panel"><p class="cj-vacio">Cargando…</p></section>`;
     const lista = H.entregas.map((c, i) => ({ c, i })).filter(x => porRecibir ? !x.c.confirmado : x.c.confirmado);
@@ -295,9 +319,11 @@
           <div class="cj-acciones">${marca(c.verificado, 'Verificado')}${H.verifica && !c.verificado ? `<button type="button" class="cj-ok" data-verificar="${c.id}">Verificado</button>` : ''}</div></div>
         ${tabla(['Proyecto', 'Factura', 'Cliente', 'Importe', 'Ana'], c.lineas.map((l, n) => `<tr><td><b>${esc(l.numero)}</b></td><td>${esc(l.facturas) || '—'}</td><td>${esc(l.cliente)}</td><td>${eur(l.importe)}</td><td class="n">${l.recibido ? marca(l.recibido, '✓ OK') : H.recibe ? `<button type="button" class="cj-ok" data-recibir="${c.id}" data-linea="${n}">OK</button>` : 'Pendiente'}</td></tr>`).concat(`<tr class="cj-total"><td colspan="3">Total de la entrega</td><td>${eur(c.total)}</td><td class="n">Con OK: ${eur(c.lineas.reduce((t, l) => t + (l.recibido ? l.importe : 0), 0))}</td></tr>`), '')}${H.recibe ? `<div class="cj-fila fin cj-pie"><button type="button" class="cj-ok" data-confirmar="${c.id}" ${hechas(c) < c.lineas.length ? 'disabled' : ''}>Confirmar total ${eur(c.total)}</button></div>` : hechas(c) === c.lineas.length ? '<p class="cj-vacio">Falta que Ana confirme el total.</p>' : ''}</section>`).join('') : '<section class="cj-panel"><p class="cj-vacio">No hay nada por recibir.</p></section>'}`;
     }
+    const chips = `<div class="cj-filtros"><div class="cj-chips">${[['', 'Entregas'], ['movimientos', 'Movimientos'], ['cierres', 'Cierres antiguos'], ['ana', 'Recibido por Ana antes']].map(([k, t]) => `<button type="button" class="${(S.archivo || '') === k ? 'activo' : ''}" data-archivo="${k}">${t}</button>`).join('')}</div></div>`;
+    if (S.archivo) return `${avisos()}<section class="cj-panel">${chips}${panelArchivo()}</section>`;
     const filas = lista.map(({ c, i }) => `<tr><td>${fecha(c.fecha)}</td><td>${nombreCaja(c)}<small>${esc(c.entrega || c.cerrado_por)}</small></td><td><details><summary>${c.lineas.length} ${c.lineas.length === 1 ? 'proyecto' : 'proyectos'}</summary>${c.lineas.map(l => `<small>${esc(l.numero)} · ${esc(l.cliente)} · ${eur(l.importe)}${l.recibido ? ` · ✓ ${cuando(l.recibido)}` : ''}</small>`).join('')}</details></td><td class="n"><b>${eur(c.total)}</b><small>${sobra(c)}</small></td>
       <td>${marca(c.confirmado, 'Recibido')}</td><td class="n"><button type="button" class="cj-gris" data-reimprimir="${i}">Imprimir</button></td></tr>`);
-    return `${avisos()}<section class="cj-panel"><h3>Entregas de efectivo</h3>${tabla(['Fecha', 'Caja', 'Proyectos', 'Entregado', 'Estado', ''], filas, 'Todavía no hay entregas.')}</section>`;
+    return `${avisos()}<section class="cj-panel">${chips}<h3>Entregas de efectivo</h3>${tabla(['Fecha', 'Caja', 'Proyectos', 'Entregado', 'Estado', ''], filas, 'Todavía no hay entregas.')}</section>`;
   }
   const contados = () => Object.fromEntries([...document.querySelectorAll('[data-sobre]')].filter(i => i.value.trim()).map(i => [i.dataset.sobre, leer(i.value)]));
   function sumarSobres() {
@@ -498,6 +524,7 @@
       }
       if (b.dataset.caja === 'historico' || b.dataset.caja === 'recibir') {
         ir({ seccion: b.dataset.caja, vista: '' });
+        if (b.dataset.caja === 'historico' && S.archivo) cargarArchivo();
         try { await cargarHistorico(); S.error = ''; } catch (e) { S.error = e.message; }
         if (aqui()) pintar(); return;
       }

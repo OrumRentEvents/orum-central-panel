@@ -12,7 +12,7 @@ function falso(tablas) {
     const filas = () => t().filter(r => st.f.every(fn => fn(r)));
     const res = () => ({ data: st.nuevo || (st.lim ? filas().slice(0, st.lim) : filas()), error: null });
     const q = {
-      select: () => q, order: () => q, range: () => q, gte: () => q, gt: () => q,
+      select: () => q, order: () => q, range: () => q, gte: () => q, lt: () => q, gt: () => q,
       eq(c, v) { st.f.push(r => String(r[c] ?? false) === String(v)); return q; },
       in(c, v) { st.f.push(r => v.map(String).includes(String(r[c]))); return q; },
       delete() { st.borrar = true; return q; },
@@ -308,4 +308,13 @@ test('fianzas: por devolver solo cuando el proyecto está realizado', async () =
   assert.equal(await una('Ejecución realizada'), '1');
   assert.equal(await una('Returned'), '1');
   assert.equal(await una('En curso'), 'curso');
+});
+
+test('archivo: movimientos del mes para María y Sergio, con entradas en positivo', async () => {
+  const { db, caja } = montar();
+  db.tablas.caja_retiradas = [{ id: 1, caja: 'monda', es_nc: false, importe: -50, descripcion: 'Cambio', usuario: 'Leo', ts: '2026-12-10T10:00:00Z' }, { id: 2, caja: 'monda', importe: 20, descripcion: 'Hielo', ts: '2026-11-10T10:00:00Z' }];
+  db.tablas.caja_registros = [{ pago_id: 1, metodo_pago: 'efectivo-marbella', importe: 100, numero: '26001', fecha_pago_raw: '05/12/2026 10:00', es_abrebotellas: false }];
+  const r = await caja.archivo(sergio, { tipo: 'movimientos', mes: '2026-12' });
+  assert.deepEqual(r.filas.map(f => [f.tipo, f.caja, f.importe]), [['Entrada', 'monda', 50], ['Cobro', 'marbella', 100]]);
+  await assert.rejects(caja.archivo(leo, { tipo: 'cierres' }), /María y Sergio/);
 });

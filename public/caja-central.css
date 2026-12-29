@@ -121,3 +121,5 @@ label.cj-gris{display:flex;align-items:center}
 .cj .cj-lupa:focus-within{border-color:#d9781f}
 .cj .cj-lupa svg{width:18px;height:18px;flex:none;opacity:.55}
 .cj .cj-lupa input{border:0;outline:0;background:none;width:100%;font:inherit;font-size:14px;box-shadow:none;padding:0}
+.cj .cj-mes input { width: auto; }
+.cj details small { display: block; }
