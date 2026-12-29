@@ -53,7 +53,7 @@ test('cobro con factura: paga en Rentman el pendiente exacto, apunta en Caja y m
   const { db, hecho, caja } = montar({ facturas: factura, custom: conFianza });
   await caja.cobrar(sergio, { numero: 2915, metodo: 'transferencia', importe: 551.03, fianza: true });
   assert.equal(hecho.pagos[0].amount, 551.034);
-  assert.deepEqual(hecho.fianzas[0], { id: 3285, custom_4: '0', custom_5: '1' });
+  assert.deepEqual(hecho.fianzas[0], { id: 3285, custom_3: 100, custom_4: '0', custom_5: '1' });
   assert.equal(db.tablas.caja_registros[0].metodo_pago, 'transferencia');
   assert.equal((db.tablas.caja_retiradas || []).length, 0);
 });
@@ -131,4 +131,11 @@ test('fianza: pedir, autorizar y devolver escribe en Rentman y resta el efectivo
   await caja.devolverFianza(leo, { id: s.id });
   assert.deepEqual(hecho.fianzas[0], { id: 3285, custom_5: '2', custom_6: 80 });
   assert.equal((await caja.estado(leo)).saldo, -80);
+});
+
+test('la fianza se puede corregir al cobrarla', async () => {
+  const { hecho, caja } = montar({ custom: conFianza });
+  await caja.cobrar(leo, { numero: 2915, metodo: 'efectivo-monda', importe: 10, fianza: true, fianza_importe: 150 });
+  assert.equal(hecho.fianzas[0].custom_3, 150);
+  assert.equal((await caja.estado(leo)).saldo, 160);
 });

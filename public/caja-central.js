@@ -36,14 +36,14 @@
     const p = S.proyecto;
     let h = `<form id="cj-buscar" class="cj-fila"><label class="cj-dato"><small>Nº de proyecto</small><input id="cj-numero" inputmode="numeric" autocomplete="off" value="${p ? esc(p.numero) : ''}"></label><button class="cj-gris">Buscar</button></form>`;
     if (!p) return h;
-    const fianza = p.fianza.importe > 0 && p.fianza.estado === '0';
+    const fianza = ['0', '3'].includes(p.fianza.estado);
     const nota = p.tipo === 'pnc' ? 'No confirmado: importe sin IVA.' : p.tipo === 'sin_factura'
       ? (p.ya_cobrado_sin_factura ? `Ya se cobraron ${eur(p.ya_cobrado_sin_factura)} y está pendiente de factura.` : 'Aún no tiene factura. Se guarda el dinero y queda pendiente de facturar.')
       : (p.facturas.length ? 'Factura ' + p.facturas.map(f => f.numero).join(', ') : 'La factura ya está cobrada en Rentman.');
     const sugerido = p.ya_cobrado_sin_factura ? 0 : p.importe;
     h += `<div class="cj-fila">${dato('Cliente y evento', esc([p.cliente, p.nombre].filter(Boolean).join(' · ')))}</div><p class="cj-nota">${esc(nota)}</p>
       <div class="cj-fila"><label class="cj-dato"><small>Importe a cobrar</small><input id="cj-importe" inputmode="decimal" value="${sugerido.toFixed(2).replace('.', ',')}"></label>
-      ${fianza ? `<label class="cj-dato"><small>Fianza ${eur(p.fianza.importe)}</small><span><input type="checkbox" id="cj-fianza" checked> Cobrarla</span></label>` : dato('Fianza', p.fianza.importe > 0 ? (p.fianza.estado === '2' ? 'Devuelta' : 'Ya pagada') : 'Sin fianza')}
+      ${fianza ? `<label class="cj-dato"><small>Fianza (se puede cambiar; 0 = no se cobra)</small><input id="cj-fianza" inputmode="decimal" value="${p.fianza.importe.toFixed(2).replace('.', ',')}"></label>` : dato('Fianza', p.fianza.importe > 0 ? (p.fianza.estado === '2' ? 'Devuelta' : 'Ya pagada') : 'Sin fianza')}
       ${dato('Total', `<b id="cj-total">${eur(sugerido + (fianza ? p.fianza.importe : 0))}</b>`, 'cj-total')}</div>
       <div class="cj-fila">${D.metodos.map(m => `<button type="button" class="cj-metodo ${S.metodo === m.id ? 'activo' : ''}" data-metodo="${m.id}">${esc(m.nombre)}</button>`).join('')}</div>
       <div class="cj-fila fin"><button type="button" class="cj-ok" data-cobrar ${S.ocupado ? 'disabled' : ''}>Cobrar</button></div>`;
@@ -106,8 +106,8 @@
     raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => { S.caja = b.dataset.caja; S.metodo = ''; await cargar(); ir({}); });
     // La forma de pago se marca sin repintar, para no perder el importe escrito
     raiz.querySelectorAll('[data-metodo]').forEach(b => b.onclick = () => { S.metodo = b.dataset.metodo; raiz.querySelectorAll('[data-metodo]').forEach(x => x.classList.toggle('activo', x === b)); });
-    const total = () => { if ($('cj-total')) $('cj-total').textContent = eur(leer($('cj-importe').value) + ($('cj-fianza') && $('cj-fianza').checked ? S.proyecto.fianza.importe : 0)); };
-    if ($('cj-total')) { $('cj-importe').oninput = total; if ($('cj-fianza')) $('cj-fianza').onchange = total; }
+    const total = () => { if ($('cj-total')) $('cj-total').textContent = eur(leer($('cj-importe').value) + ($('cj-fianza') ? leer($('cj-fianza').value) : 0)); };
+    if ($('cj-total')) { $('cj-importe').oninput = total; if ($('cj-fianza')) $('cj-fianza').oninput = total; }
     const buscar = $('cj-buscar');
     if (buscar) buscar.onsubmit = async e => {
       e.preventDefault();
@@ -117,12 +117,13 @@
       if (aqui()) pintar();
     };
     const cobrar = raiz.querySelector('[data-cobrar]');
+    if (cobrar) ['cj-importe', 'cj-fianza'].forEach(id => $(id) && $(id).addEventListener('input', () => { delete cobrar.dataset.seguro; cobrar.textContent = 'Cobrar'; }));
     if (cobrar) cobrar.onclick = () => {
       if (!S.metodo) { S.error = 'Elige cómo paga'; const p = document.createElement('p'); p.className = 'cj-error'; p.textContent = S.error; if (!raiz.querySelector('.cj-error')) cobrar.parentNode.prepend(p); return; }
-      const importe = leer($('cj-importe').value), fianza = !!($('cj-fianza') && $('cj-fianza').checked), numero = S.proyecto.numero;
+      const importe = leer($('cj-importe').value), fianza_importe = $('cj-fianza') ? leer($('cj-fianza').value) : 0, fianza = fianza_importe > 0, numero = S.proyecto.numero;
       // Un pago no se puede borrar desde fuera de Rentman: se confirma en el propio botón
-      if (cobrar.dataset.seguro !== '1') { cobrar.dataset.seguro = '1'; cobrar.textContent = `Confirmar ${eur(importe + (fianza ? S.proyecto.fianza.importe : 0))}`; return; }
-      hacer(() => api('/api/caja-central/cobrar', { numero, metodo: S.metodo, importe, fianza }), `Cobrado el proyecto ${numero}.`);
+      if (cobrar.dataset.seguro !== '1') { cobrar.dataset.seguro = '1'; cobrar.textContent = `Confirmar ${eur(importe + fianza_importe)}`; return; }
+      hacer(() => api('/api/caja-central/cobrar', { numero, metodo: S.metodo, importe, fianza, fianza_importe: fianza ? fianza_importe : undefined }), `Cobrado el proyecto ${numero}.`);
     };
     const nueva = $('cj-entrega');
     if (nueva) nueva.onsubmit = e => {
