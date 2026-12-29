@@ -226,7 +226,11 @@ test('sin entregar: fuera lo que Ana ya marcó; el histórico es de María y Ser
   assert.equal((await caja.estado(leo, 'monda')).sin_entregar.length, 0);
   const [e] = (await caja.historico(sergio)).entregas;
   assert.equal(e.recibido, null);
-  await assert.rejects(caja.recibirEntrega({ usuario: 'maria', rol: 'Direccion' }, { id: e.id }), /Contabilidad/);
+  await assert.rejects(caja.recibirEntrega(sergio, { id: e.id }), /Contabilidad/);
+  await assert.rejects(caja.verificarEntrega({ usuario: 'maria', rol: 'Direccion' }, { id: e.id }), /Sergio/);
+  await caja.verificarEntrega(sergio, { id: e.id });
+  assert.equal((await caja.historico(sergio)).entregas[0].verificado.por, 'Sergio');
   await caja.recibirEntrega({ usuario: 'ana', nombre: 'Ana', rol: 'Contabilidad' }, { id: e.id });
   assert.equal((await caja.historico(sergio)).entregas[0].recibido.por, 'Ana');
+  assert.equal((await caja.historico({ usuario: 'anagonzalez', rol: 'Contabilidad' })).entregas.length, 0);
 });
