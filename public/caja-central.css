@@ -1,7 +1,7 @@
 .cj-cajas { display: flex; gap: 8px; margin-bottom: 12px; }
 .cj-cajas button { font: inherit; padding: 8px 18px; border-radius: 20px; border: 1px solid var(--g-borde, #dccfc0); background: #fffaf4; color: #26211c; cursor: pointer; }
 .cj-cajas button.activo { background: #26211c; color: #fff; }
-.cj-botones { display: grid; grid-template-columns: 1.3fr repeat(5, 1fr); gap: 12px; margin-bottom: 14px; }
+.cj-botones { display: grid; grid-template-columns: 1.3fr repeat(6, 1fr); gap: 12px; margin-bottom: 14px; }
 .cj-saldo { background: #26211c; color: #fff; border-radius: 18px; padding: 16px 18px; }
 .cj-saldo small { display: block; color: #cfc5ba; } .cj-saldo b { font-size: 30px; }
 .cj-boton { font: inherit; text-align: left; border: 2px solid transparent; border-radius: 18px; padding: 16px 18px; background: #fffaf4; color: #26211c; border-left: 10px solid var(--c); cursor: pointer; }
@@ -33,3 +33,4 @@
 .cj-entrega p { margin: 0 0 10px; }
 select.cj-dato { font-size: 15px; font-family: inherit; }
 label.cj-gris { display: flex; align-items: center; }
+.cj-dato select { width: 100%; border: 0; background: none; font: inherit; color: inherit; }

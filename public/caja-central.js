@@ -1,7 +1,7 @@
 // Caja dentro de ORUM Central: todo en la misma pantalla, sin ventanas.
 (() => {
   const S = { caja: '', vista: 'cobrar', proyecto: null, metodo: '', aviso: '', error: '', ocupado: false };
-  let D = null, E = null;
+  let D = null, E = null, F = null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const eur = v => (Number(v) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }) + '\u00a0€';
   const leer = t => { let s = String(t || '').replace(/[€\s]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); return Number(s) || 0; };
@@ -18,6 +18,7 @@
     D = await api('/api/caja-central/estado' + (S.caja ? '?caja=' + S.caja : ''));
     S.caja = D.caja;
     E = await api('/api/caja-central/entregas');
+    F = await api('/api/caja-central/fianzas');
   }
   async function abrir() {
     const body = $('content-body');
@@ -62,17 +63,24 @@
         <div class="cj-fila"><label class="cj-dato ancho"><small>O un ticket sin factura</small><input data-ticket autocomplete="off"></label><label class="cj-dato"><small>Importe del ticket</small><input data-ticket-importe inputmode="decimal"></label><button class="cj-gris" data-anadir>Añadir ticket</button></div>
         <div class="cj-fila fin">${dato(e.debe_devolver < 0 ? 'Gastó de más' : 'Debe devolver', eur(Math.abs(e.debe_devolver)), 'cj-total')}<label class="cj-dato"><small>Devuelve</small><input data-devuelto inputmode="decimal" value="${Math.max(0, e.debe_devolver).toFixed(2).replace('.', ',')}"></label><button class="cj-ok" data-cerrar>Recibir vuelta y cerrar</button></div></div>`).join('') : '<p class="cj-vacio">No hay entregas abiertas.</p>'}`;
   }
+  function panelFianzas() {
+    return `<h3>Pedir devolución</h3><form id="cj-fianza-nueva" class="cj-fila"><label class="cj-dato"><small>Nº de proyecto</small><input id="cj-f-numero" inputmode="numeric"></label>
+      <label class="cj-dato"><small>Se devuelve</small><input id="cj-f-importe" inputmode="decimal"></label><label class="cj-dato"><small>Cómo</small><select id="cj-f-metodo">${D.metodos.map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('')}</select></label>
+      <label class="cj-dato ancho"><small>Motivo si nos quedamos una parte</small><input id="cj-f-notas"></label><button class="cj-ok">Pedir</button></form>
+      <h3>Pendientes</h3>${tabla(['Proyecto', 'Cliente', 'Se devuelve', 'Cómo', 'Pedida por', ''], F.solicitudes.map(s => `<tr><td>${esc(s.numero)}</td><td>${esc(s.cliente)}${s.notas ? `<br><small>${esc(s.notas)}</small>` : ''}</td><td>${eur(s.importe)}</td><td>${esc(s.metodo)}</td><td>${esc(s.por)}</td><td class="n">${s.autorizada
+        ? `<button class="cj-ok" data-devolver="${esc(s.id)}">Devuelta</button>` : F.puede_autorizar ? `<button class="cj-gris" data-autorizar="${esc(s.id)}">Autorizar</button>` : 'Falta autorizar'}</td></tr>`), 'No hay devoluciones pendientes.')}`;
+  }
   const tabla = (cabeza, filas, vacio) => filas.length ? `<table><thead><tr>${cabeza.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>` : `<p class="cj-vacio">${vacio}</p>`;
 
   function pintar() {
     const sin = D.sin_factura;
     const panel = S.vista === 'cobrar' ? panelCobrar() : S.vista === 'sinfactura'
       ? tabla(['Proyecto', 'Cliente', 'Forma', 'Quién', 'Importe'], sin.map(s => `<tr><td>${esc(s.numero_proyecto)}</td><td>${esc(s.cliente)}</td><td>${esc(s.metodo)}</td><td>${esc(s.usuario)}</td><td class="n">${eur(s.importe)}</td></tr>`), 'No hay cobros pendientes de facturar.')
-      : S.vista === 'entregas' ? panelEntregas() : panelMovimiento(S.vista);
+      : S.vista === 'entregas' ? panelEntregas() : S.vista === 'fianzas' ? panelFianzas() : panelMovimiento(S.vista);
     $('content-body').innerHTML = `<div class="cj">
       ${D.cajas.length > 1 ? `<div class="cj-cajas">${D.cajas.map(c => `<button data-caja="${c}" class="${c === S.caja ? 'activo' : ''}">Caja ${c === 'monda' ? 'Monda' : 'Marbella'}</button>`).join('')}</div>` : ''}
       <div class="cj-botones"><div class="cj-saldo"><small>Efectivo en caja ${S.caja === 'monda' ? 'Monda' : 'Marbella'}</small><b>${eur(D.saldo)}</b></div>
-        ${boton('cobrar', 'Cobrar', 'un proyecto', '#d9791c')}${boton('entrada', 'Entrada', 'meter dinero', '#2b8a57')}${boton('salida', 'Salida', 'sacar dinero', '#c83c32')}${boton('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas', '#3f6fd8')}${boton('sinfactura', 'Sin factura', sin.length + ' por facturar', '#7a55c7')}</div>
+        ${boton('cobrar', 'Cobrar', 'un proyecto', '#d9791c')}${boton('entrada', 'Entrada', 'meter dinero', '#2b8a57')}${boton('salida', 'Salida', 'sacar dinero', '#c83c32')}${boton('entregas', 'Compras', E.abiertas.filter(e => e.caja === S.caja).length + ' abiertas', '#3f6fd8')}${boton('fianzas', 'Fianzas', F.solicitudes.length + ' por devolver', '#1f8a8a')}${boton('sinfactura', 'Sin factura', sin.length + ' por facturar', '#7a55c7')}</div>
       ${S.error ? `<p class="cj-error">${esc(S.error)}</p>` : ''}${S.aviso ? `<p class="cj-aviso">${esc(S.aviso)}</p>` : ''}
       <section class="cj-panel">${panel}</section>
       <section class="cj-panel"><h3>Movimientos de efectivo de hoy</h3>${tabla(['Hora', 'Concepto', 'Quién', 'Importe'], D.movimientos.map(m => `<tr><td>${esc(m.hora)}</td><td>${esc(m.concepto)}</td><td>${esc(m.quien)}</td><td class="n ${m.importe < 0 ? 'menos' : 'mas'}">${eur(m.importe)}</td></tr>`), 'Todavía no hay movimientos hoy.')}</section></div>`;
@@ -139,6 +147,17 @@
       };
       q('[data-anadir]').onclick = () => { const d = { descripcion: q('[data-ticket]').value, importe: leer(q('[data-ticket-importe]').value) }; hacer(() => vincular(d), 'Ticket añadido.'); };
       q('[data-cerrar]').onclick = () => { const devuelto = leer(q('[data-devuelto]').value); hacer(() => api('/api/caja-central/entregas/cerrar', { entrega, devuelto }), 'Entrega cerrada.'); };
+    });
+    const pide = $('cj-fianza-nueva');
+    if (pide) pide.onsubmit = e => {
+      e.preventDefault();
+      const datos = { numero: $('cj-f-numero').value, importe: leer($('cj-f-importe').value), metodo: $('cj-f-metodo').value, notas: $('cj-f-notas').value };
+      hacer(() => api('/api/caja-central/fianzas', datos), 'Devolución pedida.');
+    };
+    raiz.querySelectorAll('[data-autorizar]').forEach(b => b.onclick = () => hacer(() => api('/api/caja-central/fianzas/autorizar', { id: b.dataset.autorizar }), 'Autorizada.'));
+    raiz.querySelectorAll('[data-devolver]').forEach(b => b.onclick = () => {
+      if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Confirmar devuelta'; return; }
+      hacer(() => api('/api/caja-central/fianzas/devolver', { id: b.dataset.devolver }), 'Fianza devuelta.');
     });
     const mov = $('cj-mov');
     if (mov) mov.onsubmit = e => {

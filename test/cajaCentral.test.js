@@ -14,12 +14,13 @@ function falso(tablas) {
     const q = {
       select: () => q, order: () => q, range: () => q, gte: () => q,
       eq(c, v) { st.f.push(r => String(r[c] ?? false) === String(v)); return q; },
+      delete() { st.borrar = true; return q; },
       update(c) { st.cambio = c; return q; },
       is(c, v) { st.f.push(r => (r[c] ?? null) === v); return q; },
       limit(x) { st.lim = x; return q; },
       insert(f) { st.nuevo = (Array.isArray(f) ? f : [f]).map(x => ({ id: ++n, ts: '2026-12-29T09:00:00Z', ...x })); t().push(...st.nuevo); return q; },
       single: () => Promise.resolve({ data: st.nuevo[0], error: null }),
-      then: (ok, ko) => { if (st.cambio) filas().forEach(r => Object.assign(r, st.cambio)); return Promise.resolve(res()).then(ok, ko); }
+      then: (ok, ko) => { if (st.borrar) { const fuera = new Set(filas()); tablas[nombre] = t().filter(x => !fuera.has(x)); return Promise.resolve({ data: null, error: null }).then(ok, ko); } if (st.cambio) filas().forEach(r => Object.assign(r, st.cambio)); return Promise.resolve(res()).then(ok, ko); }
     };
     return q;
   };
@@ -104,4 +105,30 @@ test('entrega para compra: sale, se vincula la factura y la vuelta entra una sol
   await caja.cerrarEntrega(leo, { entrega: id, devuelto: 37.6 });
   assert.equal((await caja.estado(leo)).saldo, -62.4);
   await assert.rejects(caja.cerrarEntrega(leo, { entrega: id, devuelto: 1 }), /cerrada/);
+});
+
+test('al salir la factura se apunta el pago una vez y la caja no cambia', async () => {
+  const facturas = [];
+  const { db, hecho, caja } = montar({ facturas });
+  await caja.cobrar(leo, { numero: 2915, metodo: 'efectivo-monda', importe: 551.03 });
+  facturas.push({ id: 2444, number: '262353', outstanding_balance: 551.034 });
+  assert.equal(await caja.facturarPendientes(), 1);
+  assert.equal(await caja.facturarPendientes(), 0);
+  assert.equal(hecho.pagos.length, 1);
+  assert.equal(hecho.pagos[0].amount, 551.034);
+  assert.equal((await caja.estado(leo)).saldo, 551.03);
+  assert.equal(db.tablas.caja_retiradas.length, 0);
+});
+
+test('fianza: pedir, autorizar y devolver escribe en Rentman y resta el efectivo', async () => {
+  const { db, hecho, caja } = montar({ custom: { custom_3: 100, custom_5: '1' } });
+  await assert.rejects(caja.pedirFianza(leo, { numero: 2915, importe: 80, metodo: 'efectivo-monda' }), /motivo/);
+  await caja.pedirFianza(leo, { numero: 2915, importe: 80, metodo: 'efectivo-monda', notas: 'Copas rotas' });
+  const s = db.tablas.fianza_solicitudes[0]; s.estado = 'PENDIENTE';
+  await assert.rejects(caja.devolverFianza(leo, { id: s.id }), /autoricen/);
+  await assert.rejects(caja.autorizarFianza(leo, { id: s.id }), /Solo María/);
+  await caja.autorizarFianza(sergio, { id: s.id });
+  await caja.devolverFianza(leo, { id: s.id });
+  assert.deepEqual(hecho.fianzas[0], { id: 3285, custom_5: '2', custom_6: 80 });
+  assert.equal((await caja.estado(leo)).saldo, -80);
 });
