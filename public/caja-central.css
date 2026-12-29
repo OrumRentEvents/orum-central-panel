@@ -111,3 +111,13 @@ label.cj-gris{display:flex;align-items:center}
 .cj-pequenos.uno{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .cj-estado.activo{background:#222;color:#fff}
 .cj-forma{padding:8px;border-radius:10px;border:1px solid #ddd;background:#fff}
+.cj-filtros{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.cj-chips{display:flex;gap:4px;padding:4px;background:rgba(255,255,255,.75);border-radius:999px;flex-wrap:wrap}
+.cj-chips button{border:0;background:none;border-radius:999px;padding:9px 16px;font:inherit;font-size:14px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.cj-chips button b{font-size:12px;background:rgba(0,0,0,.07);border-radius:999px;padding:2px 8px}
+.cj-chips button.activo{background:#222;color:#fff}
+.cj-chips button.activo b{background:rgba(255,255,255,.22)}
+.cj .cj-lupa{display:flex;align-items:center;gap:10px;flex:0 1 320px;padding:0 16px;height:44px;border-radius:999px;background:#fff;border:1px solid rgba(0,0,0,.1)}
+.cj .cj-lupa:focus-within{border-color:#d9781f}
+.cj .cj-lupa svg{width:18px;height:18px;flex:none;opacity:.55}
+.cj .cj-lupa input{border:0;outline:0;background:none;width:100%;font:inherit;font-size:14px;box-shadow:none;padding:0}

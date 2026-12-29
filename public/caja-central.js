@@ -96,7 +96,8 @@
       ? (p.ya_cobrado_sin_factura ? `Ya se cobraron ${eur(p.ya_cobrado_sin_factura)} y está pendiente de factura.` : 'Aún no tiene factura: queda pendiente de facturar.')
       : (p.facturas.length ? 'Factura ' + p.facturas.map(f => f.numero).join(', ') : 'La factura ya está cobrada en Rentman.');
     const sugerido = p.ya_cobrado_sin_factura ? 0 : p.importe;
-    return `<p class="cj-cliente"><b>${esc(p.cliente)}</b>${p.nombre ? ' · ' + esc(p.nombre) : ''}</p><p class="cj-nota">${esc(nota)}</p>
+    const retenida = (F.retenidas || []).find(r => r.numero === String(p.numero));
+    return `${retenida ? `<p class="cj-error">Hay ${eur(retenida.importe)} de fianza retenida: págalo en Fianzas, no lo cobres otra vez.</p>` : ''}<p class="cj-cliente"><b>${esc(p.cliente)}</b>${p.nombre ? ' · ' + esc(p.nombre) : ''}</p><p class="cj-nota">${esc(nota)}</p>
       <label class="cj-dato"><small>Importe</small><input id="cj-importe" inputmode="decimal" value="${sugerido.toFixed(2).replace('.', ',')}"></label>
       ${fianza ? `<label class="cj-dato"><small>Fianza (0 = no se cobra)</small><input id="cj-fianza" inputmode="decimal" value="${p.fianza.importe.toFixed(2).replace('.', ',')}"></label>` : dato('Fianza', p.fianza.importe > 0 ? (p.fianza.estado === '2' ? 'Devuelta' : 'Ya pagada') : 'Sin fianza')}
       <div class="cj-suma"><small>Total a cobrar</small><b id="cj-total">${eur(sugerido + (fianza ? p.fianza.importe : 0))}</b><small id="cj-desglose">${desglose(sugerido, fianza ? p.fianza.importe : 0)}</small></div>`;
@@ -136,14 +137,14 @@
   let L = null, K = null;
   const cargarFianzas = async () => { L = (await api('/api/caja-central/fianzas/lista')).lista; };
   const cargarCorrecciones = async () => { K = await api('/api/caja-central/correcciones'); };
-  const ESTADOS = [['1', 'Por devolver'], ['0', 'Por cobrar'], ['2', 'Devueltas']];
+  const ESTADOS = [['', 'Todas'], ['1', 'Por devolver'], ['0', 'Por cobrar'], ['2', 'Devueltas']];
   function listadoFianzas() {
     if (!L) return '<p class="cj-vacio">Cargando…</p>';
-    const q = sinTildes(S.buscaFianza).trim(), estado = S.estadoFianza || '1';
-    const lista = L.filter(f => q ? sinTildes(f.numero + ' ' + f.cliente).includes(q) : f.estado === estado);
+    const q = sinTildes(S.buscaFianza).trim(), estado = S.estadoFianza === undefined ? '1' : S.estadoFianza;
+    const lista = L.filter(f => (!estado || f.estado === estado) && (!q || sinTildes(f.numero + ' ' + f.cliente).includes(q)));
     const nombreEstado = Object.fromEntries(ESTADOS);
-    return `<div class="cj-fila cj-filtro">${ESTADOS.map(([k, t]) => `<button type="button" class="cj-gris cj-estado ${!q && k === estado ? 'activo' : ''}" data-estado="${k}">${t} · ${L.filter(f => f.estado === k).length}</button>`).join('')}
-      <label class="cj-dato ancho"><small>Buscar proyecto o cliente</small><input id="cj-busca-fianza" value="${esc(S.buscaFianza || '')}" autocomplete="off"></label></div>
+    return `<div class="cj-filtros"><div class="cj-chips">${ESTADOS.map(([k, t]) => `<button type="button" class="${k === estado ? 'activo' : ''}" data-estado="${k}">${t}<b>${k ? L.filter(f => f.estado === k).length : L.length}</b></button>`).join('')}</div>
+      <label class="cj-lupa">${I.lupa}<input id="cj-busca-fianza" value="${esc(S.buscaFianza || '')}" placeholder="Buscar proyecto o cliente" autocomplete="off"></label></div>
       ${tabla(['Proyecto', 'Cliente', 'Fianza', 'Cómo pagó', 'Estado', 'Devuelto', ''], lista.slice(0, 100).map(f => `<tr><td><b>${esc(f.numero)}</b></td><td>${esc(f.cliente)}</td><td>${eur(f.importe)}</td><td>${esc(f.forma) || '—'}</td><td>${nombreEstado[f.estado]}</td><td>${f.estado === '2' ? eur(f.devuelto) : '—'}</td><td class="n">${f.estado === '1' ? `<button type="button" class="cj-gris" data-devolucion="${esc(f.numero)}">Devolver</button>` : ''}</td></tr>`), 'No hay fianzas aquí.')}
       ${lista.length > 100 ? `<p class="cj-nota">Se ven las 100 más recientes: busca para ver las demás.</p>` : ''}`;
   }
@@ -166,7 +167,11 @@
   function enlazarListados(raiz) {
     buscarEn('cj-busca-fianza', 'buscaFianza'); buscarEn('cj-busca-mov', 'buscaMov');
     if ($('cj-motivo-corr')) $('cj-motivo-corr').oninput = e => { S.motivo = e.target.value; };
-    raiz.querySelectorAll('[data-estado]').forEach(b => b.onclick = () => { S.buscaFianza = ''; ir({ estadoFianza: b.dataset.estado }); });
+    raiz.querySelectorAll('[data-estado]').forEach(b => b.onclick = () => ir({ estadoFianza: b.dataset.estado }));
+    raiz.querySelectorAll('[data-pagar-fianza]').forEach(b => b.onclick = () => {
+      if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = 'Confirmar pago'; return; }
+      hacer(() => api('/api/caja-central/fianzas/pagar', { numero: b.dataset.pagarFianza }), 'Factura pagada con la fianza.');
+    });
     raiz.querySelectorAll('[data-devolucion]').forEach(b => b.onclick = async () => {
       try { S.calculo = await api('/api/caja-central/fianzas/calculo/' + b.dataset.devolucion); S.error = ''; } catch (e) { S.error = e.message; }
       pintar(); window.scrollTo(0, 0); const i = $('cj-f-importe'); if (i) i.focus();
@@ -189,6 +194,7 @@
   }
   function panelFianzas() {
     return `<h3>Pedir devolución</h3><div class="cj-fila">${campoProyecto('cj-f-numero', S.calculo ? S.calculo.numero : '')}</div><div id="cj-f-res">${resultadoFianza()}</div>
+      ${(F.retenidas || []).length ? `<h3>Retenidas, pendientes de facturar</h3>${tabla(['Proyecto', 'Cliente', 'Retenido', 'Cobrada en', ''], F.retenidas.map(r => `<tr><td><b>${esc(r.numero)}</b></td><td>${esc(r.cliente)}</td><td>${eur(r.importe)}</td><td>${esc(r.forma)}</td><td class="n"><button type="button" class="cj-ok" data-pagar-fianza="${esc(r.numero)}">Pagar con la fianza</button></td></tr>`), '')}` : ''}
       <h3>Devoluciones pedidas</h3>${tabla(['Proyecto', 'Cliente', 'Se devuelve', 'Cómo', 'Pedida por', ''], F.solicitudes.map(s => `<tr><td>${esc(s.numero)}</td><td>${esc(s.cliente)}${s.notas ? `<br><small>${esc(s.notas)}</small>` : ''}</td><td>${eur(s.importe)}</td><td>${esc(s.metodo)}</td><td>${esc(s.por)}</td><td class="n">${s.autorizada
         ? `${/^TPV/i.test(s.metodo) ? `<input class="cj-op-dev" data-op="${esc(s.id)}" placeholder="Nº operación TPV" autocomplete="off"> ` : ''}<button class="cj-ok" data-devolver="${esc(s.id)}">Devuelta</button>` : F.puede_autorizar ? `<button class="cj-gris" data-autorizar="${esc(s.id)}">Autorizar</button>` : 'Falta autorizar'}${D.puede_anular ? ` <input class="cj-op-dev" data-motivo-fianza="${esc(s.id)}" placeholder="Motivo" hidden> <button type="button" class="cj-gris" data-anular-fianza="${esc(s.id)}">Anular</button>` : ''}</td></tr>`), 'No hay devoluciones pendientes.')}
       <h3>Todas las fianzas</h3>${listadoFianzas()}`;

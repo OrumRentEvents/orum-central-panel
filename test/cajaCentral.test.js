@@ -289,3 +289,16 @@ test('correcciones: cambiar la forma de pago de un cobro', async () => {
   await caja.corregir(sergio, { tipo: 'forma', id: pago, metodo: 'efectivo-monda', motivo: 'era efectivo' });
   assert.equal(db.tablas.caja_registros[0].metodo_pago, 'efectivo-monda');
 });
+
+test('fianza retenida: queda pendiente y la factura se paga con ella sin sumar dos veces', async () => {
+  const { db, hecho, caja } = montar({ facturas: factura, custom: { custom_3: 100, custom_5: '1' }, proyecto: { importe_fianza: 100, forma_pago_fianza_id: '4' } });
+  db.tablas.fianza_solicitudes = [{ id: 'S1', estado: 'DEVUELTA', proyecto_id: 3285, numero_proyecto: '2915', cliente: 'Cliente', importe: 87.9, fecha_devolucion: '2026-12-29T09:00:00Z' }];
+  db.tablas.facturas = [{ factura_id: 2444, proyecto_id: 3285 }];
+  db.tablas.caja_retiradas = [{ id: 1, caja: 'monda', es_nc: false, tipo: 'fianza', importe: -100, descripcion: 'Fianza proyecto 2915 · Cliente', cerrada_en: null, ts: '2026-12-20T10:00:00Z' }];
+  assert.equal((await caja.fianzas(leo)).retenidas[0].importe, 12.1);
+  await caja.pagarConFianza(leo, { numero: 2915 });
+  assert.equal(hecho.pagos[0].amount, 12.1);
+  assert.equal(db.tablas.caja_registros[0].metodo_pago, 'fianza-efectivo-monda');
+  assert.equal(db.tablas.caja_retiradas.length, 1);
+  assert.equal((await caja.fianzas(leo)).retenidas.length, 0);
+});
