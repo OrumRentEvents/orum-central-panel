@@ -190,9 +190,9 @@
 <script src="financiero-resumen.js?v=1"></script>
 <script src="cobros-glass.js?v=1"></script>
 <script src="contabilidad-glass.js?v=1"></script>
-<link rel="stylesheet" href="caja-central.css?v=7">
-<script src="caja-central.js?v=12"></script>
-<script src="glass.js?v=29"></script>
+<link rel="stylesheet" href="caja-central.css?v=8">
+<script src="caja-central.js?v=13"></script>
+<script src="glass.js?v=31"></script>
 <link rel="stylesheet" href="apariencia.css?v=4">
 <script src="configuracion.js?v=5"></script>
 <link rel="stylesheet" href="sistema.css?v=12">
@@ -768,6 +768,9 @@ const MENU = [
   { id: 'proyectos', icon: 'folder', group: 'principal', label: 'Proyectos', onClick: () => cargarProyectos() },
   // Caja dentro de Central (dic 2026): public/caja-central.js, lib/cajaCentral.js
   { id: 'caja', icon: 'euro', group: 'gestion', label: 'Caja', rolesPermitidos: ['Direccion', 'Contabilidad', 'Comercial', 'Logistica'], onClick: () => cajaCentral.abrir() },
+  // Logística las tiene a la vista en Gestión, para mirar (el servidor impide cambiarlas:
+  // soloLecturaLogistica). El resto las tiene en Financiero.
+  { id: 'log-facturas', icon: 'folder', group: 'gestion', label: 'Facturas proveedores', rolesPermitidos: ['Logistica'], onClick: () => cargarFacturasProveedores() },
   { id: 'fin', icon: 'euro', group: 'gestion', label: 'Financiero', submenu: [
       { id: 'fin-resumen', label: 'Resumen', onClick: () => cargarFinancieroResumen() },
       { id: 'fin-control-pagos', label: 'Control de pagos', onClick: () => cargarFinanciero() },
@@ -841,9 +844,6 @@ const MENU = [
       { id: 'log-bolsa', label: 'Bolsa de horas', rolesPermitidos: ['Logistica'], onClick: () => cargarBolsaHoras('log-bolsa') },
       // Fichaje (dic 2026): Leo ve y corrige al personal de Logística
       { id: 'log-fichajes', label: 'Horarios', soloUsuario: 'leo', onClick: () => cargarHorarios('log-fichajes') },
-      // Facturas Proveedores para mirar (24 nov 2026, usuario): Logística no las
-      // cambia (el servidor lo impide: soloLecturaLogistica). El resto las tiene en Financiero.
-      { id: 'log-facturas', label: 'Facturas Proveedores', rolesPermitidos: ['Logistica'], onClick: () => cargarFacturasProveedores() },
   ]},
   // Stock común del almacén y pedidos de material — public/almacen.js, lib/almacen.js
   { id: 'inventario', icon: 'box', group: 'operaciones', label: 'Inventario', rolesPermitidos: ['Direccion', 'Contabilidad', 'Logistica'], onClick: () => cargarAlmacen() },
@@ -917,7 +917,7 @@ function menuSegunRol() {
 }
 function menuSegunRolRestringido() {
   return usuarioActual.rol === 'Comercial' ? MENU.filter(item => ['caja', 'comercial', 'tareas', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id) || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
-    : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['caja', 'log', 'inventario', 'tareas', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
+    : usuarioActual.rol === 'Logistica' ? MENU.filter(item => ['caja', 'log-facturas', 'log', 'inventario', 'tareas', 'mantenimiento', 'vehiculos', 'calendario', 'incidencias', 'chat', 'recuperacion', 'ayuda'].includes(item.id)
         || (item.id === 'mi-perfil' && itemVisibleUsuario(item)))
     : MENU.filter(itemVisibleUsuario);
 }

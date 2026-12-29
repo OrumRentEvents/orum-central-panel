@@ -18,7 +18,7 @@
   // sus apartados van en la barra horizontal del módulo.
   const AREAS = [
     { nombre: 'Principal', ids: ['resumen', 'proyectos', 'tareas'] },
-    { nombre: 'Gestión', ids: ['fin', 'per', 'comercial', 'analisis'] },
+    { nombre: 'Gestión', ids: ['caja', 'log-facturas', 'fin', 'per', 'comercial', 'analisis'] },
     { nombre: 'Operaciones', ids: ['log', 'inventario', 'vehiculos', 'mantenimiento', 'recuperacion', 'incidencias'] },
     { nombre: 'Sistema', ids: ['config'] }
   ];
@@ -43,7 +43,7 @@
   // ── Fotografías por módulo (configuración central) ──
   // Fondo general: public/img/modulos/fondos/<archivo>.webp (cambia solo al cambiar de módulo,
   // no entre sus apartados). Tarjeta del Resumen: public/img/modulos/botones/<archivo>.webp.
-  const FOTO_MODULO = { resumen: 'resumen', proyectos: 'proyectos', tareas: 'resumen', inventario: 'material_recuperado', fin: 'financiero', per: 'personal', comercial: 'comercial',
+  const FOTO_MODULO = { resumen: 'resumen', proyectos: 'proyectos', caja: 'financiero', 'log-facturas': 'financiero', tareas: 'resumen', inventario: 'material_recuperado', fin: 'financiero', per: 'personal', comercial: 'comercial',
     analisis: 'analisis', log: 'logistica', vehiculos: 'vehiculos', mantenimiento: 'mantenimiento', recuperacion: 'material_recuperado',
     incidencias: 'incidencias', config: 'configuracion', calendario: 'resumen', chat: 'resumen', ayuda: 'resumen', 'mi-perfil': 'resumen' };
   const urlFondo = archivo => `/img/modulos/fondos/${archivo}.webp`;
