@@ -230,7 +230,11 @@ test('sin entregar: fuera lo que Ana ya marcó; el histórico es de María y Ser
   await assert.rejects(caja.verificarEntrega({ usuario: 'maria', rol: 'Direccion' }, { id: e.id }), /Sergio/);
   await caja.verificarEntrega(sergio, { id: e.id });
   assert.equal((await caja.historico(sergio)).entregas[0].verificado.por, 'Sergio');
-  await caja.recibirEntrega({ usuario: 'ana', nombre: 'Ana', rol: 'Contabilidad' }, { id: e.id });
+  const ana = { usuario: 'ana', nombre: 'Ana', rol: 'Contabilidad' };
+  await caja.recibirEntrega(ana, { id: e.id, linea: 0 });
+  const [a_medias] = (await caja.historico(ana)).entregas;
+  assert.deepEqual(a_medias.lineas.map(l => !!l.recibido), [true, false]);
+  await caja.recibirEntrega(ana, { id: e.id, linea: 1 });
   assert.equal((await caja.historico(sergio)).entregas[0].recibido.por, 'Ana');
   assert.equal((await caja.historico({ usuario: 'anagonzalez', rol: 'Contabilidad' })).entregas.length, 0);
 });

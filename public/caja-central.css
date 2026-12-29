@@ -98,3 +98,7 @@ label.cj-gris{display:flex;align-items:center}
 .cj-filtro{margin-bottom:12px}
 .cj td small{display:block}
 .cj-panel details summary{cursor:pointer}
+.cj-cabe{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cj-cabe h3{margin:0 0 4px}
+.cj-acciones{display:flex;gap:10px;align-items:center}
+.cj tr.cj-total td{font-weight:700;border-top:2px solid #222}
