@@ -177,9 +177,9 @@ test('TPV: factura y fianza pasadas juntas salen en una sola línea con el total
 test('transferencia: factura y fianza separadas, solo las ven Sergio y María', async () => {
   const { caja } = montar({ custom: conFianza });
   await caja.cobrar(sergio, { numero: 2915, metodo: 'transferencia', importe: 10, fianza: true });
-  const { transferencias } = await caja.estado(sergio);
+  const transferencias = (await caja.transferencias(sergio)).lista;
   assert.deepEqual([transferencias[0].cobro, transferencias[0].fianza, transferencias[0].total], [10, 100, 110]);
-  assert.equal((await caja.estado(leo)).transferencias, null);
+  await assert.rejects(caja.transferencias(leo), /permiso/);
 });
 
 test('cierre por sobres: devoluciones en negativo, sin factura aparte, retirada y diferencia', async () => {
@@ -207,10 +207,11 @@ test('transferencias: junta el histórico de la Caja antigua sin repetir lo de C
   const reg = (factura_id, metodo_pago, importe, fecha) => ({ factura_id, pago_id: factura_id * 10 + importe, metodo_pago, importe, numero: '26' + factura_id, cliente: 'Cliente', fecha_pago_raw: fecha });
   db.tablas.caja_registros = [reg(1, 'transferencia', 50, '03/06/2026 10:00'), reg(2, 'fianza-transferencia', 20, '04/06/2026 10:00'), reg(1, 'transferencia', 70, '29/12/2026 10:00')];
   db.tablas.caja_tpv = [{ ts: '2026-12-29T09:00:00Z', caja: null, concepto: 'cobro', numero_proyecto: '2915', importe: 70, num_operacion: '' }];
-  const { transferencias, tpv } = await caja.estado(sergio, 'monda');
+  const { tpv } = await caja.estado(sergio, 'monda');
+  const transferencias = (await caja.transferencias(sergio)).lista;
   assert.deepEqual(transferencias.map(t => [t.dia, t.numero, t.total, t.aplicada]), [['2026-12-29', '2915', 70, 0], ['2026-06-04', '2915', 0, 20], ['2026-06-03', '2915', 50, 0]]);
   assert.equal(tpv.length, 0);
-  assert.equal((await caja.estado(leo, 'monda')).transferencias, null);
+  await assert.rejects(caja.transferencias(leo), /permiso/);
 });
 
 test('sin entregar: fuera lo que Ana ya marcó; el histórico es de María y Sergio', async () => {

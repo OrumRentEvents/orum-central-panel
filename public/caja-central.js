@@ -15,11 +15,29 @@
     if (!r.ok) throw new Error(j.error || 'El servidor no ha respondido bien');
     return j;
   }
+  // Lo último que se vio de cada caja se enseña al momento y se actualiza por detrás
+  const guardado = {};
+  let T = null, pedido = 0;
+  async function leerCaja(caja) {
+    const d = await api('/api/caja-central/estado' + (caja ? '?caja=' + caja : ''));
+    // Quien no tiene caja (Contabilidad) no tiene compras ni fianzas
+    const [e, f] = d.cajas.length ? await Promise.all([api('/api/caja-central/entregas'), api('/api/caja-central/fianzas')]) : [{ abiertas: [], libres: [] }, { solicitudes: [] }];
+    return (guardado[d.caja] = { D: d, E: e, F: f });
+  }
   async function cargar() {
-    D = await api('/api/caja-central/estado' + (S.caja ? '?caja=' + S.caja : ''));
+    const turno = ++pedido, datos = await leerCaja(S.caja);
+    if (turno !== pedido) return; // ya se ha pedido otra cosa
+    ({ D, E, F } = datos);
     S.caja = D.caja;
-    E = await api('/api/caja-central/entregas');
-    F = await api('/api/caja-central/fianzas');
+  }
+  const cargarTransferencias = async () => { T = (await api('/api/caja-central/transferencias')).lista; };
+  // Repinta solo si no se está escribiendo en una ventana o panel
+  const repintar = () => { if (aqui() && !S.vista && !S.ocupado) pintar(); };
+  async function refrescar() {
+    try { await cargar(); S.error = ''; } catch (e) { S.error = e.message; }
+    repintar();
+    const otra = D.cajas.find(c => c !== D.caja);
+    if (otra && !guardado[otra]) leerCaja(otra).catch(() => {});
   }
   async function abrir() {
     const body = $('content-body');
@@ -27,11 +45,18 @@
     if ($('content-title')) $('content-title').textContent = 'Caja';
     if ($('last-update-text')) $('last-update-text').textContent = '';
     quitarCapa();
-    body.innerHTML = '<p class="loading-text">Abriendo la caja...</p>';
     Object.assign(S, { seccion: '', vista: '', proyecto: null, calculo: null, aviso: '', error: '' });
+    if (guardado[S.caja] && guardado[S.caja].D.cajas.length) {
+      ({ D, E, F } = guardado[S.caja]);
+      pintar();
+      return refrescar();
+    }
+    body.innerHTML = '<p class="loading-text">Abriendo la caja...</p>';
     H = null;
     try { await cargar(); if (!D.cajas.length) await cargarHistorico(); } catch (e) { body.innerHTML = `<p class="loading-text">${esc(e.message)}</p>`; return; }
     pintar();
+    const otra = D.cajas.find(c => c !== D.caja);
+    if (otra) leerCaja(otra).catch(() => {});
   }
 
   const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -113,13 +138,14 @@
   const fecha = d => d.split('-').reverse().join('/');
   // Las transferencias se ven por meses, o buscando en todo el histórico
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  const meses = () => [...new Set((D.transferencias || []).map(t => t.dia.slice(0, 7)))];
+  const meses = () => [...new Set((T || []).map(t => t.dia.slice(0, 7)))];
   const sinTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function filtradas() {
     const q = sinTildes(S.buscar).trim(), mes = S.mes === undefined ? meses()[0] : S.mes;
-    return (D.transferencias || []).filter(t => q ? sinTildes([t.numero, t.cliente, ...(t.facturas || []), String(t.total).replace('.', ',')].join(' ')).includes(q) : !mes || t.dia.startsWith(mes));
+    return (T || []).filter(t => q ? sinTildes([t.numero, t.cliente, ...(t.facturas || []), String(t.total).replace('.', ',')].join(' ')).includes(q) : !mes || t.dia.startsWith(mes));
   }
   function seccionTransferencias() {
+    if (!T) return `${avisos()}<section class="cj-panel"><p class="cj-vacio">Cargando…</p></section>`;
     const mes = S.mes === undefined ? meses()[0] : S.mes, lista = filtradas();
     const pend = D.sin_factura.filter(s => s.metodo === 'transferencia');
     return `<div class="cj-saldo"><small>${S.buscar ? 'Encontrado' : mes ? `Transferencias de ${MESES[mes.slice(5) - 1]} ${mes.slice(0, 4)}` : 'Todas las transferencias'}</small><b>${eur(lista.reduce((t, x) => t + x.total, 0))}</b></div>
@@ -268,7 +294,7 @@
   const avisos = () => `${S.error ? `<p class="cj-error">${esc(S.error)}</p>` : ''}${S.aviso ? `<p class="cj-aviso">${esc(S.aviso)}</p>` : ''}`;
   const quitarCapa = () => { const c = $('cj-capa'); if (c) c.remove(); };
   function pintar() {
-    const transf = S.seccion === 'transferencias' && !!D.transferencias;
+    const transf = S.seccion === 'transferencias' && !!D.ver_transferencias;
     const recibir = !!D.porRecibir && (S.seccion === 'recibir' || (!D.cajas.length && S.seccion !== 'historico'));
     const hist = !!D.historico && S.seccion === 'historico';
     const sin = D.sin_factura.filter(s => s.caja === S.caja);
@@ -280,7 +306,7 @@
       : S.vista === 'cierre' ? `<section class="cj-panel">${panelCierre()}</section>`
       : `<section class="cj-panel">${S.vista === 'entregas' ? panelEntregas() : panelFianzas()}</section>`;
     const pestana = (id, t, activa) => `<button type="button" data-caja="${id}" class="${activa ? 'activo' : ''}">${t}</button>`;
-    const pestanas = D.cajas.length > 1 || D.transferencias || ((D.historico || D.porRecibir) && D.cajas.length) ? `<div class="cj-cajas">${D.cajas.map(c => pestana(c, 'Caja ' + (c === 'monda' ? 'Monda' : 'Marbella'), !transf && !hist && !recibir && c === S.caja)).join('')}${D.transferencias ? pestana('transferencias', 'Transferencias', transf) : ''}${D.porRecibir && D.cajas.length ? pestana('recibir', 'Por recibir', recibir) : ''}${D.historico ? pestana('historico', 'Histórico', hist) : ''}</div>` : '';
+    const pestanas = D.cajas.length > 1 || D.ver_transferencias || ((D.historico || D.porRecibir) && D.cajas.length) ? `<div class="cj-cajas">${D.cajas.map(c => pestana(c, 'Caja ' + (c === 'monda' ? 'Monda' : 'Marbella'), !transf && !hist && !recibir && c === S.caja)).join('')}${D.ver_transferencias ? pestana('transferencias', 'Transferencias', transf) : ''}${D.porRecibir && D.cajas.length ? pestana('recibir', 'Por recibir', recibir) : ''}${D.historico ? pestana('historico', 'Histórico', hist) : ''}</div>` : '';
     $('content-body').innerHTML = `<div class="cj ${S.vista === 'cierre' ? 'cj-cerrando' : ''}">
       ${pestanas}
       ${recibir || hist ? seccionEntregas(recibir) : transf ? seccionTransferencias() : `<div class="cj-saldo"><small>Efectivo en caja ${caja}</small><b>${eur(D.saldo)}</b></div>
@@ -384,13 +410,20 @@
       if ($('cj-numero')) enlazarCobro(capa);
     }
     raiz.querySelectorAll('[data-caja]').forEach(b => b.onclick = async () => {
-      if (b.dataset.caja === 'transferencias') { ir({ seccion: 'transferencias', vista: '' }); return; }
+      if (b.dataset.caja === 'transferencias') {
+        ir({ seccion: 'transferencias', vista: '' });
+        try { await cargarTransferencias(); S.error = ''; } catch (e) { S.error = e.message; }
+        if (aqui() && S.seccion === 'transferencias') pintar(); return;
+      }
       if (b.dataset.caja === 'historico' || b.dataset.caja === 'recibir') {
-        H = null; ir({ seccion: b.dataset.caja, vista: '' });
+        ir({ seccion: b.dataset.caja, vista: '' });
         try { await cargarHistorico(); S.error = ''; } catch (e) { S.error = e.message; }
         if (aqui()) pintar(); return;
       }
-      S.seccion = ''; S.caja = b.dataset.caja; S.metodo = ''; await cargar(); if (S.vista === 'cierre') await cargarSobres(); ir({});
+      S.seccion = ''; S.caja = b.dataset.caja; S.metodo = '';
+      if (S.vista === 'cierre') { C = null; pintar(); await cargar(); await cargarSobres(); ir({}); return; }
+      if (guardado[S.caja]) { ({ D, E, F } = guardado[S.caja]); ir({ vista: '' }); return refrescar(); }
+      ir({ vista: '' }); await refrescar();
     });
     raiz.querySelectorAll('[data-reimprimir]').forEach(b => b.onclick = () => imprimir(H.entregas[b.dataset.reimprimir]));
     raiz.querySelectorAll('[data-verificar]').forEach(b => b.onclick = () => hacer(async () => { await api('/api/caja-central/historico/verificar', { id: Number(b.dataset.verificar) }); }, 'Entrega verificada.'));
