@@ -105,4 +105,5 @@ label.cj-gris{display:flex;align-items:center}
 .cj .cj-ok[disabled]{opacity:.4;cursor:default}
 .cj-cajas .cj-pnc{margin-left:8px;border:1.5px solid #d9781f;color:#b45f10}
 .cj-cajas .cj-pnc.activo{background:#d9781f;color:#fff}
-.cj-pequenos.uno{grid-template-columns:minmax(0,240px);justify-content:center}
+.cj-pequenos.uno{grid-template-columns:1fr}
+.cj-pequenos.uno .cj-peque{justify-content:center}
